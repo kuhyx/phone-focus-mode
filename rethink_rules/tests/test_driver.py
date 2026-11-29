@@ -166,3 +166,60 @@ def test_a_ui_error_on_one_rule_does_not_stop_the_others(
 
     assert [r.text for r, _ in report.failed] == ["first.com"]
     assert [r.text for r in report.added] == ["second.com"]
+
+
+# -- FakePhone edge cases (direct, no driver) --------------------------------
+
+
+def test_tapping_delete_all_icon_raises_assertion_error() -> None:
+    """The cda_search_delete_icon wipes every rule; the fake refuses."""
+    phone = FakePhone(screen="rules")
+    # cda_search_delete_icon is at [948,290][1050,416] per _DELETE_ALL
+    with pytest.raises(AssertionError, match="delete every rule"):
+        phone(["shell", "input tap 1000 300"])
+
+
+def test_non_shell_adb_args_raise_assertion_error() -> None:
+    """Any adb subcommand other than 'shell' is unexpected."""
+    phone = FakePhone()
+    with pytest.raises(AssertionError, match="unexpected adb args"):
+        phone(["reboot"])
+
+
+def test_input_keyevent_back_closes_the_dialog() -> None:
+    """BACK press closes the open dialog without losing the rules screen."""
+    phone = FakePhone(screen="rules", dialog_open=True)
+    phone(["shell", "input keyevent BACK"])
+    assert phone.dialog_open is False
+    assert phone.screen == "rules"
+
+
+def test_unknown_shell_command_raises_assertion_error() -> None:
+    """A shell command the fake does not recognise triggers the final fallback."""
+    phone = FakePhone()
+    with pytest.raises(AssertionError, match="unexpected shell command"):
+        phone(["shell", "pm clear com.celzero.bravedns"])
+
+
+def test_hit_keeps_first_when_same_area_node_comes_second(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """When two same-area nodes both contain the tap point the first wins and
+    the second's ``area < best_area`` check is False (branch 100→92)."""
+    phone = FakePhone(screen="rules")
+
+    def two_same_area_nodes() -> str:
+        return (
+            '<?xml version="1.0"?><hierarchy>'
+            '<node resource-id="com.celzero.bravedns:id/first" text="" '
+            'bounds="[0,0][500,500]" />'
+            '<node resource-id="com.celzero.bravedns:id/second" text="" '
+            'bounds="[0,0][500,500]" />'
+            "</hierarchy>"
+        )
+
+    monkeypatch.setattr(phone, "_render", two_same_area_nodes)
+    # (250, 250) is inside both nodes (each area = 250 000).  The second node
+    # does NOT have a smaller area, so the if at line 100 is False and the
+    # loop continues without updating ``best``.
+    assert phone._hit(250, 250) == "first"
