@@ -8,43 +8,12 @@ import pytest
 
 from focus_policy.model import (
     CurfewWindow,
-    FocusPolicy,
     HomeLocation,
     PolicyError,
 )
 
 HOME = HomeLocation(latitude=52.2297, longitude=21.0122)
 METRES_PER_DEGREE_LAT = 111_320.0
-
-
-def _policy(
-    *,
-    allowed_packages: frozenset[str] | None = None,
-    night_allowed_packages: frozenset[str] | None = None,
-    curfew: CurfewWindow | None = None,
-    launcher_package: str | None = None,
-    allowed_prefixes: tuple[str, ...] = (),
-    night_allowed_prefixes: tuple[str, ...] = (),
-) -> FocusPolicy:
-    """Build a small policy, overriding individual fields per test."""
-    return FocusPolicy(
-        home=HOME,
-        allowed_packages=(
-            frozenset({"com.good", "pl.mbank", "com.launcher"})
-            if allowed_packages is None
-            else allowed_packages
-        ),
-        night_allowed_packages=(
-            frozenset({"pl.mbank"})
-            if night_allowed_packages is None
-            else night_allowed_packages
-        ),
-        never_disable_prefixes=("com.android.providers", "com.android.settings"),
-        curfew=curfew,
-        launcher_package=launcher_package,
-        allowed_prefixes=allowed_prefixes,
-        night_allowed_prefixes=night_allowed_prefixes,
-    )
 
 
 class TestHomeLocation:
