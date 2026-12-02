@@ -98,12 +98,22 @@ class LockdownAllowlistTest {
         while (dir != null && !File(dir, "focus-owner/assets/policy.json").isFile) dir = dir.parentFile
         val shipped = FocusPolicy.loadFile(File(dir!!, "focus-owner/assets/policy.json"))
         val list = shipped.lockdownAllowedPackages!!
-        for (pkg in listOf("org.fossify.phone", "org.fossify.messages", "com.kuhy.focus_owner", "dev.kuhy.todo")) {
+        for (pkg in listOf(
+            "org.fossify.phone",
+            "org.fossify.messages",
+            "com.kuhy.focus_owner",
+            "dev.kuhy.todo",
+            "com.kuhy.workout_app",
+            "com.kuhy.book_guard_app",
+            "com.metrolist.music",
+            "com.kuhy.tunedeck",
+        )) {
+            assertTrue(pkg, pkg in list)
             assertTrue(pkg, shipped.isAllowed(pkg, AllowlistTier.LOCKDOWN))
         }
-        assertFalse("com.kuhy.book_guard_app" in list)
-        assertFalse(shipped.isAllowed("com.kuhy.book_guard_app", AllowlistTier.LOCKDOWN))
-        assertFalse(shipped.isAllowed("com.metrolist.music", AllowlistTier.LOCKDOWN))
-        assertFalse(shipped.isAllowed("com.kuhy.tunedeck", AllowlistTier.LOCKDOWN))
+        for (pkg in listOf("com.kuhy.punchme.sandbox", "com.kuhy.dufs_client", "com.whatsapp")) {
+            assertFalse(pkg, pkg in list)
+            assertFalse(pkg, shipped.isAllowed(pkg, AllowlistTier.LOCKDOWN))
+        }
     }
 }

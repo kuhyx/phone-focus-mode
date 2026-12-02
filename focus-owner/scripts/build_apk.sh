@@ -115,9 +115,26 @@ step_prep() {
     (cd "$APP_DIR" && "$flutter" pub get)
     # Writes gradlew and local.properties (sdk paths, versionCode/Name)
     # exactly as a real `flutter build` would, without building.
+    export_policy
     (cd "$APP_DIR" && "$flutter" build apk --config-only --release \
         --target-platform "$TARGET_PLATFORM" \
         --build-number="$number" --build-name="$name")
+}
+
+# Keep focus-owner/assets/policy.json in sync with config.sh so a whitelist
+# edit never builds a stale asset. Uses --redact-home (byte-identical whether
+# config_secrets.sh exists or not; runtime home lives in HomeLocationStore).
+export_policy() {
+    local secrets="$REPO_DIR/config_secrets.sh" tmp=""
+    if [[ ! -f $secrets ]]; then
+        tmp=$(mktemp)
+        printf 'export HOME_LAT=52.0\nexport HOME_LON=21.0\n' > "$tmp"
+        secrets="$tmp"
+    fi
+    PYTHONPATH="$REPO_DIR${PYTHONPATH:+:$PYTHONPATH}" \
+        python3 -m focus_policy --config "$REPO_DIR/config.sh" \
+        --secrets "$secrets" --redact-home --output "$APP_DIR/assets/policy.json"
+    [[ -z $tmp ]] || rm -f "$tmp"
 }
 
 # The -P set `flutter build apk` hands Gradle, derived (not copied) so a
@@ -182,9 +199,13 @@ step_apk() {
     sha=$(apk_sha256)
     [[ $sha == "$CANONICAL_SHA256" ]] ||
         die 5 "APK signer SHA-256 $sha is not the kuhy release key (key.properties missing?)"
-    # The whole point of most rebuilds: the bundled whitelist.
+    # The whole point of most rebuilds: the bundled whitelist (and never stale vs config.sh).
+    export_policy
     unzip -p "$APK" "$POLICY_ASSET" | jq -e '.allowed_packages | length > 0' >/dev/null ||
         die 6 "$POLICY_ASSET missing or without allowed_packages in the APK"
+    if ! cmp -s <(unzip -p "$APK" "$POLICY_ASSET" | jq -S .) <(jq -S . "$APP_DIR/assets/policy.json"); then
+        die 6 "$POLICY_ASSET in APK is out of date with $APP_DIR/assets/policy.json (re-run dart/jvm/r8/apk)"
+    fi
     echo "OK $APK ($(du -h "$APK" | cut -f1), signer kuhy, versionCode $(local_prop flutter.versionCode))"
 }
 
@@ -205,7 +226,7 @@ main() {
     fi
     case "$step" in
         prep) step_prep "$serial" ;;
-        dart) run_gradle :app:compileFlutterBuildRelease ;;
+        dart) export_policy; run_gradle :app:compileFlutterBuildRelease ;;
         jvm) run_gradle :app:compileReleaseJavaWithJavac :app:processReleaseResources \
                 :app:mergeReleaseNativeLibs :app:mergeReleaseAssets :app:mergeReleaseJavaResource ;;
         r8) run_gradle :app:minifyReleaseWithR8 ;;

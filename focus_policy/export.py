@@ -166,3 +166,9 @@ def policy_to_json(policy: FocusPolicy, *, redact_home: bool = False) -> str:
     if redact_home:
         payload["home"] = dict(payload["home"], latitude=None, longitude=None)
     return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False)
+
+
+if __name__ == "__main__":
+    from focus_policy.__main__ import main
+
+    raise SystemExit(main())
