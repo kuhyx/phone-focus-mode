@@ -208,21 +208,6 @@ com.kuhy.workout_app.sandbox
 # see docs/DOCS-policy-lists.md#why-orgthoughtcrimesecuresms-is-in-the-night-list
 org.thoughtcrime.securesms
 # kuhy 2026-10-03: his own game, allowed always -- a deliberate exception to the curfew rule.
-com.kuhy.workout_app
-com.kuhy.workout_app.sandbox
-com.kuhy.diet_guard_app
-com.kuhy.book_guard_app
-com.kuhy.leetcode_guard
-com.leetcode.android
-com.kuhy.tutor
-com.kuhy.habit_stack
-com.kuhy.daily_limits
-com.kuhy.home_guard
-com.ichi2.anki
-com.google.android.calendar
-com.sosauce.cutecalc
-com.kuhy.tunedeck
-com.metrolist.music
 com.kadonoakari.game
 "
 
@@ -268,6 +253,21 @@ dev.kuhy.todo
 org.runnerup
 org.runnerup.free
 com.kuhy.punchme
+com.kuhy.workout_app
+com.kuhy.workout_app.sandbox
+com.kuhy.diet_guard_app
+com.kuhy.book_guard_app
+com.kuhy.leetcode_guard
+com.leetcode.android
+com.kuhy.tutor
+com.kuhy.habit_stack
+com.kuhy.daily_limits
+com.kuhy.home_guard
+com.ichi2.anki
+com.google.android.calendar
+com.sosauce.cutecalc
+com.kuhy.tunedeck
+com.metrolist.music
 # kuhy 2026-10-03: his own game, allowed always -- a deliberate exception to the distraction rule.
 com.kadonoakari.game
 "
