@@ -105,7 +105,7 @@
             android:name=".EnforcementAlarmReceiver"
             android:exported="false" />
 
-        <!-- Network-change wake (PendingIntent callback): VpnRouteHealer. -->
+        <!-- Minute VPN health check (VpnCheckAlarm -> VpnRouteHealer). -->
         <receiver
             android:name=".VpnRouteReceiver"
             android:exported="false" />
