@@ -71,7 +71,7 @@ internal class VpnRouteHealer(private val context: Context) {
         val vpn = bridge.alwaysOnVpnPackage() ?: return "no always-on VPN"
         if (!vpnConnected()) return "VPN not connected"
         val first = probe()
-        if (first != ProbeResult.DENIED) return "probe $first"
+        if (first != ProbeResult.DENIED) return "probe $first${lastError?.let { " ($it)" }.orEmpty()}"
         // A tunnel mid-restart denies for a moment too: confirm before acting.
         Thread.sleep(CONFIRM_DELAY_MS)
         val second = probe()
@@ -90,14 +90,18 @@ internal class VpnRouteHealer(private val context: Context) {
         cm.getNetworkCapabilities(net)?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true
     }.getOrDefault(false)
 
+    private var lastError: String? = null
+
     /** Raw IP, no DNS: the fault is in routing, and DNS failure would mask it. */
-    private fun probe(): ProbeResult = classifyProbeFailure(
-        runCatching {
+    private fun probe(): ProbeResult {
+        val error = runCatching {
             Socket().use {
                 it.connect(InetSocketAddress(InetAddress.getByAddress(PROBE_IP), 443), PROBE_TIMEOUT_MS)
             }
-        }.exceptionOrNull(),
-    )
+        }.exceptionOrNull()
+        lastError = error?.let { "${it::class.java.simpleName}: ${it.message}" }
+        return classifyProbeFailure(error)
+    }
 
     /**
      * Wakes [VpnRouteReceiver] on every network change, even with this app
