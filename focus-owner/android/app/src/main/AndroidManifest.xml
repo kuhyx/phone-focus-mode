@@ -110,6 +110,12 @@
             android:name=".VpnRouteReceiver"
             android:exported="false" />
 
+        <!-- Manual VPN heal from adb only: DUMP is held by the shell, never by apps. -->
+        <receiver
+            android:name=".VpnHealCommandReceiver"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+
         <!-- Cross-app signals from wake-alarm's phone_app (lock down through a
              date / lift the lockdown); see LockdownSignalReceiver. Exported so
              the other app's process can reach it, but gated by the signature

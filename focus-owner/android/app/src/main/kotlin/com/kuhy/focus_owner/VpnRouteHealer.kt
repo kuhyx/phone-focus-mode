@@ -162,3 +162,32 @@ class VpnRouteReceiver : BroadcastReceiver() {
         const val SETTLE_MS: Long = 2_000
     }
 }
+
+/**
+ * Manual heal, no probe: the same bounce [VpnRouteHealer] does on a confirmed
+ * fault. Shell-only (the manifest requires DUMP, which apps cannot hold):
+ * `adb shell am broadcast -n com.kuhy.focus_owner/.VpnHealCommandReceiver`
+ */
+class VpnHealCommandReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        val app = context.applicationContext
+        Thread {
+            try {
+                val bridge = DevicePolicyBridge(app)
+                val vpn = bridge.alwaysOnVpnPackage()
+                val outcome = when {
+                    !bridge.isDeviceOwner() -> "not device owner"
+                    vpn == null -> "no always-on VPN"
+                    else -> bridge.bounceAlwaysOnVpn(vpn, bridge.alwaysOnVpnLockdown())
+                        ?.let { "failed: $it" } ?: "re-pinned $vpn"
+                }
+                Log.w(FocusDeviceAdminReceiver.TAG, "manual VPN heal: $outcome")
+            } catch (e: Exception) {
+                Log.e(FocusDeviceAdminReceiver.TAG, "manual VPN heal failed", e)
+            } finally {
+                pending.finish()
+            }
+        }.start()
+    }
+}
