@@ -32,13 +32,18 @@ import java.net.Socket
  */
 internal enum class ProbeResult { OK, DENIED, OTHER_FAILURE }
 
-/** EACCES/EPERM on connect is the lockdown prohibit rule, not a slow network. */
+/**
+ * EACCES on connect is the lockdown `prohibit` rule (the routing fault), not a
+ * slow network. EPERM is deliberately NOT a denial: that is Android's own
+ * firewall chains (doze, data saver, background restriction) blocking this
+ * app, and bouncing the VPN would not fix it, only churn it every gap.
+ */
 internal fun classifyProbeFailure(error: Throwable?): ProbeResult {
     if (error == null) return ProbeResult.OK
     var e: Throwable? = error
     while (e != null) {
         val msg = e.message.orEmpty()
-        if ("EACCES" in msg || "EPERM" in msg || "Permission denied" in msg) {
+        if ("EACCES" in msg || "Permission denied" in msg) {
             return ProbeResult.DENIED
         }
         e = e.cause

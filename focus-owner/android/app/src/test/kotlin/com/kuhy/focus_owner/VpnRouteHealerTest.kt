@@ -17,8 +17,14 @@ class VpnRouteHealerTest {
 
     @Test
     fun `denial wrapped as a cause is still a denial`() {
-        val e = IOException("connect failed", RuntimeException("EPERM (Operation not permitted)"))
+        val e = IOException("connect failed", RuntimeException("EACCES (Permission denied)"))
         assertEquals(ProbeResult.DENIED, classifyProbeFailure(e))
+    }
+
+    @Test
+    fun `EPERM is the doze or data-saver firewall, not dead VPN routes`() {
+        val e = IOException("connect failed", RuntimeException("connect failed: EPERM (Operation not permitted)"))
+        assertEquals(ProbeResult.OTHER_FAILURE, classifyProbeFailure(e))
     }
 
     @Test
