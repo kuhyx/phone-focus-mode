@@ -9,6 +9,8 @@
          Without it every lockdown signal was dropped (found 2026-11-22). -->
     <!-- Publishes bypass:uninstalled to the sync (HeadlessPublish). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- VpnRouteHealer: is a VPN network up, and the network-change watch. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="com.kuhy.focus_owner.permission.SIGNAL_LOCKDOWN" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
