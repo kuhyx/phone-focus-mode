@@ -62,6 +62,26 @@ internal class DevicePolicyVpnDns(
         }
     }
 
+    /** Whether the pinned always-on VPN is in lockdown mode. */
+    fun alwaysOnVpnLockdown(): Boolean =
+        runCatching { dpm.isAlwaysOnVpnLockdownEnabled(admin) }.getOrDefault(true)
+
+    /**
+     * Clears the always-on VPN and pins it again: revokes the running VPN and
+     * restarts it as a fresh network, which is what rebuilds lost routes
+     * (see [VpnRouteHealer]). Re-pinning the same package alone is a no-op
+     * while the VPN reports connected. Lockdown is re-applied by the second
+     * call before the VPN is back, so the gap is the two binder calls only.
+     *
+     * @return null on success, or a message describing why it failed.
+     */
+    fun bounceAlwaysOnVpn(vpnPackage: String, lockdown: Boolean): String? {
+        if (!isDeviceOwner()) return "not device owner"
+        runCatching { dpm.setAlwaysOnVpnPackage(admin, null, false) }
+            .onFailure { Log.e(FocusDeviceAdminReceiver.TAG, "always-on VPN clear failed", it) }
+        return setAlwaysOnVpn(vpnPackage, lockdown)
+    }
+
     /**
      * Pins Private DNS to [host] and forbids the user changing it.
      *

@@ -27,6 +27,12 @@ internal fun pinPolicyToDevice(
         bridge.setAlwaysOnVpn(vpn, lockdown = policy.vpnLockdown)?.let { failure ->
             Log.w(FocusDeviceAdminReceiver.TAG, "always-on VPN not pinned: $failure")
         }
+        // The pin can hold while the VPN's routes are gone (2026-12-04: the
+        // whole phone offline for hours). Checked every pass, and on every
+        // network change via the watch registered here.
+        val healer = VpnRouteHealer(bridge.appContext)
+        healer.watchNetworkChanges()
+        Log.i(FocusDeviceAdminReceiver.TAG, "vpn route check: ${healer.checkAndHeal(bridge)}")
     }
 
     // Measured hole: `pm uninstall --user 0` removed the VPN provider while

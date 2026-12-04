@@ -15,6 +15,8 @@ import android.util.Log
  * ships and is verified first.
  */
 class DevicePolicyBridge(private val context: Context) {
+    /** For helpers that need a Context outliving this bridge. */
+    val appContext: Context get() = context.applicationContext
 
     private val dpm: DevicePolicyManager =
         context.getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
@@ -144,6 +146,13 @@ class DevicePolicyBridge(private val context: Context) {
 
     /** The package currently pinned as always-on VPN, or null. */
     fun alwaysOnVpnPackage(): String? = vpnDns.alwaysOnVpnPackage()
+
+    /** Whether the pinned always-on VPN is in lockdown mode. */
+    fun alwaysOnVpnLockdown(): Boolean = vpnDns.alwaysOnVpnLockdown()
+
+    /** Revokes and re-pins the always-on VPN: rebuilds its routes (see [VpnRouteHealer]). */
+    fun bounceAlwaysOnVpn(vpnPackage: String, lockdown: Boolean): String? =
+        vpnDns.bounceAlwaysOnVpn(vpnPackage, lockdown)
 
     /** Prevents the user from changing VPN configuration. See [DevicePolicyVpnDns.setVpnConfigBlocked]. */
     fun setVpnConfigBlocked(blocked: Boolean): Boolean = vpnDns.setVpnConfigBlocked(blocked)
