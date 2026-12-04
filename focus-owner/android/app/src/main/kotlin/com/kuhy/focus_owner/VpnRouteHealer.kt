@@ -66,10 +66,15 @@ internal fun shouldHeal(
 internal class VpnRouteHealer(private val context: Context) {
     private val cm = context.getSystemService(ConnectivityManager::class.java)
 
-    /** Blocking (up to ~12 s): call off the main thread. Returns what it did. */
+    /** Blocking (up to ~35 s): call off the main thread. Returns what it did. */
     fun checkAndHeal(bridge: DevicePolicyBridge): String {
         val vpn = bridge.alwaysOnVpnPackage() ?: return "no always-on VPN"
-        if (!vpnConnected()) return "VPN not connected"
+        if (!vpnConnected()) {
+            // Pinned but down (e.g. the VPN app stopped itself): re-pinning
+            // makes Android start it, as every pass's pin already does.
+            val failure = bridge.setAlwaysOnVpn(vpn, bridge.alwaysOnVpnLockdown())
+            return "VPN not connected: " + (failure?.let { "re-pin failed: $it" } ?: "re-pinned to start it")
+        }
         val first = probe()
         if (first != ProbeResult.DENIED) return "probe $first${lastError?.let { " ($it)" }.orEmpty()}"
         // A tunnel mid-restart denies for a moment too: confirm before acting.
@@ -79,10 +84,30 @@ internal class VpnRouteHealer(private val context: Context) {
         val since = System.currentTimeMillis() - prefs.getLong(KEY_LAST_HEAL, 0L)
         if (!shouldHeal(vpnConnected(), first, second, since)) return "no heal ($second, ${since}ms)"
         prefs.edit().putLong(KEY_LAST_HEAL, System.currentTimeMillis()).apply()
-        val failure = bridge.bounceAlwaysOnVpn(vpn, bridge.alwaysOnVpnLockdown())
-        val outcome = failure?.let { "heal failed: $it" } ?: "healed: re-pinned $vpn"
+        val outcome = bounce(bridge, vpn)
         Log.w(FocusDeviceAdminReceiver.TAG, "VPN routes dead (EACCES while connected): $outcome")
         return outcome
+    }
+
+    /**
+     * Clear + re-pin, then make sure the VPN actually came back. Measured
+     * 2026-12-04 (Rethink v0.5.7): the revoke is handled as a user stop, and
+     * Android's start request lands while that stop is still running and is
+     * dropped, leaving the VPN down under lockdown (phone offline). A plain
+     * re-pin once the stop has finished starts it (measured: up in < 2 s).
+     * Lockdown stays on throughout, except for the two binder calls.
+     */
+    fun bounce(bridge: DevicePolicyBridge, vpn: String): String {
+        val lockdown = bridge.alwaysOnVpnLockdown()
+        bridge.bounceAlwaysOnVpn(vpn, lockdown)?.let { return "heal failed: $it" }
+        for (attempt in 1..RESTART_ATTEMPTS) {
+            Thread.sleep(RESTART_WAIT_MS)
+            if (vpnConnected()) return "healed: re-pinned $vpn, VPN back after ${attempt - 1} extra re-pins"
+            bridge.setAlwaysOnVpn(vpn, lockdown)
+        }
+        Thread.sleep(RESTART_WAIT_MS)
+        return if (vpnConnected()) "healed: re-pinned $vpn, VPN back after $RESTART_ATTEMPTS extra re-pins"
+        else "heal incomplete: $vpn still down after $RESTART_ATTEMPTS re-pins (next pass retries)"
     }
 
     private fun vpnConnected(): Boolean = runCatching {
@@ -121,6 +146,8 @@ internal class VpnRouteHealer(private val context: Context) {
     companion object {
         const val MIN_HEAL_GAP_MS: Long = 2 * 60 * 1000
         private const val CONFIRM_DELAY_MS: Long = 5_000
+        private const val RESTART_WAIT_MS: Long = 3_000
+        private const val RESTART_ATTEMPTS = 4
         private const val PROBE_TIMEOUT_MS = 3_000
         private val PROBE_IP = byteArrayOf(1, 1, 1, 1)
         private const val PREFS = "vpn_route_healer"
@@ -158,7 +185,7 @@ class VpnRouteReceiver : BroadcastReceiver() {
 
     private companion object {
         // A background broadcast may run 60 s under goAsync; settle + two
-        // probes + the confirm delay stays well under that (~15 s).
+        // probes + the confirm delay + a full bounce stays under that (~40 s).
         const val SETTLE_MS: Long = 2_000
     }
 }
@@ -179,8 +206,7 @@ class VpnHealCommandReceiver : BroadcastReceiver() {
                 val outcome = when {
                     !bridge.isDeviceOwner() -> "not device owner"
                     vpn == null -> "no always-on VPN"
-                    else -> bridge.bounceAlwaysOnVpn(vpn, bridge.alwaysOnVpnLockdown())
-                        ?.let { "failed: $it" } ?: "re-pinned $vpn"
+                    else -> VpnRouteHealer(app).bounce(bridge, vpn)
                 }
                 Log.w(FocusDeviceAdminReceiver.TAG, "manual VPN heal: $outcome")
             } catch (e: Exception) {
