@@ -219,6 +219,15 @@ cmd_monitor() {
     local device_id="${ADB_SERIAL//[^a-zA-Z0-9_-]/_}"
     local snapshot_dir=""
     snapshot_dir="${PHONE_BACKUP_ROOT}/${device_id}/monitoring/$(date -u +%Y%m%dT%H%M%SZ)"
+
+    # Same wipe check as auto, but monitor still writes its snapshot: the box
+    # tells the owner where the backup is, the FATAL below says what is wrong.
+    local -a missing=()
+    mapfile -t missing < <(monitor_check_format_indicators)
+    if (( ${#missing[@]} >= FORMAT_DETECTION_MIN_MISSING )); then
+        monitor_print_format_warning "${missing[@]}"
+    fi
+
     monitor_collect_snapshot "${snapshot_dir}"
     monitor_print_summary "${snapshot_dir}"
     monitor_severity_exit "${snapshot_dir}" || exit 1

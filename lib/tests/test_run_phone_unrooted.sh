@@ -239,5 +239,20 @@ BEFORE="$(_backup_tree)"
 OUT="$(_run auto)"
 _t _wipe_ok
 
+# monitor is the command that finds the wipe, so it must point at the restore
+# too (the box is printed by auto and monitor alike). It still writes its own
+# monitoring snapshot, so only the output and the exit code are checked.
+# The restore path is printed literally (a `~`, not an expansion), so SC2088 is
+# the point here.
+# shellcheck disable=SC2088
+_monitor_wipe_ok() {
+	_has "PHONE APPEARS TO HAVE BEEN WIPED" && _has "~/data/phone_backups/<serial>/latest" &&
+		_has "Missing 3 format indicators" && _has "__rc=1"
+}
+
+T_NAME="a wiped phone makes monitor print the restore line and exit 1"
+OUT="$(_run monitor)"
+_t _monitor_wipe_ok
+
 printf '\nResults: %d passed, %d failed\n' "${PASS}" "${FAIL}"
 [[ "${FAIL}" -eq 0 ]]
