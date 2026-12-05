@@ -317,11 +317,11 @@ packages:
     dependency: "direct main"
     description:
       path: "kuhy_credit/flutter"
-      ref: "kuhy-credit-v0.3.2"
-      resolved-ref: adeb40f68e1d6c701da43e396fc46bffa3ef10c7
+      ref: "kuhy-credit-v0.3.3"
+      resolved-ref: "4623e93b20e2488b82a7f21c22abaeef35ff6f87"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.3.2"
+    version: "0.3.3"
   leak_tracker:
     dependency: transitive
     description:

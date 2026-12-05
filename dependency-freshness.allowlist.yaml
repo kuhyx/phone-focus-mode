@@ -1,0 +1,14 @@
+# Repo-level holds. Adds to the fleet-wide list in ~/src/utils.
+exceptions:
+  - ecosystem: pub
+    package: material_ui
+    pinned: "1.11.1"
+    latest_known: "1.12.0"
+    reason: >-
+      design_system v0.5.1 (kuhyx/utils, the newest tag) pins
+      material_ui: 1.11.1 exactly. Bumping material_ui here makes pub's
+      version solver fail (design_system requires 1.11.1, focus-owner
+      requires 1.12.0). Lifting the hold needs a new design_system release
+      that accepts 1.12.0, which lives outside this repo. Re-check then.
+    blocked_by: "design_system v0.5.1 (kuhyx/utils) pins material_ui 1.11.1"
+    expires: "2027-03-01"
