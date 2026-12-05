@@ -38,7 +38,7 @@ only, never a write to the phone.
 ```bash
 ./run_phone.sh enroll     # once, and again after each OTA (it changes the build fingerprint)
 ./run_phone.sh monitor    # battery, storage, Device Owner, focus_owner, RethinkDNS, private DNS
-./run_phone.sh backup     # ~/phone_backups/<serial>/history/<ts>/, `latest` -> newest
+./run_phone.sh backup     # ~/data/phone_backups/<serial>/history/<ts>/, `latest` -> newest
 ./run_phone.sh auto       # what phone-auto-sync.timer runs every 30 min
 ```
 

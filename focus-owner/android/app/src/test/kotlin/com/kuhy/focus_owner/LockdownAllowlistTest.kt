@@ -105,6 +105,7 @@ class LockdownAllowlistTest {
             "dev.kuhy.todo",
             "com.kuhy.workout_app",
             "com.kuhy.book_guard_app",
+            "com.leetcode.android",
             "com.metrolist.music",
             "com.kuhy.tunedeck",
         )) {

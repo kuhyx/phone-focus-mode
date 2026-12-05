@@ -23,7 +23,7 @@
 #
 # Environment variables:
 #   ADB_SERIAL          Target a specific device by serial.
-#   PHONE_BACKUP_ROOT   Override backup root (default: ~/phone_backups).
+#   PHONE_BACKUP_ROOT   Override backup root (default: ~/data/phone_backups).
 #   PHONE_IP            Wireless ADB host (used by deploy.sh when ADB_SERIAL unset).
 set -euo pipefail
 

@@ -12,7 +12,7 @@ set -euo pipefail
 
 FORMAT_DETECTION_MIN_MISSING=2
 
-PHONE_BACKUP_ROOT="${PHONE_BACKUP_ROOT:-${HOME}/phone_backups}"
+PHONE_BACKUP_ROOT="${PHONE_BACKUP_ROOT:-${HOME}/data/phone_backups}"
 
 APK_ITEMS=(
     "com.qqlabs.minimalistlauncher|safe_restore|no|yes"

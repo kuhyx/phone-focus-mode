@@ -164,7 +164,7 @@ monitor_print_format_warning() {
     else
         box_lines+=("Next steps (unrooted, so no fresh-phone):")
         box_lines+=("  ▶ Re-provision focus_owner as Device Owner: focus-owner/README.md")
-        box_lines+=("  ▶ Restore files from ~/phone_backups/<serial>/latest (RESTORE-BY-HAND.md)")
+        box_lines+=("  ▶ Restore files from ~/data/phone_backups/<serial>/latest (RESTORE-BY-HAND.md)")
     fi
     box_lines+=("")
     box_lines+=("Do NOT run 'auto' mode — it will not restore anything.")
