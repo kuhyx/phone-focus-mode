@@ -1,0 +1,9 @@
+# Words the README needs to talk about a phone guard. Each keeps one sense.
+lang: en
+terms:
+  focus:
+    means: Your focus keeps your mind on one task.
+  curfew:
+    means: A curfew locks most of the phone down at night.
+names:
+  GPS: GPS tells the phone its place on the map.

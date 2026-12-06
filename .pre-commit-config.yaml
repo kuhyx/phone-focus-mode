@@ -17,6 +17,12 @@ repos:
         language: system
         files: \.(md|markdown)$
 
+      - id: plain-docs
+        name: plain docs (short words, short lines, active voice, S-V-O)
+        entry: scripts/check_plain_docs.sh
+        language: system
+        files: \.(md|markdown|mdx|rst)$
+
       - id: todo-closer
         name: close Todo trailer tasks
         entry: scripts/todo_hooks.sh closer

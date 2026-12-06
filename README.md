@@ -1,14 +1,20 @@
-# phone-focus-mode
+# `phone-focus-mode` guards your focus on an Android phone
 
-GPS-based Android focus enforcer: a Magisk-backed set of shell daemons that
-block distracting apps, enforce a hosts blocklist, hold a night curfew and
-gate tethering — driven by whether the phone is at home. Extracted from the
-`testsAndMisc` monorepo with its history.
+This repo guards your focus on an Android phone, based on its GPS place.
+Shell jobs that stay up do the work, and `Magisk` backs them.
+They block apps that pull you off task.
+They hold a `hosts` block list in force.
+They hold a curfew at night.
+They gate `tethering`, the share of the phone's net.
+The phone's place, at home or not, drives all of it.
+We took this repo out of the big `testsAndMisc` repo, with its git log.
 
-Every change that lands on the phone lives here. `android-guardian`,
-`mtk-root` and `focus-owner` were absorbed as subtrees (with their history)
-and their standalone repos deleted, so a change spanning the policy and its
-on-device consumer is one commit rather than a cross-repo ordering problem.
+This repo holds each change that lands on the phone.
+We brought `android-guardian`, `mtk-root`, and `focus-owner` in as git `subtrees`.
+We kept their git logs too.
+Then we wiped their own repos.
+So one commit can change the rules and the phone code that reads them.
+So no change has to line up commits in two repos.
 
 ```
 *.sh              the enforcers, daemons and ctl_* subcommands
@@ -28,54 +34,79 @@ android-guardian/ an independent Magisk module for hosts/app blocking
 mtk-root/         the MT6765 rooting toolkit that puts Magisk on the device
 ```
 
-## Unrooted phone
+## The tool reads a phone with no root
 
-The Pixel 6a (`23181JEGR08034`) is stock, bootloader-locked, Device Owner =
-`com.kuhy.focus_owner`, and stays unrooted. `run_phone.sh` detects that (`su`
-absent) and switches to a read-only mode: `adb shell` reads and `adb pull`
-only, never a write to the phone.
+- The `Pixel 6a` (`23181JEGR08034`) runs the stock build.
+- The phone keeps its `bootloader` locked.
+- `com.kuhy.focus_owner` holds the `Device Owner` role.
+- We do not root this phone.
+- `run_phone.sh` sees that the phone lacks `su`.
+- Then it picks a mode that just reads.
+- It only runs `adb shell` reads and `adb pull`.
+- It never writes data to the phone.
 
 ```bash
-./run_phone.sh enroll     # once, and again after each OTA (it changes the build fingerprint)
-./run_phone.sh monitor    # battery, storage, Device Owner, focus_owner, RethinkDNS, private DNS
-./run_phone.sh backup     # ~/data/phone_backups/<serial>/history/<ts>/, `latest` -> newest
-./run_phone.sh auto       # what phone-auto-sync.timer runs every 30 min
+./run_phone.sh enroll
+./run_phone.sh monitor
+./run_phone.sh backup
+./run_phone.sh auto
 ```
 
-- `monitor` marks the root-only checks (daemons, hosts, iptables, launcher,
-  boot script) `skipped`, not `error`, so a healthy phone exits 0.
-- `backup` uses the same capture as `phone_backup.sh`: package lists, every
-  third-party APK, shared storage, settings, the Device Owner record and
-  `RESTORE-BY-HAND.md`. `verify_backup` must pass before `latest` moves.
-  Identical files across `history/` are hardlinked, so daily snapshots cost
-  only what changed. App private data is out of reach without root.
-- `auto` backs up at most once per `BACKUP_AUTO_INTERVAL_SECS` (24 h) and
-  monitors every run. Losing two of `FORMAT_INDICATORS_UNROOTED` (Device
-  Owner, focus_owner, RethinkDNS) means a wipe: it warns and exits 2.
-- `fresh-phone` and `doctor` write to the phone and still need root.
+- You run `enroll` once, and again after each `OTA`.
+- Each `OTA` gives the build a new `fingerprint`.
+- `monitor` checks the charge, the free space, and the `Device Owner`.
+- It also checks `focus_owner`, `RethinkDNS`, and the `private DNS`.
+- `backup` writes each copy to `~/data/phone_backups/<serial>/history/<ts>/`.
+- The `latest` link marks the last copy.
+- `phone-auto-sync.timer` runs `auto` each 30 minutes.
 
-## Secrets
+- `monitor` marks the checks that need root as `skipped`, not `error`.
+- Those checks test the shell jobs, `hosts`, `iptables`, `launcher`, and boot script.
+- So a sound phone gives exit code 0.
+- `backup` takes the same set of data as `phone_backup.sh`.
+- That set holds the app lists.
+- It holds each `APK` that did not ship with the phone.
+- It also holds the shared files, the `settings`, and the `Device Owner` file.
+- It holds `RESTORE-BY-HAND.md` too.
+- The tool moves `latest` only after a pass of `verify_backup`.
+- Each file that stays the same in `history/` gets a hard link.
+- So each day's copy costs just the space of what changed.
+- Without root, the tool cannot reach the private data of an app.
+- `auto` makes a backup at most once per `BACKUP_AUTO_INTERVAL_SECS`, set to 24 hours.
+- Each run of `auto` also calls `monitor`.
+- `FORMAT_INDICATORS_UNROOTED` lists three signs: `Device Owner`, `focus_owner`, and `RethinkDNS`.
+- If the phone lacks two of them, the tool calls it a wipe.
+- Then it warns you and ends with exit code 2.
+- `fresh-phone` and `doctor` write to the phone, so they still need root.
 
-`config_secrets.sh` holds `HOME_LAT` / `HOME_LON` and is **never committed**.
-`config.sh` tolerates its absence so a clean clone and CI can still source it;
-the enforcers simply behave as "not home" until it exists.
+## You keep your home place out of git
 
-## Tests
+`config_secrets.sh` holds `HOME_LAT` and `HOME_LON`.
+You **never commit** that file.
+`config.sh` does its job without that file.
+So CI and a fresh repo copy can still load it with `source`.
+Until you add that file, the guard scripts treat the phone as "not home".
+
+## These steps run the tests
 
 ```bash
 python -m pytest tests focus_policy rethink_rules -q
 for t in lib/tests/test_*.sh; do bash "$t"; done
 ```
 
-Both run without a device or a secrets file. The suites pin their own
-coordinates — see the note in `lib/tests/ctl_libs_harness.sh` about why.
+You can run both sets with no device and no `config_secrets.sh`.
+The test sets pin their own GPS place.
+A note in `lib/tests/ctl_libs_harness.sh` tells you why.
 
-**Known gap:** `lib/tests/test_magisk_service.sh` hangs instead of finishing.
-It behaved the same way in the monorepo and was never wired into CI there, so
-CI here skips it explicitly rather than pretending it passes.
+**We know of one gap:** `lib/tests/test_magisk_service.sh` hangs and never ends its run.
+It hung the same way in the big repo.
+That repo never ran it in CI.
+So CI here skips it by name.
+CI does not fake a pass for it.
 
-The absorbed subtrees carry their own suites, wired into CI explicitly rather
-than by glob (the root globs match neither of their layouts):
+Each of the `subtrees` has its own test sets.
+CI calls each set by name, not by a `glob`.
+The root `glob` lines fit none of their file trees.
 
 ```bash
 for t in android-guardian/tests/*.sh; do bash "$t"; done
