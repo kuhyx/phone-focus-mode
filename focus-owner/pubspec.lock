@@ -317,8 +317,8 @@ packages:
     dependency: "direct main"
     description:
       path: "kuhy_credit/flutter"
-      ref: "kuhy-credit-v0.3.3"
-      resolved-ref: "4623e93b20e2488b82a7f21c22abaeef35ff6f87"
+      ref: "kuhy-credit-v0.3.4"
+      resolved-ref: d616604568b0499eeed8568fe9b707f76d6e34b3
       url: "https://github.com/kuhyx/utils"
     source: git
     version: "0.3.3"
