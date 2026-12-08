@@ -33,6 +33,7 @@ class EnforcementRunner(private val context: Context) {
         val fix: LocationFix,
         val homeConfigured: Boolean,
         val policy: FocusPolicy?,
+        val onHomeWifi: Boolean = false,
     )
 
     /**
@@ -57,9 +58,21 @@ class EnforcementRunner(private val context: Context) {
         // "never provisioned" apart from "could not get a fix" -- previously
         // both produced an identical LOCATION_UNKNOWN with nothing to
         // distinguish them.
-        val fix = acquireLocation(freshWindowMs = freshWindowMs)
+        // Checked before the fix: on the home network the answer is already
+        // known, so the pass must not sit out a 20 s GPS timeout indoors --
+        // that wait alone would blow the "home within 10 s" budget.
+        val onHomeWifi = home != null && HomeWifi.isOnHomeWifi(context)
+        val fix = acquireLocation(
+            timeoutMs = if (onHomeWifi) HOME_WIFI_ACQUIRE_TIMEOUT_MS else ACQUIRE_TIMEOUT_MS,
+            freshWindowMs = freshWindowMs,
+        )
         val fresh = fix.isFresh(FRESH_WINDOW_MS)
-        pass = PassContext(fix = fix, homeConfigured = home != null, policy = policy)
+        pass = PassContext(
+            fix = fix,
+            homeConfigured = home != null,
+            policy = policy,
+            onHomeWifi = onHomeWifi,
+        )
         val calendar = Calendar.getInstance()
         val minutes = calendar.get(Calendar.HOUR_OF_DAY) * 60 + calendar.get(Calendar.MINUTE)
 
@@ -96,6 +109,7 @@ class EnforcementRunner(private val context: Context) {
                 // Uninstall check first: it must run every pass, even when
                 // the workday lockdown alone would already decide.
                 lockdownActive = UninstallLockdown.onPass(context) || WorkdayLockdown.isActive(context),
+                onHomeWifi = onHomeWifi,
                 fix = fix,
             ),
         )
@@ -137,6 +151,12 @@ class EnforcementRunner(private val context: Context) {
         // than resetting it to "outside", which would drop hysteresis for the
         // next pass at exactly the moment the input is least reliable.
         decision.insideFence?.let { rememberInsideFence(it) }
+        // Teach HomeWifi from a pass the GPS fence alone placed at home, so
+        // the next arrival is recognised the instant the router connects.
+        val radius = (pass?.policy ?: policy)?.home?.radiusM
+        if (radius != null && HomeWifi.shouldLearn(pass?.fix, decision.distanceM, radius)) {
+            HomeWifi.learn(context)
+        }
         // Durable, in-app-readable record. Logcat is kept for live tailing but
         // cannot be relied on: it rotates, and `run-as` is refused on this
         // build, so logcat alone left the phone unable to explain itself.
@@ -150,6 +170,7 @@ class EnforcementRunner(private val context: Context) {
                 permissions = granted,
                 hidDelta = hiddenNow,
                 restoredDelta = restoredNow,
+                onHomeWifi = pass?.onHomeWifi ?: false,
             ),
         )
         Log.i(
@@ -173,7 +194,7 @@ class EnforcementRunner(private val context: Context) {
     ): LocationFix = locationAcquisition.acquireLocation(timeoutMs, freshWindowMs, maxAccuracyM)
 
     private fun prefs() =
-        context.getSharedPreferences("enforcement", Context.MODE_PRIVATE)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     /** Whether the previous pass was enforcing. */
     private fun wasEnforcing(): Boolean = prefs().getBoolean(KEY_ENFORCING, false)
@@ -196,11 +217,17 @@ class EnforcementRunner(private val context: Context) {
     companion object {
         private const val KEY_ENFORCING = "was_enforcing"
 
+        /** Pass state; [HomeWatchService] watches [KEY_WAS_INSIDE] in it. */
+        internal const val PREFS_NAME = "enforcement"
+
         /** Whether the previous pass placed the phone inside the fence. */
-        private const val KEY_WAS_INSIDE = "was_inside_fence"
+        internal const val KEY_WAS_INSIDE = "was_inside_fence"
 
         /** Longest a pass will wait for a fresh fix before falling back. */
         const val ACQUIRE_TIMEOUT_MS = LocationAcquisition.ACQUIRE_TIMEOUT_MS
+
+        /** Fix wait when the home network already answers the question. */
+        const val HOME_WIFI_ACQUIRE_TIMEOUT_MS = 2_000L
 
         /**
          * A fix at most this old is trusted as describing "now".
@@ -224,10 +251,15 @@ class EnforcementRunner(private val context: Context) {
          * symptom. A recent coarse fix beats an old precise one because the
          * old one is describing somewhere the phone no longer is.
          *
-         * Within the window, accuracy decides: a ±2 km network fix cannot
-         * answer a 150 m question, so it loses to a ±10 m GPS fix even if it
-         * is a minute newer. Unknown accuracy sorts last rather than first --
-         * it might be anything, and this comparison exists to avoid guessing.
+         * Within the window, the fix with the smallest *uncertainty* wins:
+         * stated accuracy plus how far the phone could have walked since the
+         * fix ([DRIFT_M_PER_S] x age). Pure accuracy-first was wrong too:
+         * on 2026-12-08 a ±5 m GPS fix taken 29 min earlier on the walk home
+         * (225 m out) beat the fixes taken at home, so the pass said AWAY
+         * with the phone at the centre of the fence. Under this rule that
+         * fix carries ~2.6 km of uncertainty and loses to anything recent,
+         * while a ±2 km network fix still loses to a minute-old ±10 m GPS one.
+         * Unknown accuracy sorts last -- it might be anything.
          *
          * When nothing is fresh, returns the newest stale fix so the log can
          * report what was actually available; the caller classifies it
@@ -238,9 +270,17 @@ class EnforcementRunner(private val context: Context) {
             val fresh = candidates.filter { it.ageMs <= freshWindowMs }
             if (fresh.isEmpty()) return candidates.minByOrNull { it.ageMs }
             return fresh.sortedWith(
-                compareBy<LocationFix> { it.accuracyM ?: Double.MAX_VALUE }
-                    .thenBy { it.ageMs },
+                compareBy<LocationFix> { uncertaintyM(it) }.thenBy { it.ageMs },
             ).first()
+        }
+
+        /** Walking pace: how fast an old fix goes out of date. */
+        const val DRIFT_M_PER_S = 1.5
+
+        /** Accuracy widened by the distance the phone may have moved since. */
+        fun uncertaintyM(fix: LocationFix): Double {
+            val accuracy = fix.accuracyM ?: return Double.MAX_VALUE
+            return accuracy + fix.ageMs / 1000.0 * DRIFT_M_PER_S
         }
     }
 }

@@ -49,6 +49,20 @@ class EnforcementRunnerBestTest {
     }
 
     @Test
+    fun `a precise fix from the walk home loses to a recent fix at home`() {
+        // 2026-12-08: a 29-minute-old ±5 m GPS fix, 225 m out, beat the fixes
+        // taken at home and the pass said AWAY at the centre of the fence.
+        val chosen = EnforcementRunner.best(
+            listOf(
+                candidate(ageMs = 29L * 60 * 1000, accuracyM = 5.0, provider = "gps"),
+                candidate(ageMs = 60_000, accuracyM = 40.0, provider = "network"),
+            ),
+            window,
+        )
+        assertEquals("network", chosen?.provider)
+    }
+
+    @Test
     fun `unknown accuracy loses to a known one`() {
         val chosen = EnforcementRunner.best(
             listOf(

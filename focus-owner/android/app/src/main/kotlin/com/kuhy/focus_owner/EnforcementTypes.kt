@@ -80,6 +80,15 @@ data class EnforcementInputs(
      */
     val lockdownActive: Boolean = false,
     /**
+     * Whether the phone is connected to a learned home access point; see
+     * [HomeWifi].
+     *
+     * One-directional: true places the phone at home whatever the fix says
+     * (GPS indoors is the usual reason it disagrees), false means nothing --
+     * being off the home network is never evidence of being away.
+     */
+    val onHomeWifi: Boolean = false,
+    /**
      * The fix these coordinates came from, carried for the log only.
      *
      * Never consulted by [EnforcementDecision.evaluate]: staleness is applied

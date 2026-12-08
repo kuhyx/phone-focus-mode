@@ -61,6 +61,8 @@ class EnforcementService : Service() {
         // blocking the main thread for that long is an ANR. The foreground
         // notification is already showing, so the service is entitled to stay
         // alive for the few seconds this takes.
+        // Every pass revives the arrival watcher if it was killed.
+        HomeWatchService.ensureRunning(applicationContext)
         val freshFix = intent?.getBooleanExtra(EXTRA_FRESH_FIX, false) ?: false
         worker.execute {
             runCatching { applyAndReschedule(freshFix) }

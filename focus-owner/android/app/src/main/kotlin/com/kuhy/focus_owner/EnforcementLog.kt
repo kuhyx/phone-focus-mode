@@ -118,6 +118,7 @@ class EnforcementLog(private val directory: File) {
             hidDelta: List<String>,
             restoredDelta: List<String>,
             failure: String? = null,
+            onHomeWifi: Boolean = false,
         ): JSONObject = JSONObject().apply {
             put("v", SCHEMA_VERSION)
             put("ts", timestampMs)
@@ -126,6 +127,8 @@ class EnforcementLog(private val directory: File) {
             put("threshold_m", decision.thresholdM ?: JSONObject.NULL)
             put("inside_fence", decision.insideFence ?: JSONObject.NULL)
             put("home_configured", homeConfigured)
+            // Why an AT_HOME can sit beside a distance outside the fence.
+            put("home_wifi", onHomeWifi)
             put(
                 "fix",
                 JSONObject().apply {

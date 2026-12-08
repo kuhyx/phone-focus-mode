@@ -45,6 +45,9 @@ class VpnRouteReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
         VpnCheckAlarm.arm(app)
+        // Rides the minute alarm so a killed arrival watcher is back within
+        // a minute of the phone waking, not at the next 15-minute pass.
+        HomeWatchService.ensureRunning(app)
         val pending = goAsync()
         Thread {
             try {

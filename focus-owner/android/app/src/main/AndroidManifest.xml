@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <!-- VpnRouteHealer: is a VPN network up, and the network-change watch. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- HomeWifi: the connected BSSID and the scan results it learns from. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="com.kuhy.focus_owner.permission.SIGNAL_LOCKDOWN" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -107,6 +109,14 @@
                 android:value="Applies the device-owner focus policy at scheduled times" />
         </service>
 
+        <!-- Resident arrival watcher: applies the home lock within seconds
+             of entering the fence or joining the home Wi-Fi. Resident on
+             purpose; see HomeWatchService for why the alarm cadence and a
+             PendingIntent network callback could not do this. -->
+        <service
+            android:name=".HomeWatchService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
         <receiver
             android:name=".EnforcementAlarmReceiver"
             android:exported="false" />

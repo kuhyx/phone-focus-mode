@@ -84,10 +84,18 @@ data class EnforcementDecision(
             val lat = inputs.latitude
             val lon = inputs.longitude
             val hasFix = lat != null && lon != null
-            val fence = if (hasFix) {
+            val measured = if (hasFix) {
                 geofence(policy, lat, lon, inputs.currentlyEnforcing)
             } else {
                 null
+            }
+            // The home access point overrides the fence only towards "inside":
+            // its range is far smaller than the fence, so being connected is
+            // proof of home, while a fix indoors can be hundreds of metres off.
+            val fence = when {
+                !inputs.onHomeWifi -> measured
+                measured != null -> measured.copy(inside = true)
+                else -> Geofence(metres = null, threshold = policy.home.radiusM, inside = true)
             }
             val atHome = fence?.inside ?: false
             // Computed before the AWAY return so every branch can report it.
@@ -121,7 +129,7 @@ data class EnforcementDecision(
 
             val reason = when {
                 lockdown -> EnforcementReason.WORKDAY_LOCKDOWN
-                !hasFix -> EnforcementReason.LOCATION_UNKNOWN
+                !hasFix && !inputs.onHomeWifi -> EnforcementReason.LOCATION_UNKNOWN
                 duringCurfew -> EnforcementReason.CURFEW
                 else -> EnforcementReason.AT_HOME
             }
@@ -213,7 +221,8 @@ data class EnforcementDecision(
             return Geofence(metres, threshold, inside = metres <= threshold)
         }
 
-        private fun haversineMetres(
+        /** Great-circle distance; shared with [HomeWatchService]'s trigger. */
+        fun haversineMetres(
             lat1: Double,
             lon1: Double,
             lat2: Double,
