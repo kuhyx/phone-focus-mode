@@ -26,8 +26,12 @@ internal object HomeWifi {
     private const val PREFS = "home_wifi"
     private const val KEY_BSSIDS = "bssids"
 
-    /** A fix must be at least this precise to teach anything. */
-    const val LEARN_MAX_ACCURACY_M = 50.0
+    /**
+     * A fix must be at least this precise to teach anything. Matches the
+     * set-home bound: indoors here fixes read ±18-100 m (measured
+     * 2026-12-08), and the containment test below is the real guard.
+     */
+    const val LEARN_MAX_ACCURACY_M = 100.0
 
     /** ...and at most this old. */
     const val LEARN_MAX_AGE_MS = 2L * 60L * 1000L

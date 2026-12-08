@@ -82,6 +82,12 @@ class HomeArrivalTest {
     }
 
     @Test
+    fun `a typical indoor fix at home still teaches`() {
+        // 2026-12-08: 3 m from home at ±100 m, fix 7 s old.
+        assertTrue(HomeWifi.shouldLearn(fix(accuracyM = 100.0), 3.0, 150.0))
+    }
+
+    @Test
     fun `an error circle reaching past the fence does not teach`() {
         // 120 m out at ±40 m could be next door's router.
         assertFalse(HomeWifi.shouldLearn(fix(accuracyM = 40.0), 120.0, 150.0))
@@ -89,7 +95,7 @@ class HomeArrivalTest {
 
     @Test
     fun `a vague, stale or unknown fix does not teach`() {
-        assertFalse(HomeWifi.shouldLearn(fix(accuracyM = 80.0), 10.0, 150.0))
+        assertFalse(HomeWifi.shouldLearn(fix(accuracyM = 120.0), 10.0, 150.0))
         assertFalse(HomeWifi.shouldLearn(fix(ageMs = 5L * 60 * 1000), 10.0, 150.0))
         assertFalse(HomeWifi.shouldLearn(fix(accuracyM = null), 10.0, 150.0))
         assertFalse(HomeWifi.shouldLearn(null, 10.0, 150.0))
