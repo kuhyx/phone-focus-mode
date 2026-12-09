@@ -9,6 +9,12 @@
          Without it every lockdown signal was dropped (found 2026-11-22). -->
     <!-- Publishes bypass:uninstalled to the sync (HeadlessPublish). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The sync login (Firebase token + E2E passphrase) is mirrored to
+         /sdcard/kuhy-sync/login.json so an uninstall does not lose it
+         (crdt_sync_flutter). A fresh install is not granted this; the app asks
+         once, or: adb shell appops set com.kuhy.focus_owner
+         MANAGE_EXTERNAL_STORAGE allow. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <!-- VpnRouteHealer: is a VPN network up, and the network-change watch. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="com.kuhy.focus_owner.permission.SIGNAL_LOCKDOWN" />

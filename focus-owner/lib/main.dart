@@ -8,6 +8,7 @@ import 'package:focus_owner/enforcement_status_card.dart';
 import 'package:focus_owner/policy.dart';
 import 'package:focus_owner/record_values.dart';
 import 'package:focus_owner/state_glyphs.dart';
+import 'package:focus_owner/sync/login_mirror_setup.dart';
 import 'package:focus_owner/sync/publish.dart';
 import 'package:focus_owner/sync/sync_actions.dart';
 import 'package:focus_owner/theme.dart';
@@ -20,7 +21,13 @@ part 'status_details.dart';
 part 'status_page_dialogs.dart';
 part 'status_page_state.dart';
 
-void main() => runApp(const FocusOwnerApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Restore the login a previous install mirrored to /sdcard/kuhy-sync before
+  // the first screen reads it; asks for All files access once if it cannot.
+  await setUpLoginMirror();
+  runApp(const FocusOwnerApp());
+}
 
 /// Headless entrypoint `HeadlessPublish.kt` starts: see lib/sync/publish.dart.
 @pragma('vm:entry-point')
