@@ -248,7 +248,7 @@ curfew, visible away from home like every other unlisted app.
 It is deliberately **not** in `ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES`: the
 "hide everywhere" tier was offered and declined. Chat with friends moved to
 the PC, where `messenger.com` is allowed and the `facebook.com` feed is
-blocked by managed browser policy (`~/src/hosts-blocker`,
+blocked by managed browser policy (`~/src/digital-wellbeing/hosts-blocker`,
 `lib/hosts_browser_urlfilter.sh`), so the phone app only needs to exist for
 the away case.
 
