@@ -84,6 +84,8 @@ com.kuhy.punchme
 # package and data, so test punches never reach the real synced timesheet.
 # Deployed by phone_deploy.sh --flavor sandbox.
 com.kuhy.punchme.sandbox
+# com.kuhy.remont: room survey app for the bathroom renovation (kuhyx/remont).
+com.kuhy.remont
 com.kuhy.restaurant_rater
 com.kuhy.signalbot_remote
 com.kuhy.sufler
