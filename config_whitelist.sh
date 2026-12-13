@@ -86,6 +86,9 @@ com.kuhy.punchme
 com.kuhy.punchme.sandbox
 # com.kuhy.remont: room survey app for the bathroom renovation (kuhyx/remont).
 com.kuhy.remont
+# com.introlab.rtabmap: RTAB-Map 3D room scanner (ARCore), built from introlab's
+# android30 Docker image for the bathroom scan; kuhy 2026-12-13.
+com.introlab.rtabmap
 com.kuhy.restaurant_rater
 com.kuhy.signalbot_remote
 com.kuhy.sufler
