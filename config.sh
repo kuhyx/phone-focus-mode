@@ -40,7 +40,11 @@ export HYSTERESIS=30
 # the window wraps past midnight when START > END (e.g. 2300 -> 0500).
 # see docs/DOCS-policy-lists.md#night-curfew
 export NIGHT_CURFEW_ENABLED=1
-export NIGHT_CURFEW_START="2300"
+# 2230 from 2026-12-14 (was 2300). NIGHT_CURFEW_SEVEN_START takes over
+# once wake-alarm's alarm first rings at 07:00 (focus-owner gets the date
+# from wake-alarm's SEVEN_REACHED signal). kuhy, 2026-12-13.
+export NIGHT_CURFEW_START="2230"
+export NIGHT_CURFEW_SEVEN_START="2200"
 export NIGHT_CURFEW_END="0500"
 
 # shellcheck source=config_curfew.sh

@@ -13,12 +13,13 @@
 # over the TEXT OF config.sh ALONE (plus a sibling config_secrets.sh). A name
 # moved into any of these config_*.sh siblings becomes invisible to it, and
 # the loader does not fail -- it silently yields an empty set, which reads as
-# "nothing is whitelisted". These fifteen therefore stay in config.sh:
+# "nothing is whitelisted". These sixteen therefore stay in config.sh:
 #
 #   ALLOWED_PREFIXES BROWSER_PACKAGES HOME_LAT HOME_LON HYSTERESIS
 #   LAUNCHER_PACKAGE NIGHT_ALLOWED_PREFIXES NIGHT_CURFEW_ENABLED
-#   NIGHT_CURFEW_END NIGHT_CURFEW_START NIGHT_WHITELIST RADIUS
-#   SYSTEM_NEVER_DISABLE WHITELIST WORKOUT_UNBLOCK_DOMAINS
+#   NIGHT_CURFEW_END NIGHT_CURFEW_SEVEN_START NIGHT_CURFEW_START
+#   NIGHT_WHITELIST RADIUS SYSTEM_NEVER_DISABLE WHITELIST
+#   WORKOUT_UNBLOCK_DOMAINS
 #
 # Check before and after any change here -- the hash must not move:
 #   python3 -m python_pkg.focus_policy --config phone_focus_mode/config.sh \

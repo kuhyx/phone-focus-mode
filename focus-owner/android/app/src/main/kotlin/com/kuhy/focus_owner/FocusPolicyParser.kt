@@ -61,6 +61,11 @@ internal object FocusPolicyParser {
                 CurfewWindow(
                     startMinutes = parseHhMm(it.getString("start"), "curfew.start"),
                     endMinutes = parseHhMm(it.getString("end"), "curfew.end"),
+                    sevenStartMinutes = if (it.has("seven_start")) {
+                        parseHhMm(it.getString("seven_start"), "curfew.seven_start")
+                    } else {
+                        null
+                    },
                 )
             },
             launcherPackage = if (json.isNull("launcher_package")) {

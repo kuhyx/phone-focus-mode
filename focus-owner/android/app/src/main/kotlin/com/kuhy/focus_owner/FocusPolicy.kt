@@ -191,9 +191,17 @@ data class FocusPolicy(
         private fun matchesPrefix(packageName: String, prefixes: Set<String>): Boolean =
             prefixes.any { packageName == it || packageName.startsWith("$it.") }
 
-        /** Reads and parses the policy bundled as an asset. */
-        fun load(context: Context, assetName: String = "flutter_assets/assets/policy.json"): FocusPolicy =
-            context.assets.open(assetName).bufferedReader().use { parse(it.readText()) }
+        /**
+         * Reads and parses the policy bundled as an asset, with the curfew
+         * start moved earlier once [SevenSwitch] says the 07:00 day has come.
+         * Every on-device reader goes through here, so the pass, the curfew
+         * boundary alarms and the log all see the same window.
+         */
+        fun load(context: Context, assetName: String = "flutter_assets/assets/policy.json"): FocusPolicy {
+            val policy = context.assets.open(assetName).bufferedReader().use { parse(it.readText()) }
+            val active = runCatching { SevenSwitch.isActive(context) }.getOrDefault(false)
+            return policy.copy(curfew = policy.curfew?.withSevenSwitch(active))
+        }
 
         /** Reads a policy from a file, for tests and for overrides. */
         fun loadFile(file: File): FocusPolicy = parse(file.readText())

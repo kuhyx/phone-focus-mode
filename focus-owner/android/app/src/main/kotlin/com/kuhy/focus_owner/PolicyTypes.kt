@@ -14,8 +14,21 @@ const val SUPPORTED_SCHEMA_VERSION = 1
 /** Thrown when the bundled policy cannot be trusted. */
 class PolicyFormatException(message: String) : Exception(message)
 
-/** A nightly window that may wrap midnight (23:00 -> 05:00). */
-data class CurfewWindow(val startMinutes: Int, val endMinutes: Int) {
+/**
+ * A nightly window that may wrap midnight (23:00 -> 05:00).
+ *
+ * [sevenStartMinutes] is the earlier start used from the day [SevenSwitch]
+ * names (the first 07:00 alarm); null when the policy has none.
+ */
+data class CurfewWindow(
+    val startMinutes: Int,
+    val endMinutes: Int,
+    val sevenStartMinutes: Int? = null,
+) {
+    /** This window with [sevenStartMinutes] as its start when [active]. */
+    fun withSevenSwitch(active: Boolean): CurfewWindow =
+        if (active && sevenStartMinutes != null) copy(startMinutes = sevenStartMinutes) else this
+
     /**
      * Whether [minutesSinceMidnight] falls inside the window.
      *

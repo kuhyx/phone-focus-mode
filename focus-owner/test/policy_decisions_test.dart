@@ -115,6 +115,41 @@ void main() {
     });
   });
 
+  group('curfew seven_start', () {
+    test('absent stays null', () {
+      expect(FocusPolicy.fromJson(_doc()).curfew!.sevenStartMinutes, isNull);
+    });
+
+    test('parsed when present', () {
+      final policy = FocusPolicy.fromJson(
+        _doc(
+          curfew: const {
+            'start': '22:30',
+            'end': '05:00',
+            'seven_start': '22:00',
+          },
+        ),
+      );
+      expect(policy.curfew!.startMinutes, 22 * 60 + 30);
+      expect(policy.curfew!.sevenStartMinutes, 22 * 60);
+    });
+
+    test('malformed is rejected', () {
+      expect(
+        () => FocusPolicy.fromJson(
+          _doc(
+            curfew: const {
+              'start': '22:30',
+              'end': '05:00',
+              'seven_start': '2200',
+            },
+          ),
+        ),
+        throwsA(isA<PolicyFormatException>()),
+      );
+    });
+  });
+
   group('FocusPolicy.load', () {
     test('reads and parses the bundled asset', () async {
       final bundle = _StubBundle(jsonEncode(_doc()));

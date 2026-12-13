@@ -89,10 +89,30 @@ class HomeLocation:
 
 @dataclass(frozen=True)
 class CurfewWindow:
-    """A nightly window that wraps midnight (e.g. 23:00 -> 05:00)."""
+    """A nightly window that wraps midnight (e.g. 23:00 -> 05:00).
+
+    ``seven_start`` is the earlier start used once wake-alarm's alarm first
+    rings at 07:00 (kuhy, 2026-12-13). The phone decides when that is; this
+    only carries the time. It must make the window longer, never shorter: it
+    has to fall after ``end`` and at or before ``start``.
+    """
 
     start: time
     end: time
+    seven_start: time | None = None
+
+    def __post_init__(self) -> None:
+        """Reject a ``seven_start`` that would shorten the window."""
+        seven = self.seven_start
+        if seven is None:
+            return
+        if self.start <= self.end or not self.end < seven <= self.start:
+            msg = (
+                f"seven_start {seven:%H:%M} must fall after end {self.end:%H:%M} "
+                f"and at or before start {self.start:%H:%M} of a window "
+                "that wraps midnight"
+            )
+            raise PolicyError(msg)
 
     def contains(self, moment: time) -> bool:
         """Return whether ``moment`` falls inside the window.

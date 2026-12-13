@@ -89,7 +89,8 @@
   ],
   "curfew": {
     "end": "05:00",
-    "start": "23:00"
+    "seven_start": "22:00",
+    "start": "22:30"
   },
   "home": {
     "hysteresis_m": 30.0,

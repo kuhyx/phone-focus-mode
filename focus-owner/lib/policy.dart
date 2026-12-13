@@ -25,19 +25,33 @@ class PolicyFormatException implements Exception {
 
 /// A nightly window that may wrap midnight (23:00 -> 05:00).
 class CurfewWindow {
-  const CurfewWindow({required this.startMinutes, required this.endMinutes});
+  const CurfewWindow({
+    required this.startMinutes,
+    required this.endMinutes,
+    this.sevenStartMinutes,
+  });
 
-  /// Parses an `{"start": "23:00", "end": "05:00"}` object.
+  /// Parses an `{"start": "23:00", "end": "05:00"}` object, with an
+  /// optional `"seven_start"`.
   factory CurfewWindow.fromJson(Map<String, Object?> json) {
+    final seven = json['seven_start'];
     return CurfewWindow(
       startMinutes: _parseHhMm(json['start'], 'curfew.start'),
       endMinutes: _parseHhMm(json['end'], 'curfew.end'),
+      sevenStartMinutes: seven == null
+          ? null
+          : _parseHhMm(seven, 'curfew.seven_start'),
     );
   }
 
   /// Minutes since midnight.
   final int startMinutes;
   final int endMinutes;
+
+  /// The earlier start (minutes since midnight) the Kotlin side uses once
+  /// wake-alarm's alarm first rings at 07:00; null when not configured. The
+  /// status record's `curfew_window` shows the start actually in force.
+  final int? sevenStartMinutes;
 
   /// Whether [minutesSinceMidnight] falls inside the window.
   ///

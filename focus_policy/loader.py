@@ -111,6 +111,12 @@ def parse_hhmm(value: str, *, field_name: str) -> time:
         raise PolicyError(msg) from exc
 
 
+def _optional_hhmm(values: dict[str, str], name: str) -> time | None:
+    """Parse an optional ``HHMM`` setting; unset or blank gives None."""
+    raw = values.get(name, "").strip()
+    return parse_hhmm(raw, field_name=name) if raw else None
+
+
 def _require(values: dict[str, str], name: str) -> str:
     """Return ``values[name]`` or raise a PolicyError naming the missing key."""
     try:
@@ -187,6 +193,7 @@ def load_policy(
                 _require(values, "NIGHT_CURFEW_END"),
                 field_name="NIGHT_CURFEW_END",
             ),
+            seven_start=_optional_hhmm(values, "NIGHT_CURFEW_SEVEN_START"),
         )
 
     launcher = values.get("LAUNCHER_PACKAGE", "").strip() or None

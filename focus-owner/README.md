@@ -1,8 +1,9 @@
 # focus_owner
 
 Device Owner app that enforces focus mode on an unrooted Pixel 6a
-(`23181JEGR08034`). It hides apps by GPS distance from home, plus a 23:00–05:00
-night curfew, and keeps YouTube hidden everywhere.
+(`23181JEGR08034`). It hides apps by GPS distance from home, plus a 22:30–05:00
+night curfew (22:00 once the wake alarm reaches 07:00; see
+`docs/DOCS-night-curfew.md`), and keeps YouTube hidden everywhere.
 
 **Live and enforcing.** It is provisioned as device owner, pins RethinkDNS as an
 always-on VPN with lockdown, and blocks its own uninstall while enforcing.

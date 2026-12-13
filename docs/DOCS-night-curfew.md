@@ -1,12 +1,26 @@
 # Night curfew and the hotspot/tethering block
 
-## Night curfew (after 23:00 at home)
+## Night curfew (after 22:30 at home)
 
 On top of the location-based focus mode, a **time-gated curfew** makes the phone
 boring and largely unusable late at night so you go to sleep instead of doom-
 scrolling. It activates only when focus mode is already ON (i.e. you are at
-home) **and** the local clock is inside the curfew window (default 23:00–05:00).
-Out of that window, or away from home, nothing changes.
+home) **and** the local clock is inside the curfew window (22:30–05:00, or
+22:00–05:00 after the switch below). Out of that window, or away from home,
+nothing changes.
+
+The start was 23:00 until 2026-12-13. It moved to 22:30, and it moves to 22:00
+on its own once the wake alarm first rings at 07:00 (kuhy, 2026-12-13):
+
+- wake-alarm sends focus-owner `com.kuhy.focus_owner.action.SEVEN_REACHED`
+  with the ring date each time it sets an alarm at 07:00 or earlier.
+- focus-owner keeps the earliest date it gets (`SevenSwitch.kt`). From that
+  date on, it uses `seven_start` from `policy.json` as the curfew start. The
+  date is never cleared, so the start never goes back to 22:30.
+- The PC does the same with its shutdown ceiling (`earned_time`, file
+  `/etc/wake-alarm/seven_from`).
+- Only focus-owner knows about the switch. The rooted shell daemon uses
+  `NIGHT_CURFEW_START` only.
 
 While the curfew is active it applies three allow-list layers — _block
 everything except a short essential list_:
@@ -29,7 +43,8 @@ everything except a short essential list_:
 
 ```sh
 NIGHT_CURFEW_ENABLED=1       # master switch
-NIGHT_CURFEW_START="2300"    # local HHMM; window wraps past midnight
+NIGHT_CURFEW_START="2230"    # local HHMM; window wraps past midnight
+NIGHT_CURFEW_SEVEN_START="2200"  # start once the alarm reaches 07:00
 NIGHT_CURFEW_END="0500"
 CURFEW_GRAYSCALE_ENABLED=1   # force monochrome
 CURFEW_DND_ENABLED=1         # force DND alarms-only

@@ -57,6 +57,9 @@ def policy_to_dict(policy: FocusPolicy) -> dict[str, Any]:
             "start": policy.curfew.start.strftime("%H:%M"),
             "end": policy.curfew.end.strftime("%H:%M"),
         }
+        # Only present when configured, so older assets keep their shape.
+        if policy.curfew.seven_start is not None:
+            curfew["seven_start"] = policy.curfew.seven_start.strftime("%H:%M")
 
     payload: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,

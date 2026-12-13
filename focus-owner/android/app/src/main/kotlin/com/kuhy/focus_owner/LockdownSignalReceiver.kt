@@ -30,6 +30,13 @@ class LockdownSignalReceiver : BroadcastReceiver() {
                 EnforcementService.start(context)
                 return
             }
+            // The alarm reached 07:00: keep the earliest date, then a pass
+            // re-arms the curfew boundary alarms with the earlier start.
+            ACTION_SEVEN -> {
+                SevenSwitch.record(context, intent.getStringExtra(EXTRA_FROM))
+                EnforcementService.start(context)
+                return
+            }
             else -> return
         }
         EnforcementLog(context).append(record)
@@ -45,6 +52,12 @@ class LockdownSignalReceiver : BroadcastReceiver() {
 
         /** An enforcement app was suspended: run a pass now, which lifts it. */
         const val ACTION_UNSUSPEND = "com.kuhy.focus_owner.action.UNSUSPEND"
+
+        /** The alarm rings at 07:00 or earlier; the `from` extra is the ring day. */
+        const val ACTION_SEVEN = "com.kuhy.focus_owner.action.SEVEN_REACHED"
+
+        /** `yyyy-MM-dd`: the first day the earlier curfew start applies. */
+        const val EXTRA_FROM = "from"
 
         /** `yyyy-MM-dd`, inclusive. Missing or invalid means today. */
         const val EXTRA_UNTIL = "until"
