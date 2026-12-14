@@ -8,11 +8,15 @@ night curfew (22:00 once the wake alarm reaches 07:00; see
 **Live and enforcing.** It is provisioned as device owner, pins RethinkDNS as an
 always-on VPN with lockdown, and blocks its own uninstall while enforcing.
 
-**Hotspot off at home.** Tethered traffic skips the VPN and Private DNS, so a
-laptop on the hotspot (even one booted from a USB stick) browsed unfiltered.
-Each pass sets `DISALLOW_CONFIG_TETHERING` unless the fence says away
-(`EnforcementDecision.blocksTethering`; no fix counts as home). The office,
-even under a workday lockdown, keeps the hotspot.
+The app blocks the hotspot at home.
+The hotspot skips the VPN and the DNS lock.
+So a PC on it could reach each site.
+A USB stick with its own OS did just that.
+Each pass now sets `DISALLOW_CONFIG_TETHERING` at home.
+With no fix, the app treats you as home.
+Out of the house, the app lifts the ban.
+At work you keep the hotspot.
+`EnforcementDecision.blocksTethering` holds the rule.
 
 ## How a decision is made
 

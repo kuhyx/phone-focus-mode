@@ -5,5 +5,12 @@ terms:
     means: Your focus keeps your mind on one task.
   curfew:
     means: A curfew locks most of the phone down at night.
+  hotspot:
+    means: A hotspot shares the phone's net with a PC.
 names:
   GPS: GPS tells the phone its place on the map.
+  VPN: The VPN sends the phone's net through a filter.
+  DNS: DNS maps a site name to its IP.
+  USB: USB is the plug on a PC.
+  OS: The OS runs the PC.
+  PC: A PC is your desk or lap computer.
