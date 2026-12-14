@@ -65,6 +65,15 @@ data class EnforcementDecision(
      */
     val isEnforcing: Boolean get() = packagesToHide.isNotEmpty()
 
+    /**
+     * Whether the hotspot should be blocked: everywhere except known-away.
+     *
+     * Keyed on the fence, not on [reason], so a workday lockdown at the
+     * office does not take the hotspot away. No verdict (null) blocks it,
+     * fail-closed like the rest of the decision.
+     */
+    val blocksTethering: Boolean get() = insideFence != false
+
     companion object {
         private const val EARTH_RADIUS_M = 6_371_000.0
 

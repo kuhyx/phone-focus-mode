@@ -8,6 +8,12 @@ night curfew (22:00 once the wake alarm reaches 07:00; see
 **Live and enforcing.** It is provisioned as device owner, pins RethinkDNS as an
 always-on VPN with lockdown, and blocks its own uninstall while enforcing.
 
+**Hotspot off at home.** Tethered traffic skips the VPN and Private DNS, so a
+laptop on the hotspot (even one booted from a USB stick) browsed unfiltered.
+Each pass sets `DISALLOW_CONFIG_TETHERING` unless the fence says away
+(`EnforcementDecision.blocksTethering`; no fix counts as home). The office,
+even under a workday lockdown, keeps the hotspot.
+
 ## How a decision is made
 
 One pass runs every 15 minutes (and at each curfew boundary), from

@@ -157,6 +157,9 @@ class DevicePolicyBridge(private val context: Context) {
     /** Prevents the user from changing VPN configuration. See [DevicePolicyVpnDns.setVpnConfigBlocked]. */
     fun setVpnConfigBlocked(blocked: Boolean): Boolean = vpnDns.setVpnConfigBlocked(blocked)
 
+    /** Blocks or unblocks the hotspot. See [DevicePolicyVpnDns.setTetheringBlocked]. */
+    fun setTetheringBlocked(blocked: Boolean): Boolean = vpnDns.setTetheringBlocked(blocked)
+
     /**
      * Describes provisioning state for the UI, so the escape hatch can be found
      * without a PC attached.

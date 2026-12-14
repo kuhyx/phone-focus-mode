@@ -163,4 +163,28 @@ internal class DevicePolicyVpnDns(
             false
         }
     }
+
+    /**
+     * Blocks or unblocks the hotspot and every other kind of tethering.
+     *
+     * Tethered traffic is forwarded past the always-on VPN and Private DNS,
+     * so a laptop on the hotspot (even one booted from a USB stick) browsed
+     * with no filter at all. Adding DISALLOW_CONFIG_TETHERING also stops a
+     * hotspot that is already running. Only written when the state differs,
+     * since the pin runs on every pass.
+     */
+    fun setTetheringBlocked(blocked: Boolean): Boolean {
+        if (!isDeviceOwner()) return false
+        val key = android.os.UserManager.DISALLOW_CONFIG_TETHERING
+        return runCatching {
+            if (dpm.getUserRestrictions(admin).getBoolean(key) != blocked) {
+                if (blocked) dpm.addUserRestriction(admin, key) else dpm.clearUserRestriction(admin, key)
+                Log.i(FocusDeviceAdminReceiver.TAG, "DISALLOW_CONFIG_TETHERING=$blocked")
+            }
+            true
+        }.getOrElse { error ->
+            Log.e(FocusDeviceAdminReceiver.TAG, "DISALLOW_CONFIG_TETHERING failed", error)
+            false
+        }
+    }
 }
