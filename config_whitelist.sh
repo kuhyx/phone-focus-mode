@@ -66,6 +66,7 @@ com.kunzisoft.keepass.libre
 # launcher icon, but the sweep covers all installed apps, not launchable ones.
 com.kuhy.a11ydump
 com.kuhy.book_guard_app
+com.kuhy.cs2_coach
 com.kuhy.daily_limits
 com.kuhy.diet_guard_app
 com.kuhy.dufs_client
@@ -262,6 +263,7 @@ com.kuhy.workout_app
 com.kuhy.workout_app.sandbox
 com.kuhy.diet_guard_app
 com.kuhy.book_guard_app
+com.kuhy.cs2_coach
 com.kuhy.leetcode_guard
 com.leetcode.android
 com.kuhy.tutor
