@@ -65,6 +65,9 @@ com.kunzisoft.keepass.libre
 # element; hidden, every android_ui --display call fails. It has no
 # launcher icon, but the sweep covers all installed apps, not launchable ones.
 com.kuhy.a11ydump
+# com.kuhy.app_store: kuhy's own app store (kuhyx/app-store), installs and updates his apps from the
+# dufs shelf; it accepts only his release key and com.kuhy./dev.kuhy./com.kadonoakari packages.
+com.kuhy.app_store
 com.kuhy.book_guard_app
 com.kuhy.cs2_coach
 com.kuhy.daily_limits
