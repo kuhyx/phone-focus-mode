@@ -1,0 +1,2 @@
+[launcher_icon]
+skip = "family icon ships as Android vector drawables from tool/generate_launcher_vector.py, no PNG foreground"
