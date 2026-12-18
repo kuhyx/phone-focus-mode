@@ -37,12 +37,12 @@ dependencies:
   crdt_sync:
     git:
       url: https://github.com/kuhyx/utils
-      ref: crdt_sync_dart-v0.14.2
+      ref: crdt_sync_dart-v0.14.3
       path: crdt_sync_dart
   crdt_sync_flutter:
     git:
       url: https://github.com/kuhyx/utils
-      ref: crdt_sync_flutter-v0.10.0
+      ref: crdt_sync_flutter-v0.10.2
       path: crdt_sync_flutter
   flutter_secure_storage: 11.2.0
   google_account_token:
@@ -50,7 +50,7 @@ dependencies:
       url: https://github.com/kuhyx/utils
       ref: google_account_token-v0.1.0
       path: google_account_token
-  http: 1.6.0
+  http: 1.7.0
   permission_handler: 13.1.1
 
   # The following adds the Cupertino Icons font to your application.
@@ -63,16 +63,15 @@ dependencies:
   design_system:
     git:
       url: https://github.com/kuhyx/utils
-      ref: design_system-v0.5.1
+      ref: design_system-v0.5.3
       path: design_system
   # Shared kuhy credit logo: tap opens a "Created by kuhy" panel.
   kuhy_credit:
     git:
       url: https://github.com/kuhyx/utils
-      ref: kuhy-credit-v0.3.4
+      ref: kuhy-credit-v0.3.7
       path: kuhy_credit/flutter
-  material_ui: 1.13.0
-
+  material_ui: 1.14.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -134,10 +133,3 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
-
-# crdt_sync_flutter 0.10.0 needs material_ui 1.13.0 but design_system 0.5.1
-# (still the newest tag) pins 1.11.1 exactly, so pub cannot solve the two.
-# Override to the newer one until design_system is re-released on it; the app
-# builds and its tests pass against 1.13.0 (checked 2026-12-07).
-dependency_overrides:
-  material_ui: 1.13.0

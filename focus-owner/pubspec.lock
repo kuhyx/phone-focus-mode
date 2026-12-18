@@ -69,20 +69,20 @@ packages:
     dependency: "direct main"
     description:
       path: crdt_sync_dart
-      ref: "crdt_sync_dart-v0.14.2"
-      resolved-ref: "171a7f8ae34cec78df17a680e42878ca0b97c137"
+      ref: "crdt_sync_dart-v0.14.3"
+      resolved-ref: "68ad0c1fd8f2e2b55b41c23ee243470df657c890"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.14.2"
+    version: "0.14.3"
   crdt_sync_flutter:
     dependency: "direct main"
     description:
       path: crdt_sync_flutter
-      ref: "crdt_sync_flutter-v0.10.0"
-      resolved-ref: e3ef35a05088d33f5e0a0a09fa1c23674faf4f2c
+      ref: "crdt_sync_flutter-v0.10.2"
+      resolved-ref: "90881d3ea9cea23521507e4fb5b0167e2acc22d6"
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.10.0"
+    version: "0.10.2"
   crypto:
     dependency: transitive
     description:
@@ -119,11 +119,11 @@ packages:
     dependency: "direct main"
     description:
       path: design_system
-      ref: "design_system-v0.5.1"
-      resolved-ref: "7252ba0a7637f08dba09a79426817e423643c62f"
+      ref: "design_system-v0.5.3"
+      resolved-ref: fd7c25c598f861d56e94a2aa5c877b4f994c2fb6
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.5.1"
+    version: "0.5.3"
   fake_async:
     dependency: transitive
     description:
@@ -234,10 +234,10 @@ packages:
     dependency: transitive
     description:
       name: flutter_svg
-      sha256: "4565a66f0a968f2e1ab4197854686990258aadab9572eb80a7655053a01dc302"
+      sha256: "5b0dd02de78d110e4acaca042e3be80c9b2ec04c1f41a83ca39a717497c7e2d2"
       url: "https://pub.dev"
     source: hosted
-    version: "2.5.0"
+    version: "2.5.1"
   flutter_test:
     dependency: "direct dev"
     description: flutter
@@ -269,10 +269,10 @@ packages:
     dependency: "direct main"
     description:
       name: http
-      sha256: "87721a4a50b19c7f1d49001e51409bddc46303966ce89a65af4f4e6004896412"
+      sha256: "79f17b885a65319586e991fd2a5adaf1cb5d42e2a5c284ed9eb214fb7fa0346c"
       url: "https://pub.dev"
     source: hosted
-    version: "1.6.0"
+    version: "1.7.0"
   http_parser:
     dependency: transitive
     description:
@@ -317,11 +317,11 @@ packages:
     dependency: "direct main"
     description:
       path: "kuhy_credit/flutter"
-      ref: "kuhy-credit-v0.3.4"
-      resolved-ref: d616604568b0499eeed8568fe9b707f76d6e34b3
+      ref: "kuhy-credit-v0.3.7"
+      resolved-ref: f540f21862ff52e79ae9a8163eacafa04fa866e5
       url: "https://github.com/kuhyx/utils"
     source: git
-    version: "0.3.3"
+    version: "0.3.7"
   leak_tracker:
     dependency: transitive
     description:
@@ -390,10 +390,10 @@ packages:
     dependency: "direct main"
     description:
       name: material_ui
-      sha256: a18af9f26adffed477925df0217e9a34e0ec932c5a67cc5588a7fa1e21e1cad7
+      sha256: "78e38fa3f51c5210da9f4880a5ced6104286d03bec9852bc36339f204e80c626"
       url: "https://pub.dev"
     source: hosted
-    version: "1.13.0"
+    version: "1.14.0"
   meta:
     dependency: transitive
     description:
@@ -771,10 +771,10 @@ packages:
     dependency: transitive
     description:
       name: uuid
-      sha256: "9b129329f58692f6e6578329498a8fe9fbe98f090beb764ffbb8ee2eadd01dcd"
+      sha256: "83dbef912bd344d484f1fabbde8e38e83c81b1a78d77f15d22017325e12ba013"
       url: "https://pub.dev"
     source: hosted
-    version: "4.6.0"
+    version: "4.7.0"
   vector_graphics:
     dependency: transitive
     description:
