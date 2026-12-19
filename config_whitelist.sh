@@ -81,6 +81,8 @@ com.kuhy.home_inventory
 com.kuhy.kartka
 com.kuhy.logo_review
 com.kuhy.lyricanki
+# com.kuhy.margin_call: MarginCall, kuhy's financial-warfare sim game (kuhyx/margin-call app/).
+com.kuhy.margin_call
 # com.kuhy.mahjong: Android shell for the Mahjong Teacher site (kuhyx/mahjong-teacher app/).
 com.kuhy.mahjong
 com.kuhy.punchme
