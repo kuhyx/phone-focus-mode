@@ -58,6 +58,13 @@ internal fun pinPolicyToDevice(
         }
     }
 
+    // With the DNS filter pinned and no Private DNS host, a user-set Private
+    // DNS hostname is the one way to skip the filter: DNS-over-TLS goes
+    // straight out of the underlying network. The mode stays as it is
+    // (opportunistic falls back to the VPN's plain DNS); only changing it is
+    // blocked.
+    if (policy != null) bridge.setPrivateDnsConfigBlocked(blocksPrivateDnsConfig(policy))
+
     // Re-asserted every pass rather than set once at provisioning time, so
     // the protection self-heals: `adb uninstall` while enforcing is the one
     // route that strands device ownership with no holder, and a factory
@@ -82,6 +89,10 @@ internal fun uninstallBlockTargets(policy: FocusPolicy?): Set<String> {
     return policy.uninstallBlockedPackages +
         listOfNotNull(policy.alwaysOnVpnPackage).filter { it != OWN_PACKAGE }
 }
+
+/** True when the DNS filter is the pinned VPN and no Private DNS host is pinned beside it. */
+internal fun blocksPrivateDnsConfig(policy: FocusPolicy?): Boolean =
+    policy != null && !policy.alwaysOnVpnPackage.isNullOrEmpty() && policy.privateDnsHost.isNullOrEmpty()
 
 /** The packages actually changed by [applyVisibilitySweep], named not counted. */
 internal data class VisibilitySweepResult(
