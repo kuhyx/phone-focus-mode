@@ -16,9 +16,12 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 
 /**
- * Keeps the always-on lockdown VPN actually carrying traffic, so nobody ever
- * has to restart it by hand (measured 2026-12-04, RethinkDNS v0.5.7, upstream
- * celzero/rethink-app#3184 / #3266).
+ * Keeps the always-on VPN (since 2026-12-20 our own [DnsFilterVpnService],
+ * lockdown off) actually carrying traffic, so nobody ever has to restart it
+ * by hand. Written after the 2026-12-04 RethinkDNS v0.5.7 failure below
+ * (upstream celzero/rethink-app#3184 / #3266); the dead-routes branch cannot
+ * happen without lockdown but stays as a guard. The end-to-end probe (HTTPS
+ * through the filter's DNS) is now the hang detector.
  *
  * Rethink rebuilt its tunnel under the same name `tun0` (ifindex 52 -> 53)
  * while its VPN network stayed CONNECTED. Android only re-adds routes when the
@@ -89,7 +92,9 @@ internal class VpnRouteHealer(private val context: Context) {
         val since = System.currentTimeMillis() - prefs.getLong(KEY_LAST_REPIN, 0L)
         if (since < REPIN_GAP_MS) return "VPN down, re-pinned ${since / 1000}s ago"
         prefs.edit().putLong(KEY_LAST_REPIN, System.currentTimeMillis()).apply()
-        val failure = bridge.setAlwaysOnVpn(vpn, bridge.alwaysOnVpnLockdown())
+        // Always lockdown OFF here: the VPN is our own DNS filter, and
+        // re-pinning must never be the thing that cuts the phone off.
+        val failure = bridge.setAlwaysOnVpn(vpn, lockdown = false)
         val outcome = "VPN down: " + (failure?.let { "re-pin failed: $it" } ?: "re-pinned to start it")
         Log.w(FocusDeviceAdminReceiver.TAG, outcome)
         return outcome

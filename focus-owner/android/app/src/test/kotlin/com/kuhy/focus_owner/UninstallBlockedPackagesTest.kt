@@ -45,6 +45,20 @@ class UninstallBlockedPackagesTest {
     }
 
     @Test
+    fun `the app itself as vpn provider is not pinned here`() {
+        val p = policy("", vpn = "com.kuhy.focus_owner")
+        assertTrue(uninstallBlockTargets(p).isEmpty())
+    }
+
+    @Test
+    fun `dns block lists are parsed and default to empty`() {
+        assertTrue(policy("").dnsBlockedDomains.isEmpty())
+        val p = policy(""","dns_blocked_domains": ["allegro.pl"],"dns_blocked_exact_hosts": ["www.facebook.com"]""")
+        assertEquals(setOf("allegro.pl"), p.dnsBlockedDomains)
+        assertEquals(setOf("www.facebook.com"), p.dnsBlockedExactHosts)
+    }
+
+    @Test
     fun `no policy means no targets`() {
         assertTrue(uninstallBlockTargets(null).isEmpty())
     }

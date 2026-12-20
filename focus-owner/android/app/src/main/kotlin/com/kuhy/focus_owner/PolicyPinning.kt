@@ -49,8 +49,7 @@ internal fun pinPolicyToDevice(
     val lifted = pinEnforcementApps(policy, bridge.appGuard, hiding = decision.packagesToHide)
     if (lifted.isNotEmpty()) Log.w(FocusDeviceAdminReceiver.TAG, "lifted suspension of $lifted")
 
-    // Pinned every pass for the same reason as the VPN: this is where the
-    // domain rules actually live now, so it must not depend on anyone
+    // Pinned every pass like the VPN, so it must not depend on anyone
     // remembering to set it. DISALLOW_CONFIG_PRIVATE_DNS is applied
     // separately, only once the host is confirmed answering.
     policy?.privateDnsHost?.let { host ->
@@ -74,10 +73,14 @@ internal fun pinPolicyToDevice(
     bridge.setTetheringBlocked(decision.blocksTethering)
 }
 
+private const val OWN_PACKAGE = "com.kuhy.focus_owner"
+
 /** Every package the device owner pins against uninstall: listed ones plus the VPN provider. */
 internal fun uninstallBlockTargets(policy: FocusPolicy?): Set<String> {
     if (policy == null) return emptySet()
-    return policy.uninstallBlockedPackages + listOfNotNull(policy.alwaysOnVpnPackage)
+    // Never this app: its uninstall block follows the decision (self-uninstall).
+    return policy.uninstallBlockedPackages +
+        listOfNotNull(policy.alwaysOnVpnPackage).filter { it != OWN_PACKAGE }
 }
 
 /** The packages actually changed by [applyVisibilitySweep], named not counted. */

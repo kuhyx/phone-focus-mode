@@ -109,6 +109,19 @@
                 android:value="Applies the device-owner focus policy at scheduled times" />
         </service>
 
+        <!-- The on-device DNS filter (always-on VPN, lockdown off, no server).
+             Own process: a crash there leaves enforcement running, and the
+             tunnel closing makes the phone fall back to the network's DNS. -->
+        <service
+            android:name=".DnsFilterVpnService"
+            android:exported="false"
+            android:process=":dns"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
         <!-- Resident arrival watcher: applies the home lock within seconds
              of entering the fence or joining the home Wi-Fi. Resident on
              purpose; see HomeWatchService for why the alarm cadence and a
