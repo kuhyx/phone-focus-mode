@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
+import android.system.OsConstants
 import android.util.Log
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -43,6 +44,11 @@ class DnsFilterVpnService : VpnService() {
                 .addDnsServer(DNS_ADDRESS)
                 .addRoute(DNS_ADDRESS, 32)
                 .setMtu(MTU)
+                // Without these Android adds `::/0 unreachable` to the VPN's
+                // routes (measured 2026-12-20), which would cut IPv6 off. Both
+                // families must bypass the tunnel; only the DNS /32 enters it.
+                .allowFamily(OsConstants.AF_INET)
+                .allowFamily(OsConstants.AF_INET6)
                 .setBlocking(true)
                 .establish()
             if (fd == null) {
