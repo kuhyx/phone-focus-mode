@@ -77,7 +77,8 @@
     "com.ubercab",
     "com.ubercab.eats",
     "com.wolt.android",
-    "com.yourdelivery.pyszne"
+    "com.yourdelivery.pyszne",
+    "pl.allegro"
   ],
   "always_on_vpn_package": "com.celzero.bravedns",
   "blockable_system_packages": [

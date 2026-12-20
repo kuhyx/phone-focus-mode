@@ -115,6 +115,10 @@ ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES = frozenset(
         "com.ubercab.eats",
         "com.wolt.android",
         "com.yourdelivery.pyszne",
+        # Added 2026-12-20: Allegro only through the PC gate (personal-finance
+        # app -> 24 h wait -> 24 h window). Id checked on Play: "Allegro:
+        # zakupy online".
+        "pl.allegro",
     },
 )
 

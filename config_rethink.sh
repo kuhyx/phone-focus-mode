@@ -42,6 +42,13 @@ lisek.app
 lisek.pl
 frisco.pl
 kuchniavikinga.pl
+# --- Allegro (added 2026-12-20): never on the phone. The personal-finance app
+# sends a request for one concrete thing to the PC, which opens allegro.pl
+# there 24 h later for 24 h (scripts/allegro-gate in ~/src/personal-finance).
+allegro.pl
+allegrolokalnie.pl
+allegrostatic.com
+allegroimg.com
 # --- Facebook feed and Messenger WEB clients (added 2026-09-18).
 # Only the web hosts, deliberately: the Messenger APP stays usable away from
 # home (config.sh WHITELIST rationale) and it talks to graph./edge-mqtt./
