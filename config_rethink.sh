@@ -65,3 +65,38 @@ m.facebook.com
 web.facebook.com
 mbasic.facebook.com
 "
+
+# DNS-over-HTTPS resolvers, blocked in the on-device DNS filter so a browser
+# cannot skip it (added 2026-12-20). The first name is Firefox's canary: it
+# answers NXDOMAIN, which tells Firefox to switch its own DoH off. A DoH URL
+# with a bare IP address is not covered by any name list.
+export DNS_BLOCK_DOH_HOSTS="
+use-application-dns.net
+cloudflare-dns.com
+one.one.one.one
+dns.google
+dns.google.com
+dns64.dns.google
+dns.quad9.net
+dns9.quad9.net
+dns10.quad9.net
+dns11.quad9.net
+dns.nextdns.io
+dns.adguard-dns.com
+dns.adguard.com
+doh.opendns.com
+dns.opendns.com
+dns.controld.com
+freedns.controld.com
+doh.mullvad.net
+dns.mullvad.net
+doh.dns.sb
+dns.sb
+doh.cleanbrowsing.org
+doh.libredns.gr
+dns.digitale-gesellschaft.ch
+doh.applied-privacy.net
+dnsforge.de
+doh.li
+dns.twnic.tw
+"

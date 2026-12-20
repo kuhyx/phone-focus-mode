@@ -139,6 +139,10 @@ def policy_to_dict(policy: FocusPolicy) -> dict[str, Any]:
         ),
         "vpn_lockdown": VPN_LOCKDOWN,
         "private_dns_host": PRIVATE_DNS_HOST,
+        # The on-device DNS filter's rules (DnsFilterVpnService): answered with
+        # NXDOMAIN locally, no server involved. Absent from an older asset.
+        "dns_blocked_domains": sorted(policy.dns_blocked_domains),
+        "dns_blocked_exact_hosts": sorted(policy.dns_blocked_exact_hosts),
         # Emitted only when the provider is protected from the sweep. Pinning a
         # package the enforcer can hide is the worst case: DISALLOW_CONFIG_VPN
         # points at a hidden app and the device loses connectivity rather than

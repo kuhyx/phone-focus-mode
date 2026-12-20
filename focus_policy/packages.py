@@ -128,7 +128,7 @@ ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES = frozenset(
 # only a VPN reaches youtube.com in Firefox, in a webview, or in any client
 # that has not been thought of. Named here rather than hardcoded in Kotlin so
 # the asset stays the single description of the policy.
-ALWAYS_ON_VPN_PACKAGE = "com.celzero.bravedns"
+ALWAYS_ON_VPN_PACKAGE = "com.kuhy.focus_owner"
 
 # Packages the device owner pins against `pm uninstall` / `adb uninstall`
 # (setUninstallBlocked) on every pass, alongside the VPN provider.
@@ -165,12 +165,13 @@ PERMISSION_PINNED_PACKAGES = ENFORCEMENT_PACKAGES
 # Whether the pinned VPN runs in lockdown mode: no traffic at all leaves the
 # device unless it goes through the tunnel.
 #
-# This is what closes "turn the VPN off and browse freely" -- without it the
-# filter is advisory. The cost is real and is accepted deliberately: if the
-# VPN app breaks, the phone has no connectivity until device ownership is
-# released. That is survivable only because the release path lives in the
-# enforcer app itself and needs no network.
-VPN_LOCKDOWN = True
+# OFF, deliberately (2026-12-20). The VPN is now focus-owner's own on-device
+# DNS filter. Lockdown would make a crash of that service cut the phone off
+# the internet; without it a dead filter just leaves the network's own DNS.
+# The rule is that the phone stays online and the blocking needs no server.
+# The healer and the enforcement pass re-pin the VPN, so "switch it off" is
+# undone within a minute, and DISALLOW_CONFIG_VPN blocks the Settings route.
+VPN_LOCKDOWN = False
 
 # Private DNS host pinned by the device owner, or "" to leave it alone.
 #

@@ -50,6 +50,10 @@ class FocusPolicy:
     # is what it applied before this tier existed. No prefixes, on purpose --
     # com.kuhy would otherwise keep every kuhy app visible through a lockdown.
     lockdown_allowed_packages: frozenset[str] | None = None
+    # Names the on-device DNS filter answers with NXDOMAIN. The first blocks the
+    # domain and every subdomain, the second only that exact host.
+    dns_blocked_domains: frozenset[str] = frozenset()
+    dns_blocked_exact_hosts: frozenset[str] = frozenset()
 
     def __post_init__(self) -> None:
         """Reject policies that would lock the user out of the device."""

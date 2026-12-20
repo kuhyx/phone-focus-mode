@@ -106,6 +106,10 @@ data class FocusPolicy(
      * and no device owner API can stop that.
      */
     val privateDnsHost: String? = null,
+    /** Domains the DNS filter blocks, with every subdomain ([DnsFilterVpnService]). */
+    val dnsBlockedDomains: Set<String> = emptySet(),
+    /** Hosts the DNS filter blocks as that one name only. */
+    val dnsBlockedExactHosts: Set<String> = emptySet(),
     /**
      * Exact-match allowlist for wake-alarm's workday lockdown, or null when
      * the asset predates it -- in which case the lockdown keeps applying the

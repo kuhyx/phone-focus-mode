@@ -123,6 +123,9 @@ pl.infakt.infakt
 # to a hidden package the device can lose general connectivity rather than
 # just the filter. Must outrank every enforcement branch.
 com.celzero.bravedns
+# The enforcer itself is the always-on VPN now: its own DNS filter. The
+# exporter pins the VPN only for a sweep-protected package.
+com.kuhy.focus_owner
 com.android.launcher
 com.android.settings
 com.android.systemui

@@ -7,6 +7,8 @@ it. Everything else here is shape, not safety.
 
 from __future__ import annotations
 
+import dataclasses
+
 import datetime as dt
 
 from focus_policy.export import (
@@ -166,11 +168,11 @@ def test_always_on_vpn_requires_a_sweep_protected_provider() -> None:
     """
     unprotected = policy_to_dict(_policy())["always_on_vpn_package"]
     protected = policy_to_dict(
-        _policy(never_disable_prefixes=("com.celzero.bravedns",)),
+        _policy(never_disable_prefixes=("com.kuhy.focus_owner",)),
     )["always_on_vpn_package"]
 
     assert unprotected == ""
-    assert protected == "com.celzero.bravedns"
+    assert protected == "com.kuhy.focus_owner"
 
 
 def test_private_dns_host_is_exported_for_pinning() -> None:
@@ -186,7 +188,23 @@ def test_private_dns_host_is_exported_for_pinning() -> None:
     # unreachable host means no DNS at all, and Android refuses it anyway
     # (PRIVATE_DNS_SET_ERROR_HOST_NOT_SERVING).
     assert payload["private_dns_host"] == ""
-    assert payload["vpn_lockdown"] is True
+    # Lockdown is off: the VPN is our own on-device DNS filter, and a crash of
+    # it must leave the phone online (2026-12-20).
+    assert payload["vpn_lockdown"] is False
+
+
+def test_dns_block_lists_are_exported_sorted() -> None:
+    """The on-device DNS filter reads these two lists from the asset."""
+    payload = policy_to_dict(
+        dataclasses.replace(
+            _policy(),
+            dns_blocked_domains=frozenset({"b.pl", "a.pl"}),
+            dns_blocked_exact_hosts=frozenset({"www.x.com"}),
+        ),
+    )
+
+    assert payload["dns_blocked_domains"] == ["a.pl", "b.pl"]
+    assert payload["dns_blocked_exact_hosts"] == ["www.x.com"]
 
 
 def test_uninstall_blocked_packages_are_exported_for_pinning() -> None:

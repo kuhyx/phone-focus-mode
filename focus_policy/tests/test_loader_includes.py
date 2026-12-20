@@ -99,3 +99,16 @@ def test_the_real_config_resolves_its_allowlists_through_the_split() -> None:
     assert 'export WHITELIST="' in text
     assert 'export NIGHT_WHITELIST="' in text
     assert 'export RETHINK_BLOCK_DOMAINS="' in text
+
+
+def test_the_real_config_feeds_the_dns_filter_lists(tmp_path: Path) -> None:
+    """Allegro and the DoH canary reach the policy from the sourced config."""
+    from focus_policy.loader import load_policy
+
+    secrets = tmp_path / "config_secrets.sh"
+    secrets.write_text('export HOME_LAT="0"\nexport HOME_LON="0"\n')
+    policy = load_policy(REPO_ROOT / "config.sh", secrets)
+
+    assert "allegro.pl" in policy.dns_blocked_domains
+    assert "use-application-dns.net" in policy.dns_blocked_domains
+    assert "www.facebook.com" in policy.dns_blocked_exact_hosts
