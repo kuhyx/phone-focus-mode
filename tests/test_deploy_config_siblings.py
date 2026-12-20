@@ -26,7 +26,7 @@ def _sourced_siblings() -> set[str]:
 def test_config_sh_sources_the_expected_siblings() -> None:
     """Guard the regex: a scrape matching nothing would pass vacuously."""
     assert "config_whitelist.sh" in _sourced_siblings()
-    assert "config_rethink.sh" in _sourced_siblings()
+    assert "config_dnsblock.sh" in _sourced_siblings()
 
 
 def test_every_sourced_sibling_is_pushed() -> None:

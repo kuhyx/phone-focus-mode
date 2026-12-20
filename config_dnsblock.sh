@@ -1,23 +1,23 @@
 #!/bin/bash
-# config_rethink.sh -- domains pushed into RethinkDNS's universal domain rules.
+# config_dnsblock.sh -- domains blocked by focus-owner's on-device DNS filter.
 #
-# Sourced by config.sh. Consumed by `python3 -m rethink_rules`, which drives
-# the RethinkDNS UI over adb/uiautomator because the app has no import path
-# for custom rules (celzero/rethink-app#237, still open 2026-09-14).
+# Sourced by config.sh. Exported into focus-owner/assets/policy.json by
+# `python3 -m focus_policy` (dns_blocked_domains, dns_blocked_exact_hosts),
+# and answered NXDOMAIN by DnsFilterVpnService on the phone. No server is
+# involved.
 #
-# This is the SOFT web layer on the unrooted Pixel 6a: RethinkDNS rules can be
-# switched off from inside the app in a few taps, and no device-owner API can
-# stop that. It exists to add friction to the browser path when away from
-# home, where every browser is visible. At home and in the curfew the browsers
-# are hidden, which is what actually closes the web.
+# The filter is the pinned always-on VPN, and the device owner re-pins it
+# every pass, so it cannot be switched off from the phone. It is the web
+# layer on the unrooted Pixel 6a. At home and in the curfew the browsers are
+# hidden as well, which closes the web from the other side.
 #
-# Each entry produces TWO rules, because Rethink's semantics split them:
-# `example.com` blocks only the bare host and `*.example.com` only its
-# subdomains (rethinkdns.com/faq). List bare registrable domains only.
+# A DNS_BLOCK_DOMAINS entry blocks that name and every subdomain of it. List
+# bare registrable domains only. A DNS_BLOCK_EXACT_HOSTS entry blocks only
+# that one host.
 #
 # NEVER put a dollar-sign reference or a double quote in this string, not even
 # in a comment: both break the list silently.
-export RETHINK_BLOCK_DOMAINS="
+export DNS_BLOCK_DOMAINS="
 # --- Food delivery: mirrors the PC list in hosts-blocker/custom_entries.hosts.
 # The apps themselves are hidden everywhere by ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES
 # in focus_policy/export.py; this is the browser path.
@@ -57,9 +57,9 @@ allegroimg.com
 messenger.com
 "
 
-# Hosts blocked as exact entries only, no wildcard twin: these ARE the
-# subdomains, and a wildcard on them would be a no-op.
-export RETHINK_BLOCK_EXACT_HOSTS="
+# Hosts blocked as exact entries only: these ARE the subdomains of
+# facebook.com, and a domain entry would take the Messenger app with it.
+export DNS_BLOCK_EXACT_HOSTS="
 www.facebook.com
 m.facebook.com
 web.facebook.com

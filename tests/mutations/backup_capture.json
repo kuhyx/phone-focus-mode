@@ -70,9 +70,9 @@
     },
     {
       "file": "lib/backup_capture.sh",
-      "find": "grep -qx 'com.celzero.bravedns'",
-      "replace": "grep -qvx 'com.celzero.bravedns'",
-      "describe": "invert the RethinkDNS detection"
+      "find": "grep -qx 'com.kuhy.focus_owner'",
+      "replace": "grep -qvx 'com.kuhy.focus_owner'",
+      "describe": "invert the Focus Owner detection"
     },
     {
       "file": "lib/backup_capture.sh",

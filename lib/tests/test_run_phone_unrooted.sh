@@ -43,7 +43,7 @@ _build_phone() {
 	printf 'jpeg-b' >"${PHONE}/sdcard/DCIM/Camera/b.jpg"
 	printf 'pdf' >"${PHONE}/sdcard/Download/c.pdf"
 	local pkg=""
-	for pkg in com.kuhy.focus_owner com.celzero.bravedns; do
+	for pkg in com.kuhy.focus_owner; do
 		mkdir -p "${PHONE}/data/app/${pkg}"
 		printf 'x' >"${TMP}/AndroidManifest.xml"
 		(cd "${TMP}" && zip -q "${PHONE}/data/app/${pkg}/base.apk" AndroidManifest.xml)
@@ -107,7 +107,7 @@ pkgs="com.android.systemui"
 [[ "${flag}" == -3 ]] && pkgs=""
 # An app whose APK cannot be resolved: the backup must fail verification.
 [[ -f "${PHONE}/broken" ]] && pkgs="${pkgs} com.broken.app"
-[[ -f "${PHONE}/wiped" ]] || pkgs="${pkgs} com.kuhy.focus_owner com.celzero.bravedns"
+[[ -f "${PHONE}/wiped" ]] || pkgs="${pkgs} com.kuhy.focus_owner"
 for p in ${pkgs}; do
 	[[ -z "${filter}" || "${p}" == *"${filter}"* ]] && echo "package:${p}"
 done

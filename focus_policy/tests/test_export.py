@@ -178,7 +178,7 @@ def test_always_on_vpn_requires_a_sweep_protected_provider() -> None:
 def test_private_dns_host_is_exported_for_pinning() -> None:
     """The domain rules live on this resolver, not in the VPN app.
 
-    Measured on 2026-08-11: RethinkDNS's blocklists can be switched off from
+    Measured on 2026-08-11: the old VPN app's blocklists can be switched off from
     inside that app in a few taps, and no device owner API prevents it. A
     pinned Private DNS host moves the rules somewhere the phone cannot edit.
     """

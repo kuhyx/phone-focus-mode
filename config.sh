@@ -99,8 +99,8 @@ com.android.chrome
 export LAUNCHER_PACKAGE="com.google.android.apps.nexuslauncher"
 # shellcheck source=config_launcher.sh
 . "$SCRIPT_DIR/config_launcher.sh"
-# shellcheck source=config_rethink.sh
-. "$SCRIPT_DIR/config_rethink.sh"
+# shellcheck source=config_dnsblock.sh
+. "$SCRIPT_DIR/config_dnsblock.sh"
 
 # The three app allowlists (day, night, prefixes) live in their own file so
 # this one stays under the 250-line cap. Sourced here so every shell consumer

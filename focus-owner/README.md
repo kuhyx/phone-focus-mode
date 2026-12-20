@@ -5,8 +5,8 @@ Device Owner app that enforces focus mode on an unrooted Pixel 6a
 night curfew (22:00 once the wake alarm reaches 07:00; see
 `docs/DOCS-night-curfew.md`), and keeps YouTube hidden everywhere.
 
-**Live and enforcing.** It is provisioned as device owner, pins RethinkDNS as an
-always-on VPN with lockdown, and blocks its own uninstall while enforcing.
+**Live and enforcing.** It is provisioned as device owner, pins its own DNS filter
+as the always-on VPN (lockdown off), and blocks its own uninstall while enforcing.
 
 The app blocks the hotspot at home.
 The hotspot skips the VPN and the DNS lock.
@@ -182,8 +182,7 @@ in those terms. See
 
 ## Known gap
 
-The network layer does not filter `youtube.com`. `private_dns_host` is empty
-(the router does not forward 853, and under VPN lockdown app DNS goes to the
-VPN's own resolver anyway), and RethinkDNS's blocklists can be switched off from
-inside that app. So a browser reaches YouTube on the web **when away from home**.
+The DNS filter does not list `youtube.com` (`config_dnsblock.sh` has no
+entry for it), and `private_dns_host` is empty. So a browser reaches YouTube
+on the web **when away from home**.
 At home and during curfew every browser is hidden, which is what closes it there.

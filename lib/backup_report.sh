@@ -113,8 +113,8 @@ from adb on an unrooted phone. Budget real time for it after a wipe.
 3. Signal, at install time
 4. Banks (mBank, Revolut, infakt)
 5. mObywatel last
-6. Re-apply focus mode: `distraction_purge.sh`, reinstall RethinkDNS and
-   re-add its domain rules, re-add the uBlock filters
+6. Re-apply focus mode: `distraction_purge.sh`, re-add the uBlock filters.
+   The DNS filter returns with the focus-owner deploy
 EOF
 	_info "Wrote ${dir}/RESTORE-BY-HAND.md -- read it before relying on this backup"
 }

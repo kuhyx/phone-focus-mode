@@ -18,12 +18,12 @@ import java.util.concurrent.locks.ReentrantLock
 /**
  * Keeps the always-on VPN (since 2026-12-20 our own [DnsFilterVpnService],
  * lockdown off) actually carrying traffic, so nobody ever has to restart it
- * by hand. Written after the 2026-12-04 RethinkDNS v0.5.7 failure below
- * (upstream celzero/rethink-app#3184 / #3266); the dead-routes branch cannot
+ * by hand. Written after the 2026-12-04 failure of the old VPN app (v0.5.7)
+ * below; the dead-routes branch cannot
  * happen without lockdown but stays as a guard. The end-to-end probe (HTTPS
  * through the filter's DNS) is now the hang detector.
  *
- * Rethink rebuilt its tunnel under the same name `tun0` (ifindex 52 -> 53)
+ * The old VPN app rebuilt its tunnel under the same name `tun0` (ifindex 52 -> 53)
  * while its VPN network stayed CONNECTED. Android only re-adds routes when the
  * interface *name* changes, so the policy rules kept pointing at the dead
  * interface's empty table and every app's traffic fell through to the
@@ -102,7 +102,7 @@ internal class VpnRouteHealer(private val context: Context) {
 
     /**
      * Clear + re-pin, then make sure the VPN actually came back. Measured
-     * 2026-12-04 (Rethink v0.5.7): the revoke is handled as a user stop, and
+     * 2026-12-04 (old VPN app v0.5.7): the revoke is handled as a user stop, and
      * Android's start request lands while that stop is still running and is
      * dropped, leaving the VPN down under lockdown (phone offline). A plain
      * re-pin once the stop has finished starts it (measured: up in < 2 s).
@@ -208,8 +208,8 @@ internal class VpnRouteHealer(private val context: Context) {
         private const val RESTART_ATTEMPTS = 4
         private const val REPIN_GAP_MS: Long = 2 * 60 * 1000
 
-        // EACCES is immediate; a healthy tunnel either connects or (Rethink
-        // drops raw-IP flows) times out, and both just mean "not denied".
+        // EACCES is immediate; a healthy tunnel either connects or (the old
+        // VPN app dropped raw-IP flows) times out, and both just mean "not denied".
         private const val PROBE_TIMEOUT_MS = 1_500
         private val PROBE_IP = byteArrayOf(1, 1, 1, 1)
         private const val E2E_URL = "https://www.google.com/generate_204"

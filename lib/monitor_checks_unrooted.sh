@@ -15,7 +15,6 @@
 # _safe_adb_root_output. adb_cmd comes from adb_common.sh.
 
 readonly _MONITOR_OWNER_PACKAGE="com.kuhy.focus_owner"
-readonly _MONITOR_RETHINK_PACKAGE="com.celzero.bravedns"
 readonly _MONITOR_ROOT_ONLY_CHECKS="focus_daemon hosts_enforcer dns_enforcer launcher_enforcer hosts_integrity dns_enforcement launcher_state companion_app boot_persistence"
 
 # Root unless adb_detect_root said otherwise, so callers that never ran the
@@ -69,13 +68,14 @@ _check_owner_app() {
     fi
 }
 
-_check_rethinkdns() {
-    local outfile="$1"
+_check_dns_filter() {
+    local outfile="$1" pinned=""
 
-    if _unrooted_has_package "${_MONITOR_RETHINK_PACKAGE}"; then
-        _mon_check "rethinkdns" "ok" "pm list packages" "RethinkDNS installed" "false" >>"${outfile}"
+    pinned="$(_trim_output "$(adb_cmd shell settings get secure always_on_vpn_app 2>/dev/null || true)")"
+    if [[ "${pinned}" == "${_MONITOR_OWNER_PACKAGE}" ]]; then
+        _mon_check "dns_filter" "ok" "settings get secure always_on_vpn_app" "DNS filter VPN pinned: ${pinned}" "false" >>"${outfile}"
     else
-        _mon_check "rethinkdns" "warn" "pm list packages" "RethinkDNS (${_MONITOR_RETHINK_PACKAGE}) is NOT installed" "false" >>"${outfile}"
+        _mon_check "dns_filter" "warn" "settings get secure always_on_vpn_app" "DNS filter VPN is NOT pinned (always-on VPN: ${pinned:-none})" "false" >>"${outfile}"
     fi
 }
 
@@ -106,7 +106,7 @@ _monitor_collect_unrooted() {
     _check_storage "${outfile}"
     _check_device_owner "${outfile}"
     _check_owner_app "${outfile}"
-    _check_rethinkdns "${outfile}"
+    _check_dns_filter "${outfile}"
     _check_private_dns "${outfile}"
     _check_root_only_skipped "${outfile}"
 }

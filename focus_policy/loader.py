@@ -221,12 +221,12 @@ def load_policy(
             values.get("NIGHT_BLOCKED_PACKAGES", "")
         ),
         dns_blocked_domains=parse_package_list(
-            values.get("RETHINK_BLOCK_DOMAINS", "")
+            values.get("DNS_BLOCK_DOMAINS", "")
             + "\n"
             + values.get("DNS_BLOCK_DOH_HOSTS", "")
         ),
         dns_blocked_exact_hosts=parse_package_list(
-            values.get("RETHINK_BLOCK_EXACT_HOSTS", "")
+            values.get("DNS_BLOCK_EXACT_HOSTS", "")
         ),
         # Absent means "not configured" (None), never "allow nothing": an
         # empty lockdown list would hide the dialer during a lockdown.

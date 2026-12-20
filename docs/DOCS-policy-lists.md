@@ -252,8 +252,8 @@ blocked by managed browser policy (`~/src/digital-wellbeing/hosts-blocker`,
 `lib/hosts_browser_urlfilter.sh`), so the phone app only needs to exist for
 the away case.
 
-The Messenger *web* clients on the phone are covered by the soft RethinkDNS
-layer instead -- see `config_rethink.sh` -- and only through the web hosts
+The Messenger *web* clients on the phone are covered by the DNS filter
+layer instead -- see `config_dnsblock.sh` -- and only through the web hosts
 (`www.`/`m.`/`web.`/`mbasic.facebook.com`, `messenger.com`), never a bare
 `facebook.com` rule, because the app talks to `graph.`/`edge-mqtt.`/
 `b-api.facebook.com` and would stop working when away.
@@ -268,8 +268,8 @@ Every id was checked against `play.google.com/store/apps/details?id=` before
 landing -- Pyszne.pl is **not** `com.pyszne.*`, and a mistyped id is a silent
 no-op that looks identical to a working block.
 
-The browser path to the same services is the soft RethinkDNS layer
-(`config_rethink.sh`, pushed by `python3 -m rethink_rules`); the PC has had
+The browser path to the same services is the on-device DNS filter
+(`config_dnsblock.sh`, exported by `python3 -m focus_policy`); the PC has had
 the same domains in `hosts-blocker/custom_entries.hosts` for longer.
 
 The Play Store rationale continues in `DOCS-policy-play-store.md`.

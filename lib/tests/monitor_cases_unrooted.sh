@@ -33,7 +33,7 @@ adb_cmd() {
         *'df /sdcard'*) _dev_emit df_sdcard ;;
         'shell dpm list-owners') _dev_emit owners ;;
         'shell pm list packages com.kuhy.focus_owner') _dev_emit pkg_focus_owner ;;
-        'shell pm list packages com.celzero.bravedns') _dev_emit pkg_rethink ;;
+        'shell settings get secure always_on_vpn_app') _dev_emit always_on_vpn ;;
         'shell settings get global private_dns_mode') _dev_emit private_dns_mode ;;
         *) return 1 ;;
     esac
@@ -47,7 +47,7 @@ _ur_seed_healthy() {
     _dev_set df_sdcard 23176004
     _dev_set owners $'User 0: admin=com.kuhy.focus_owner/.FocusDeviceAdminReceiver,DeviceOwner\r'
     _dev_set pkg_focus_owner $'package:com.kuhy.focus_owner\r'
-    _dev_set pkg_rethink 'package:com.celzero.bravedns'
+    _dev_set always_on_vpn $'com.kuhy.focus_owner\r'
     _dev_set private_dns_mode 'opportunistic'
 }
 
@@ -67,7 +67,7 @@ UR_SNAP="${TEST_TMPDIR}/unrooted_snap"
 monitor_collect_snapshot "${UR_SNAP}"
 UR_REPORT="${UR_SNAP}/report.json"
 
-for name in format_indicators battery storage device_owner focus_owner_app rethinkdns private_dns; do
+for name in format_indicators battery storage device_owner focus_owner_app dns_filter private_dns; do
     _t_eq "ok" "$(_ur_status "${UR_REPORT}" "${name}")" "unrooted: ${name} is ok on a healthy phone"
 done
 for name in focus_daemon hosts_enforcer dns_enforcer launcher_enforcer hosts_integrity \
@@ -89,7 +89,7 @@ _t_eq "0" "$(wc -l <"${_UR_ROOT_LOG}")" "unrooted: no probe went through the roo
 
 # The hard rule: read-only `adb shell` only. Anything outside this allowlist
 # (pm install/disable, settings put, dpm set-*, am, su, push) is a write.
-_ur_allowed='^shell (true|false|dpm list-owners|pm list packages [a-z._]+|settings get global [a-z_]+|dumpsys battery .*|df /sdcard.*)$'
+_ur_allowed='^shell (true|false|dpm list-owners|pm list packages [a-z._]+|settings get (global|secure) [a-z_]+|dumpsys battery .*|df /sdcard.*)$'
 if grep -vE "${_ur_allowed}" "${_UR_LOG}" | grep -q .; then
     _t_fail "unrooted: non-allowlisted adb calls: $(grep -vE "${_ur_allowed}" "${_UR_LOG}" | tr '\n' ';')"
 else
@@ -106,13 +106,13 @@ _t_eq "error" "$(_ur_status "${UR_SNAP2}/report.json" device_owner)" \
     "unrooted: a lost Device Owner is an error"
 
 _ur_seed_healthy
-rm -f "${DEV}/pkg_focus_owner" "${DEV}/pkg_rethink" "${DEV}/private_dns_mode"
+rm -f "${DEV}/pkg_focus_owner" "${DEV}/always_on_vpn" "${DEV}/private_dns_mode"
 UR_SNAP3="${TEST_TMPDIR}/unrooted_snap3"
 monitor_collect_snapshot "${UR_SNAP3}"
 _t_eq "error" "$(_ur_status "${UR_SNAP3}/report.json" focus_owner_app)" \
     "unrooted: a missing focus_owner app is an error"
-_t_eq "warn" "$(_ur_status "${UR_SNAP3}/report.json" rethinkdns)" \
-    "unrooted: a missing RethinkDNS is a warning"
+_t_eq "warn" "$(_ur_status "${UR_SNAP3}/report.json" dns_filter)" \
+    "unrooted: an unpinned DNS filter VPN is a warning"
 _t_eq "warn" "$(_ur_status "${UR_SNAP3}/report.json" private_dns)" \
     "unrooted: an unreadable private DNS mode is a warning"
 

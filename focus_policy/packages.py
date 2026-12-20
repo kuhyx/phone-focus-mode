@@ -175,10 +175,9 @@ VPN_LOCKDOWN = False
 
 # Private DNS host pinned by the device owner, or "" to leave it alone.
 #
-# This is where the domain rules actually live. RethinkDNS's blocklists were
-# measured to be switchable off from inside that app in a few taps, and no
-# device owner API can prevent it -- so the block moves to a resolver on the
-# PC that the phone has no way to edit. The VPN stays pinned alongside it,
+# A resolver on the PC that the phone has no way to edit. It was the plan when
+# the VPN app's blocklists could be switched off in a few taps; the on-device
+# DNS filter (no server) replaced it. The VPN stays pinned alongside it,
 # because Private DNS does not stop a browser's built-in DoH.
 # Empty until the resolver is reachable from the phone. Measured 2026-08-11:
 # stunnel's log recorded zero connections from the handset during two pin

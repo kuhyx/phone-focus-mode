@@ -98,7 +98,7 @@ def test_the_real_config_resolves_its_allowlists_through_the_split() -> None:
 
     assert 'export WHITELIST="' in text
     assert 'export NIGHT_WHITELIST="' in text
-    assert 'export RETHINK_BLOCK_DOMAINS="' in text
+    assert 'export DNS_BLOCK_DOMAINS="' in text
 
 
 def test_the_real_config_feeds_the_dns_filter_lists(tmp_path: Path) -> None:

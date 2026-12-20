@@ -144,18 +144,18 @@ else
     _t_fail "dump_focus_state should list the purged packages"
 fi
 
-if grep -q "^## RethinkDNS installed: no" "${OUT}/focus-state.md"; then
-    _t_pass "dump_focus_state reports RethinkDNS absent when it is not installed"
+if grep -q "^## Focus Owner installed: no" "${OUT}/focus-state.md"; then
+    _t_pass "dump_focus_state reports Focus Owner absent when it is not installed"
 else
-    _t_fail "dump_focus_state should report RethinkDNS as absent"
+    _t_fail "dump_focus_state should report Focus Owner as absent"
 fi
 
-printf 'com.celzero.bravedns\n' >>"${OUT}/packages-all.txt"
+printf 'com.kuhy.focus_owner\n' >>"${OUT}/packages-all.txt"
 dump_focus_state "${OUT}"
-if grep -q "^## RethinkDNS installed: yes" "${OUT}/focus-state.md"; then
-    _t_pass "dump_focus_state reports RethinkDNS present when it is installed"
+if grep -q "^## Focus Owner installed: yes" "${OUT}/focus-state.md"; then
+    _t_pass "dump_focus_state reports Focus Owner present when it is installed"
 else
-    _t_fail "dump_focus_state should report RethinkDNS as present"
+    _t_fail "dump_focus_state should report Focus Owner as present"
 fi
 
 printf '\nResults: %d passed, %d failed\n' "${PASS}" "${FAIL}"

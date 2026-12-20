@@ -85,10 +85,8 @@ internal class DevicePolicyVpnDns(
     /**
      * Pins Private DNS to [host] and forbids the user changing it.
      *
-     * This is the layer that survives the bypass measured on 2026-08-11:
-     * RethinkDNS's blocklists can be switched off from inside that app in a
-     * few taps, and no device owner API can stop it. Private DNS is a system
-     * setting, so the rules move to a resolver the phone cannot edit at all.
+     * Private DNS is a system setting, so a pinned host is a resolver the
+     * phone cannot edit at all.
      *
      * Fails loudly rather than silently: an unresolvable or unreachable host
      * here means no DNS at all, so the caller must verify before locking.

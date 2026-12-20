@@ -1,7 +1,7 @@
 # CLAUDE.md
 
-Phone focus-mode tooling: bash enforcers/daemons, `focus_policy` and
-`rethink_rules` (Python), `android-guardian`, `mtk-root`, and the `focus-owner`
+Phone focus-mode tooling: bash enforcers/daemons, `focus_policy` (Python),
+`android-guardian`, `mtk-root`, and the `focus-owner`
 Flutter/Kotlin app (own suite: `flutter test` + `flutter analyze --fatal-infos`
 inside `focus-owner/`; not part of the commands below).
 

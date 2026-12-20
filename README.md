@@ -22,8 +22,6 @@ lib/              the libraries they source, split under a 250-line cap
 lib/tests/        35 shell suites
 focus_policy/     the Python half: parses config.sh into a typed policy and
                   exports the JSON asset that focus-owner consumes
-rethink_rules/    pushes config_rethink.sh's domains into RethinkDNS over
-                  adb/uiautomator (the app has no import path for rules)
 tests/            Python tests, plus mutation fixtures for the shell suites
 focus_status_app/ the on-phone status app
 docs/             design notes and policy lists
@@ -55,7 +53,7 @@ mtk-root/         the MT6765 rooting toolkit that puts Magisk on the device
 - You run `enroll` once, and again after each `OTA`.
 - Each `OTA` gives the build a new `fingerprint`.
 - `monitor` checks the charge, the free space, and the `Device Owner`.
-- It also checks `focus_owner`, `RethinkDNS`, and the `private DNS`.
+- It also checks `focus_owner`, the `DNS filter` pin, and the `private DNS`.
 - `backup` writes each copy to `~/data/phone_backups/<serial>/history/<ts>/`.
 - The `latest` link marks the last copy.
 - `phone-auto-sync.timer` runs `auto` each 30 minutes.
@@ -74,7 +72,7 @@ mtk-root/         the MT6765 rooting toolkit that puts Magisk on the device
 - Without root, the tool cannot reach the private data of an app.
 - `auto` makes a backup at most once per `BACKUP_AUTO_INTERVAL_SECS`, set to 24 hours.
 - Each run of `auto` also calls `monitor`.
-- `FORMAT_INDICATORS_UNROOTED` lists three signs: `Device Owner`, `focus_owner`, and `RethinkDNS`.
+- `FORMAT_INDICATORS_UNROOTED` lists three signs: `Device Owner`, `focus_owner`, and the `always-on VPN` pin.
 - If the phone lacks two of them, the tool calls it a wipe.
 - Then it warns you and ends with exit code 2.
 - `fresh-phone` and `doctor` write to the phone, so they still need root.
@@ -90,7 +88,7 @@ Until you add that file, the guard scripts treat the phone as "not home".
 ## These steps run the tests
 
 ```bash
-python -m pytest tests focus_policy rethink_rules -q
+python -m pytest tests focus_policy -q
 for t in lib/tests/test_*.sh; do bash "$t"; done
 ```
 

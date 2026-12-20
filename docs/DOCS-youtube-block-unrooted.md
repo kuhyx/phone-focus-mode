@@ -42,9 +42,9 @@ silent no-op.
 
 ## Layer 2: uBlock Origin in Firefox
 
-Independent of the VPN, and that is the point: stopping RethinkDNS does
+Independent of the VPN, and that is the point: stopping the DNS filter does
 **not** restore YouTube in Firefox. Verified by force-stopping
-`com.celzero.bravedns` and loading youtube.com, which produced _"uBlock
+the old VPN app (`com.celzero.bravedns`, since removed) and loading youtube.com, which produced _"uBlock
 Origin has prevented the following page from loading — `||youtube.com^` —
 found in: My filters"_.
 
@@ -119,7 +119,7 @@ Measured, not assumed:
 | Layer            | Undo cost                                                                                                           |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------- |
 | App removal      | **One tap.** Google Play shows a live **Install** button for YouTube (checked on device 2026-08-09; not installed). |
-| RethinkDNS rules | A few taps — the VPN toggle in Settings or the quick-settings tile.                                                 |
+| DNS filter       | A few taps — the VPN toggle in Settings or the quick-settings tile.                                                 |
 | uBlock filters   | **Proceed** on the block page, or disabling the extension.                                                          |
 
 Nothing here is tamper-resistant, and nothing here can be: on an

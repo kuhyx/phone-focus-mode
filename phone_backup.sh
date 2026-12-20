@@ -15,8 +15,8 @@
 #     Movies, Music, plus Signal backups if present
 #   - settings (system/secure/global), which covers most of the
 #     phone's own configuration
-#   - the focus-mode state: which packages are purged, and the
-#     RethinkDNS domain rules if its export is present
+#   - the focus-mode state: which packages are purged, and whether
+#     the Focus Owner app is installed
 #
 # What it CANNOT capture, on any unrooted phone:
 #   - app private data (/data/data/<pkg>): logins, sessions,

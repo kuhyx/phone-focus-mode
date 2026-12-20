@@ -44,11 +44,11 @@ FORMAT_INDICATORS=(
 
 # Unrooted phones (the Pixel 6a): run through the plain `adb shell`, so they
 # may only READ. Losing two of these three means the phone was wiped: a factory
-# reset drops the Device Owner and both apps together.
+# reset drops the Device Owner, the app and the VPN pin together.
 FORMAT_INDICATORS_UNROOTED=(
     "Device Owner is com.kuhy.focus_owner|dpm list-owners | grep -q 'com.kuhy.focus_owner/.*DeviceOwner'"
     "Focus Owner app installed|pm list packages com.kuhy.focus_owner | grep -qx 'package:com.kuhy.focus_owner'"
-    "RethinkDNS installed|pm list packages com.celzero.bravedns | grep -qx 'package:com.celzero.bravedns'"
+    "Always-on VPN is com.kuhy.focus_owner|settings get secure always_on_vpn_app | grep -qx 'com.kuhy.focus_owner'"
 )
 
 BATTERY_WARN_BELOW=20

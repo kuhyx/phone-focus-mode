@@ -98,13 +98,13 @@ dump_settings() {
 
 dump_focus_state() {
 	local dir="$1"
-	local out="${dir}/focus-state.md" rethink="no" purged=""
+	local out="${dir}/focus-state.md" owner="no" purged=""
 
 	# Built as one printf rather than a `{ ... } >file` group of many: kcov
 	# counts the group's closing brace as an instrumented line that bash never
 	# reports, and a run of individual redirects instead draws SC2129. One
 	# statement satisfies both, and the repo forbids suppressing either.
-	grep -qx 'com.celzero.bravedns' "${dir}/packages-all.txt" && rethink="yes"
+	grep -qx 'com.kuhy.focus_owner' "${dir}/packages-all.txt" && owner="yes"
 	purged="$(cat "${dir}/packages-removed-for-user0.txt")"
 
 	printf '%s\n%s\n\n%s\n%s\n\n%s%s\n%s\n%s\n' \
@@ -112,7 +112,7 @@ dump_focus_state() {
 		'# Restore with: phone_focus_mode/distraction_purge.sh' \
 		'## Packages removed for user 0' \
 		"${purged}" \
-		'## RethinkDNS installed: ' "${rethink}" \
+		'## Focus Owner installed: ' "${owner}" \
 		'## uBlock filters live in the Firefox profile and CANNOT be' \
 		'## backed up from adb; see docs/DOCS-youtube-block-unrooted.md' \
 		>"${out}"

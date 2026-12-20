@@ -11,7 +11,7 @@ Commit `20c6db4` added 15 productive/utility packages (`com.kuhy.workout_app`, `
    - Deploy with `adb install -r focus-owner/build/app/outputs/flutter-apk/app-release.apk` (NEVER `uninstall` or `pm clear`).
 3. **Verify on the Pixel 6a (`23181JEGR08034`):**
    - Run full test suites:
-     - `python -m pytest tests focus_policy rethink_rules -q`
+     - `python -m pytest tests focus_policy -q`
      - `cd focus-owner && flutter analyze --fatal-infos && flutter test`
    - On the device, trigger an enforcement pass (`adb shell am start -n com.kuhy.focus_owner/.MainActivity`), inspect `adb exec-out screencap -p` and `dumpsys package` / `pm list packages -e` to verify:
      1. All newly whitelisted apps remain enabled/unhidden even during `WORKDAY_LOCKDOWN` (`LockdownSignalReceiver` test or real lockdown state).
