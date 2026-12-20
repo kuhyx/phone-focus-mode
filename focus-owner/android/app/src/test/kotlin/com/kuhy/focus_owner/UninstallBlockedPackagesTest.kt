@@ -62,10 +62,4 @@ class UninstallBlockedPackagesTest {
     fun `no policy means no targets`() {
         assertTrue(uninstallBlockTargets(null).isEmpty())
     }
-
-    @Test
-    fun `the retired rethink block is lifted unless the policy pins it again`() {
-        assertEquals(setOf("com.celzero.bravedns"), staleUninstallBlocks(policy("", vpn = "com.kuhy.focus_owner")))
-        assertTrue(staleUninstallBlocks(policy("", vpn = "com.celzero.bravedns")).isEmpty())
-    }
 }

@@ -42,11 +42,6 @@ internal fun pinPolicyToDevice(
     for (pkg in uninstallBlockTargets(policy)) {
         bridge.setPackageUninstallBlocked(pkg, true)
     }
-    // The retired VPN provider keeps its uninstall block in device policy
-    // after it stops being the pinned package, so nothing could remove it.
-    for (pkg in staleUninstallBlocks(policy)) {
-        bridge.setPackageUninstallBlocked(pkg, false)
-    }
 
     // The enforcement apps (2026-11-22): a launcher "Pause app" silenced
     // WakeAlarm mid-ring twice. Every pass re-pins them and lifts any
@@ -87,13 +82,6 @@ internal fun uninstallBlockTargets(policy: FocusPolicy?): Set<String> {
     return policy.uninstallBlockedPackages +
         listOfNotNull(policy.alwaysOnVpnPackage).filter { it != OWN_PACKAGE }
 }
-
-/** Former VPN providers whose uninstall block must be lifted (RethinkDNS, retired 2026-12-20). */
-private val RETIRED_VPN_PACKAGES = setOf("com.celzero.bravedns")
-
-/** Retired VPN packages that the policy does not pin against uninstall any more. */
-internal fun staleUninstallBlocks(policy: FocusPolicy?): Set<String> =
-    RETIRED_VPN_PACKAGES - uninstallBlockTargets(policy)
 
 /** The packages actually changed by [applyVisibilitySweep], named not counted. */
 internal data class VisibilitySweepResult(
