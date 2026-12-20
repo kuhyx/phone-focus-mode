@@ -61,7 +61,9 @@ class FakePhone:
     def _render(self) -> str:
         parts: list[tuple[str, str, str]] = []
         if self.screen == "home":
-            parts.append(_node("fhs_card_firewall_ll"))
+            parts.append(_node("configureFragment"))
+        elif self.screen == "configure":
+            parts.append(_node("fs_firewall_card"))
         elif self.screen == "firewall":
             parts.append(_node("custom_ip_domain_universal_rl"))
         elif self.screen == "rules":
@@ -103,7 +105,9 @@ class FakePhone:
 
     # -- behaviour -----------------------------------------------------------
     def _tap(self, target: str) -> None:
-        if target == "fhs_card_firewall_ll":
+        if target == "configureFragment":
+            self.screen = "configure"
+        elif target == "fs_firewall_card":
             self.screen = "firewall"
         elif target == "custom_ip_domain_universal_rl":
             self.screen = "rules"

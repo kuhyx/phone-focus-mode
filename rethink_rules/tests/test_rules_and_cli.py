@@ -219,7 +219,7 @@ def test_a_navigation_failure_exits_1(
     dev = Device(lambda _a: "", sleep=lambda _s: None)  # a phone that shows nothing
 
     assert main(["--config", str(_config(tmp_path))], device=dev) == EXIT_FAILED_RULES
-    assert "fhs_card_firewall_ll" in capsys.readouterr().err
+    assert "configureFragment" in capsys.readouterr().err
 
 
 def test_module_entry_point_runs_main(

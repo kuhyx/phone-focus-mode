@@ -17,8 +17,13 @@ RETHINK_PACKAGE = "com.celzero.bravedns"
 HOME_ACTIVITY = f"{RETHINK_PACKAGE}/.ui.activity.LauncherAliasAppLock"
 RULES_ACTIVITY = f"{RETHINK_PACKAGE}/{RETHINK_PACKAGE}.ui.activity.CustomRulesActivity"
 
-# Home -> Firewall card -> "IP & port rules" row -> second tab (domain rules).
-ID_HOME_FIREWALL = "fhs_card_firewall_ll"
+# Home -> "Skonfiguruj" (Configure) tab -> Firewall card -> "IP & port rules"
+# row -> second tab (domain rules). RethinkDNS v0.5.7 (seen 2026-12-20)
+# replaced the home screen's Firewall card (fhs_card_firewall_ll) with a rules
+# pager that opens the universal firewall settings instead, so the route now
+# goes through the Configure tab.
+ID_NAV_CONFIGURE = "configureFragment"
+ID_CONFIGURE_FIREWALL = "fs_firewall_card"
 ID_UNIVERSAL_RULES = "custom_ip_domain_universal_rl"
 ID_TAB_LAYOUT = "logs_act_tabLayout"
 DOMAIN_TAB_INDEX = 1
@@ -76,7 +81,8 @@ def _domain_tab(nodes: list[Node]) -> Node:
 def open_domain_rules(dev: Device) -> None:
     """From anywhere, land on the universal domain-rules tab."""
     dev.start_activity(HOME_ACTIVITY)
-    dev.tap_id(ID_HOME_FIREWALL)
+    dev.tap_id(ID_NAV_CONFIGURE)
+    dev.tap_id(ID_CONFIGURE_FIREWALL)
     dev.tap_id(ID_UNIVERSAL_RULES)
     dev.tap(_domain_tab(dev.dump()))
     if find(dev.dump(), short_id=ID_ADD_FAB) is None:
