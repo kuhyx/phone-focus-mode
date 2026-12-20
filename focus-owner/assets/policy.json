@@ -1,6 +1,5 @@
 {
   "allowed_packages": [
-    "com.celzero.bravedns",
     "com.google.android.apps.maps",
     "com.google.android.apps.nexuslauncher",
     "com.google.android.calendar",
@@ -228,7 +227,6 @@
     "com.android.systemui",
     "com.android.vpndialogs",
     "com.android.wifi",
-    "com.celzero.bravedns",
     "com.google.android.apps.messaging",
     "com.google.android.contacts",
     "com.google.android.deskclock",
@@ -248,7 +246,6 @@
     "pl.infakt.infakt"
   ],
   "night_allowed_packages": [
-    "com.celzero.bravedns",
     "com.google.android.apps.nexuslauncher",
     "com.google.android.deskclock",
     "com.kadonoakari.game",

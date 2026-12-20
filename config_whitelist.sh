@@ -18,9 +18,8 @@ export WHITELIST="
 # --- Launcher (MUST be listed: hiding it leaves no home screen) ---
 com.google.android.apps.nexuslauncher
 
-# --- The enforcer and its VPN provider (hiding either is unrecoverable) ---
+# --- The enforcer and the WireGuard tunnel (hiding either is unrecoverable) ---
 com.kuhy.focus_owner
-com.celzero.bravedns
 com.zaneschepke.wireguardautotunnel
 
 # --- Phone, messaging, contacts (Polish UI: telefon / wiadomosci) ---
@@ -183,7 +182,6 @@ export NIGHT_WHITELIST="
 # is needed to answer the phone, reach a bank, or handle an emergency. Rewritten
 # 2026-08-11 alongside the day list.
 com.kuhy.focus_owner
-com.celzero.bravedns
 com.google.android.apps.nexuslauncher
 org.fossify.phone
 org.fossify.messages

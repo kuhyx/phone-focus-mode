@@ -118,13 +118,10 @@ export LAUNCHER_PACKAGE="com.google.android.apps.nexuslauncher"
 # see docs/DOCS-policy-lists.md#system-packages-that-must-never-be-disabled
 export SYSTEM_NEVER_DISABLE="
 pl.infakt.infakt
-# The always-on VPN provider. Hiding it is self-defeating in the worst way:
-# it is the network-level YouTube block, and with DISALLOW_CONFIG_VPN pinned
-# to a hidden package the device can lose general connectivity rather than
-# just the filter. Must outrank every enforcement branch.
-com.celzero.bravedns
-# The enforcer itself is the always-on VPN now: its own DNS filter. The
-# exporter pins the VPN only for a sweep-protected package.
+# The enforcer itself is the always-on VPN: its own DNS filter. Hiding the
+# pinned VPN package would cost general connectivity, so it must outrank
+# every enforcement branch. The exporter pins the VPN only for a
+# sweep-protected package.
 com.kuhy.focus_owner
 com.android.launcher
 com.android.settings
