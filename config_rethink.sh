@@ -32,6 +32,16 @@ ubereats.com
 ubereats.pl
 deliveroo.com
 foodpanda.com
+# --- Quick commerce and meal boxes (added 2026-12-20): kuhy paid Jush about
+# 6.3k PLN in 2026 through the phone browser, the latest order on 2026-12-20,
+# and the PC hosts list already blocks it. Kuchnia Vikinga cost 3.6k.
+jush.pl
+delio.pl
+delio.com.pl
+lisek.app
+lisek.pl
+frisco.pl
+kuchniavikinga.pl
 # --- Facebook feed and Messenger WEB clients (added 2026-09-18).
 # Only the web hosts, deliberately: the Messenger APP stays usable away from
 # home (config.sh WHITELIST rationale) and it talks to graph./edge-mqtt./
