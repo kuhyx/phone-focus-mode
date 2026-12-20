@@ -85,6 +85,9 @@ com.kuhy.lyricanki
 com.kuhy.margin_call
 # com.kuhy.mahjong: Android shell for the Mahjong Teacher site (kuhyx/mahjong-teacher app/).
 com.kuhy.mahjong
+# com.kuhy.personal_finance: kuhy's money app (kuhyx/personal-finance), the phone
+# end of the Allegro gate (asks the PC for one thing), bills and the 2034 goal.
+com.kuhy.personal_finance
 com.kuhy.punchme
 # com.kuhy.punchme.sandbox: the punchme app's sandbox flavor -- its own
 # package and data, so test punches never reach the real synced timesheet.
