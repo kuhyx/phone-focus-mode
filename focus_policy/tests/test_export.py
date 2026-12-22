@@ -234,10 +234,13 @@ _ENFORCEMENT_APPS = [
 
 
 def test_enforcement_apps_are_user_control_disabled() -> None:
-    """setUserControlDisabledPackages refuses Pause, Force stop and Clear storage."""
+    """setUserControlDisabledPackages refuses Pause, Force stop and Clear storage.
+
+    The app store is there too: Android then keeps its background updates going.
+    """
     payload = policy_to_dict(_policy())
 
-    assert payload["user_control_disabled_packages"] == _ENFORCEMENT_APPS
+    assert payload["user_control_disabled_packages"] == ["com.kuhy.app_store", *_ENFORCEMENT_APPS]
 
 
 def test_enforcement_apps_get_their_alarm_permissions_pinned() -> None:

@@ -303,6 +303,7 @@
     "com.kuhy.workout_app"
   ],
   "user_control_disabled_packages": [
+    "com.kuhy.app_store",
     "com.kuhy.book_guard_app",
     "com.kuhy.daily_limits",
     "com.kuhy.diet_guard_app",

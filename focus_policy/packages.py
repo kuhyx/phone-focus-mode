@@ -159,7 +159,12 @@ UNINSTALL_BLOCKED_PACKAGES = ENFORCEMENT_PACKAGES
 #     notification cannot be switched off;
 #   - any suspension found anyway is lifted by the Device Owner.
 # Games and tools stay out: this list is only for apps that enforce something.
-USER_CONTROL_DISABLED_PACKAGES = ENFORCEMENT_PACKAGES
+#
+# The app store is in the user-control list for another reason (2026-12-23): a
+# lockdown hides it, and Android then files it as never used and runs none of
+# its background jobs until it is opened, so no app updated by itself. Android
+# exempts a package of this list from that.
+USER_CONTROL_DISABLED_PACKAGES = (*ENFORCEMENT_PACKAGES, "com.kuhy.app_store")
 PERMISSION_PINNED_PACKAGES = ENFORCEMENT_PACKAGES
 
 # Whether the pinned VPN runs in lockdown mode: no traffic at all leaves the

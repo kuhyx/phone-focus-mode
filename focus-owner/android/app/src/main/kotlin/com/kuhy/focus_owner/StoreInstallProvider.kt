@@ -1,5 +1,6 @@
 package com.kuhy.focus_owner
 
+import android.app.ActivityManager
 import android.app.PendingIntent
 import android.app.admin.DevicePolicyManager
 import android.content.BroadcastReceiver
@@ -25,10 +26,22 @@ import java.util.concurrent.TimeUnit
  * install itself. The app is then handed to the store, whose later updates need no help.
  *
  * Not a way past focus mode: it answers `com.kuhy.app_store` alone, signed with this app's own key, and
- * takes only APKs signed with that same key, never this app itself.
+ * takes only APKs signed with that same key. This app itself is one of them (2026-12-23: a lockdown takes the
+ * store's own right to install, so each update of this app wanted a tap): Android ends this process before it
+ * can answer, and the store looks at the installed version instead.
  */
 class StoreInstallProvider : ContentProvider() {
-    override fun onCreate() = true
+    /** After its own update this app counts as installed by itself; the store may update only what is the store's. */
+    override fun onCreate(): Boolean {
+        val ctx = requireNotNull(context)
+        val pm = ctx.packageManager
+        runCatching {
+            if (pm.getInstallSourceInfo(ctx.packageName).installingPackageName == ctx.packageName) {
+                pm.setInstallerPackageName(ctx.packageName, STORE)
+            }
+        }.onFailure { Log.w(TAG, "this app stays its own: ${it.message}") }
+        return true
+    }
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
         val ctx = requireNotNull(context)
@@ -41,6 +54,7 @@ class StoreInstallProvider : ContentProvider() {
         return when (method) {
             "ready" -> answer(owner, null)
             "reopen" -> answer(owner && reopen(ctx), null)
+            "closed" -> answer(windowClosed(), null)
             "install" -> {
                 @Suppress("DEPRECATION")
                 val apk = extras?.getParcelable<ParcelFileDescriptor>("apk")
@@ -52,6 +66,13 @@ class StoreInstallProvider : ContentProvider() {
             }
             else -> throw IllegalArgumentException(method)
         }
+    }
+
+    /** The store updates this app only while kuhy is not looking at it. */
+    private fun windowClosed(): Boolean {
+        val me = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(me)
+        return me.importance > ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND
     }
 
     private fun <T> asMyself(block: () -> T): T {
@@ -97,7 +118,7 @@ class StoreInstallProvider : ContentProvider() {
         val info = pm.getPackageArchiveInfo(file.path, signing) ?: return null
         val theirs = info.signingInfo?.apkContentsSigners?.toSet()
         val ours = pm.getPackageInfo(ctx.packageName, signing).signingInfo?.apkContentsSigners?.toSet()
-        return info.packageName.takeIf { mayInstall(it, ctx.packageName, theirs, ours) }
+        return info.packageName.takeIf { mayInstall(theirs, ours) }
     }
 
     /** Runs one session to its end; null on success, else Android's reason. */
@@ -152,7 +173,6 @@ class StoreInstallProvider : ContentProvider() {
         const val STORE = "com.kuhy.app_store"
         const val TIMEOUT_S = 120L
 
-        fun <T> mayInstall(pkg: String, self: String, theirs: Set<T>?, ours: Set<T>?): Boolean =
-            pkg != self && !ours.isNullOrEmpty() && theirs == ours
+        fun <T> mayInstall(theirs: Set<T>?, ours: Set<T>?): Boolean = !ours.isNullOrEmpty() && theirs == ours
     }
 }
