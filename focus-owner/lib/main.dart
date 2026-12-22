@@ -7,6 +7,7 @@ import 'package:focus_owner/enforcement_record.dart';
 import 'package:focus_owner/enforcement_status_card.dart';
 import 'package:focus_owner/policy.dart';
 import 'package:focus_owner/record_values.dart';
+import 'package:focus_owner/site_app.dart';
 import 'package:focus_owner/state_glyphs.dart';
 import 'package:focus_owner/sync/login_mirror_setup.dart';
 import 'package:focus_owner/sync/publish.dart';
@@ -44,24 +45,30 @@ const Duration _kRefreshInterval = Duration(seconds: 2);
 /// location timeout, so a slow fix is waited out rather than reported stale.
 const int _kRefreshAttempts = 15;
 
+/// The app's theme, shared with the browser demo around it.
+ThemeData focusTheme() => ThemeData(
+  useMaterial3: true,
+  scaffoldBackgroundColor: kField,
+  colorScheme: const ColorScheme.dark(
+    primary: kAccent,
+    surface: kSurface,
+    error: kDanger,
+  ),
+);
+
 class FocusOwnerApp extends StatelessWidget {
-  const FocusOwnerApp({super.key});
+  const FocusOwnerApp({super.key, this.home = const StatusPage()});
+
+  /// The first screen; the browser demo passes one with an invented phone.
+  final Widget home;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Focus Owner',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: kField,
-        colorScheme: const ColorScheme.dark(
-          primary: kAccent,
-          surface: kSurface,
-          error: kDanger,
-        ),
-      ),
-      home: const StatusPage(),
+      theme: focusTheme(),
+      home: home,
     );
   }
 }

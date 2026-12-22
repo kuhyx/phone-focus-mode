@@ -72,6 +72,9 @@ dependencies:
       ref: kuhy-credit-v0.3.7
       path: kuhy_credit/flutter
   material_ui: 1.14.0
+
+  # The public browser demo only (localStorage, downloads).
+  web: 1.1.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,0 +1,11 @@
+# [site_app]: the browser version served at kuhy.duckdns.org/apps
+# (rules: ~/src/utils/site_app/CLAUDE.md).
+
+[site_app]
+name = "phone-focus-mode"
+title = "Phone focus mode"
+summary = "An Android focus guard on an invented phone: move it on a drawn map and build your own hosts and schedule files."
+kind = "tool"
+build = "scripts/build_site_app.sh"
+dist = "focus-owner/build/site"
+limits = "A demo: it cannot hide apps or block sites on your device. The phone, town and apps are invented. No sync."
