@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2329  # test_* run via the declare -F loop
-# Tests for scripts/deploy_owner.sh with stub adb, a stub phone_deploy.sh and
+# Tests for scripts/deploy_owner.sh with a stub phone_deploy.sh and
 # a scratch "live checkout" cloned from a scratch origin. Nothing touches the
 # real phone or ~/src/phone-focus-mode.
 set -euo pipefail
@@ -11,27 +11,14 @@ TMP="$(mktemp -d)"
 readonly TMP
 trap 'rm -rf -- "${TMP}"' EXIT
 
-# Stub adb: state, versionCode and device owner come from files in $STUB.
 write_stubs() {
-	mkdir -p "${STUB}/bin"
-	cat >"${STUB}/bin/adb" <<'EOF'
-#!/usr/bin/env bash
-echo "adb $*" >>"${STUB}/calls"
-case "$*" in
-	*get-state*) [[ "$(cat "${STUB}/state")" == device ]] && echo device || exit 1 ;;
-	*"dumpsys package"*) echo "    versionCode=$(cat "${STUB}/vc") minSdk=24 targetSdk=36" ;;
-	*"dpm list-owners"*) cat "${STUB}/owners" ;;
-	*) exit 0 ;;
-esac
-EOF
+	mkdir -p "${STUB}"
 	cat >"${STUB}/phone_deploy.sh" <<'EOF'
 #!/usr/bin/env bash
 echo "phone_deploy $*" >>"${STUB}/calls"
-rc="$(cat "${STUB}/deploy_rc")"
-[[ "${rc}" == 0 ]] && echo $(( $(cat "${STUB}/vc") + 1 )) >"${STUB}/vc"
-exit "${rc}"
+exit "$(cat "${STUB}/deploy_rc")"
 EOF
-	chmod +x "${STUB}/bin/adb" "${STUB}/phone_deploy.sh"
+	chmod +x "${STUB}/phone_deploy.sh"
 }
 
 # A bare origin one commit ahead of a clean live clone that has key.properties.
@@ -39,9 +26,6 @@ setup() {
 	STUB="${TMP}/$1"
 	export STUB
 	write_stubs
-	echo device >"${STUB}/state"
-	echo 100 >"${STUB}/vc"
-	printf 'Device owner (User 0):\n  admin=com.kuhy.focus_owner/.AdminReceiver,DeviceOwner\n' >"${STUB}/owners"
 	echo 0 >"${STUB}/deploy_rc"
 	: >"${STUB}/calls"
 	git init -q --bare "${STUB}/origin.git"
@@ -57,8 +41,8 @@ setup() {
 }
 
 run_deploy() {
-	PATH="${STUB}/bin:${PATH}" FOCUS_OWNER_LIVE_DIR="${STUB}/live" \
-		PHONE_DEPLOY="${STUB}/phone_deploy.sh" ADB_SERIAL=SERIAL1 \
+	FOCUS_OWNER_LIVE_DIR="${STUB}/live" \
+		PHONE_DEPLOY="${STUB}/phone_deploy.sh" \
 		bash "${DEPLOY}" >"${STUB}/out" 2>&1
 }
 
@@ -70,53 +54,14 @@ test_success_pulls_deploys_and_passes_health() {
 	run_deploy
 	[[ "$(live_head)" == "$(origin_head)" ]]
 	grep -q "phone_deploy ${STUB}/live/focus-owner --release" "${STUB}/calls"
-	[[ "$(cat "${STUB}/vc")" == 101 ]]
-}
-
-test_rerun_is_idempotent() {
-	setup rerun
-	run_deploy
-	run_deploy
-	[[ "$(cat "${STUB}/vc")" == 102 ]]
-}
-
-test_unreachable_phone_fails_before_touching_anything() {
-	setup offline
-	echo offline >"${STUB}/state"
-	local before rc=0
-	before="$(live_head)"
-	run_deploy || rc=$?
-	[[ "${rc}" == 30 ]]
-	[[ "$(live_head)" == "${before}" ]]
-	! grep -q phone_deploy "${STUB}/calls"
 }
 
 test_phone_deploy_failure_propagates() {
 	setup refused
-	echo 46 >"${STUB}/deploy_rc"
+	echo 48 >"${STUB}/deploy_rc"
 	local rc=0
 	run_deploy || rc=$?
-	[[ "${rc}" == 46 ]]
-}
-
-test_lost_device_owner_fails_health() {
-	setup noowner
-	run_deploy_then_drop_owner() {
-		# shellcheck disable=SC2016  # literal ${STUB} for the stub to expand
-		sed -i 's/^rc=.*/rc=0; : >"${STUB}\/owners"/' "${STUB}/phone_deploy.sh"
-		run_deploy
-	}
-	local rc=0
-	run_deploy_then_drop_owner || rc=$?
-	[[ "${rc}" != 0 ]]
-}
-
-test_unchanged_version_fails_health() {
-	setup samevc
-	sed -i 's/^\[\[ .*vc"$/:/' "${STUB}/phone_deploy.sh"
-	local rc=0
-	run_deploy || rc=$?
-	[[ "${rc}" != 0 ]]
+	[[ "${rc}" == 48 ]]
 }
 
 test_missing_key_properties_fails_before_build() {

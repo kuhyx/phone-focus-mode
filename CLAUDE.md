@@ -13,4 +13,4 @@ inside `focus-owner/`; not part of the commands below).
 - lint: n/a: dropped (kuhy, 2026-11-27)
 - coverage: n/a: dropped (kuhy, 2026-11-27)
 - coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
-- deploy: `scripts/deploy_owner.sh` | release build + `adb install -r` of focus-owner on the Pixel, health = versionCode rose and still device owner
+- deploy: `scripts/deploy_owner.sh` | focus-owner release build onto kuhy's app store (no phone attached), health = the store serves it
