@@ -109,6 +109,13 @@
                 android:value="Applies the device-owner focus policy at scheduled times" />
         </service>
 
+        <!-- Installs for kuhy's app store without Android's dialog. Exported for
+             that one app; the class checks the caller and the APK's key. -->
+        <provider
+            android:name=".StoreInstallProvider"
+            android:authorities="com.kuhy.focus_owner.store"
+            android:exported="true" />
+
         <!-- The on-device DNS filter (always-on VPN, lockdown off, no server).
              Own process: a crash there leaves enforcement running, and the
              tunnel closing makes the phone fall back to the network's DNS. -->

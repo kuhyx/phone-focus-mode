@@ -1,0 +1,158 @@
+package com.kuhy.focus_owner
+
+import android.app.PendingIntent
+import android.app.admin.DevicePolicyManager
+import android.content.BroadcastReceiver
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageInstaller
+import android.content.pm.PackageManager
+import android.database.Cursor
+import android.net.Uri
+import android.os.Bundle
+import android.os.ParcelFileDescriptor
+import android.util.Log
+import java.io.File
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.TimeUnit
+
+/**
+ * Installs an APK for kuhy's app store with no Android dialog (kuhy, 2026-12-22: "make it update automatically
+ * without me having to click yes every time"): only the device owner may do that for an app the store did not
+ * install itself. The app is then handed to the store, whose later updates need no help.
+ *
+ * Not a way past focus mode: it answers `com.kuhy.app_store` alone, signed with this app's own key, and
+ * takes only APKs signed with that same key, never this app itself.
+ */
+class StoreInstallProvider : ContentProvider() {
+    override fun onCreate() = true
+
+    override fun call(method: String, arg: String?, extras: Bundle?): Bundle {
+        val ctx = requireNotNull(context)
+        val pm = ctx.packageManager
+        // callingPackage is checked against the calling uid by Android.
+        if (callingPackage != STORE || pm.checkSignatures(STORE, ctx.packageName) != PackageManager.SIGNATURE_MATCH) {
+            throw SecurityException("only the app store may ask")
+        }
+        val owner = ctx.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(ctx.packageName)
+        return when (method) {
+            "ready" -> answer(owner, null)
+            "reopen" -> answer(owner && reopen(ctx), null)
+            "install" -> {
+                @Suppress("DEPRECATION")
+                val apk = extras?.getParcelable<ParcelFileDescriptor>("apk")
+                when {
+                    !owner -> answer(false, "not the device owner")
+                    apk == null -> answer(false, "no APK")
+                    else -> asMyself { install(ctx, apk) }
+                }
+            }
+            else -> throw IllegalArgumentException(method)
+        }
+    }
+
+    private fun <T> asMyself(block: () -> T): T {
+        val token = clearCallingIdentity()
+        try {
+            return block()
+        } finally {
+            restoreCallingIdentity(token)
+        }
+    }
+
+    /** The store's own update closes it: a device owner may open it again from the background. */
+    private fun reopen(ctx: Context): Boolean = asMyself {
+        val intent = ctx.packageManager.getLaunchIntentForPackage(STORE) ?: return@asMyself false
+        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+    }
+
+    private fun install(ctx: Context, apk: ParcelFileDescriptor): Bundle {
+        // Checked and installed from a private copy, which the caller cannot change in between.
+        val file = File.createTempFile("store", ".apk", ctx.cacheDir)
+        try {
+            ParcelFileDescriptor.AutoCloseInputStream(apk).use { i -> file.outputStream().use { i.copyTo(it) } }
+            val pkg = checkedPackage(ctx, file) ?: return answer(false, "not an APK of kuhy's")
+            val message = commit(ctx, file, pkg)
+            if (message == null) {
+                runCatching { ctx.packageManager.setInstallerPackageName(pkg, STORE) }
+                    .onFailure { Log.w(TAG, "$pkg stays ours: ${it.message}") }
+            }
+            Log.i(TAG, "$pkg: ${message ?: "installed"}")
+            return answer(message == null, message)
+        } catch (e: Exception) {
+            Log.w(TAG, "install failed", e)
+            return answer(false, e.message ?: e.javaClass.simpleName)
+        } finally {
+            file.delete()
+        }
+    }
+
+    private fun checkedPackage(ctx: Context, file: File): String? {
+        val pm = ctx.packageManager
+        val signing = PackageManager.GET_SIGNING_CERTIFICATES
+        val info = pm.getPackageArchiveInfo(file.path, signing) ?: return null
+        val theirs = info.signingInfo?.apkContentsSigners?.toSet()
+        val ours = pm.getPackageInfo(ctx.packageName, signing).signingInfo?.apkContentsSigners?.toSet()
+        return info.packageName.takeIf { mayInstall(it, ctx.packageName, theirs, ours) }
+    }
+
+    /** Runs one session to its end; null on success, else Android's reason. */
+    private fun commit(ctx: Context, file: File, pkg: String): String? {
+        val installer = ctx.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+        params.setAppPackageName(pkg)
+        params.setSize(file.length())
+        val id = installer.createSession(params)
+        val action = "${ctx.packageName}.STORE_INSTALL.$id"
+        val results = ArrayBlockingQueue<Intent>(4)
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                results.offer(intent)
+            }
+        }
+        ctx.registerReceiver(receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
+        var done = false
+        try {
+            installer.openSession(id).use { session ->
+                session.openWrite("base.apk", 0, file.length()).use { out ->
+                    file.inputStream().use { it.copyTo(out) }
+                    session.fsync(out)
+                }
+                val intent = Intent(action).setPackage(ctx.packageName)
+                val flags = PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_MUTABLE
+                session.commit(PendingIntent.getBroadcast(ctx, id, intent, flags).intentSender)
+            }
+            val r = results.poll(TIMEOUT_S, TimeUnit.SECONDS) ?: return "Android did not answer"
+            val status = r.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
+            done = status == PackageInstaller.STATUS_SUCCESS
+            return if (done) null else r.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status"
+        } finally {
+            ctx.unregisterReceiver(receiver)
+            if (!done) runCatching { installer.abandonSession(id) }
+        }
+    }
+
+    private fun answer(ok: Boolean, message: String?) = Bundle().apply {
+        putBoolean("ok", ok)
+        putString("message", message)
+    }
+
+    override fun query(u: Uri, p: Array<String>?, s: String?, a: Array<String>?, o: String?): Cursor? = null
+    override fun getType(uri: Uri): String? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, s: String?, a: Array<String>?) = 0
+    override fun update(uri: Uri, v: ContentValues?, s: String?, a: Array<String>?) = 0
+
+    internal companion object {
+        const val TAG = "FocusStoreInstall"
+        const val STORE = "com.kuhy.app_store"
+        const val TIMEOUT_S = 120L
+
+        fun <T> mayInstall(pkg: String, self: String, theirs: Set<T>?, ours: Set<T>?): Boolean =
+            pkg != self && !ours.isNullOrEmpty() && theirs == ours
+    }
+}

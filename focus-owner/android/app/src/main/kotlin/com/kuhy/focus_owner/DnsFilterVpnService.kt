@@ -1,6 +1,7 @@
 package com.kuhy.focus_owner
 
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
@@ -50,6 +51,7 @@ class DnsFilterVpnService : VpnService() {
                 .allowFamily(OsConstants.AF_INET)
                 .allowFamily(OsConstants.AF_INET6)
                 .setBlocking(true)
+                .also(::exempt)
                 .establish()
             if (fd == null) {
                 Log.e(TAG, "establish() returned null: VPN permission missing")
@@ -68,6 +70,21 @@ class DnsFilterVpnService : VpnService() {
             Log.e(TAG, "DNS filter failed to start; staying open", e)
             shutDown()
             stopSelf()
+        }
+    }
+
+    /**
+     * kuhy, 2026-12-22 ("exempt from focus filter"): his app store alone stays
+     * outside the VPN, because Android lets an app pick mobile data over a
+     * Wi-Fi that blocks it only when no VPN covers it. It shows no web pages
+     * and installs only his own apps. Never allowBypass(): that would let every
+     * app around the filter.
+     */
+    private fun exempt(builder: Builder) {
+        try {
+            builder.addDisallowedApplication(APP_STORE)
+        } catch (e: PackageManager.NameNotFoundException) {
+            Log.i(TAG, "no app store on this phone: nothing exempted")
         }
     }
 
@@ -135,6 +152,7 @@ class DnsFilterVpnService : VpnService() {
 
     private companion object {
         const val TAG = "FocusDns"
+        const val APP_STORE = "com.kuhy.app_store"
         const val POLICY_ASSET = "flutter_assets/assets/policy.json"
         const val CLIENT_ADDRESS = "10.111.222.1"
         const val DNS_ADDRESS = "10.111.222.2"

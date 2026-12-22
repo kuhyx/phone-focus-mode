@@ -18,6 +18,15 @@ Out of the house, the app lifts the ban.
 At work you keep the hotspot.
 `EnforcementDecision.blocksTethering` holds the rule.
 
+## The app store gets two favours
+
+- Your app store stays outside the DNS filter VPN.
+- So it can use mobile data when a Wi-Fi blocks it.
+- All other apps stay in the filter.
+- `StoreInstallProvider` installs an app for the store with no dialog.
+- It takes only an APK signed with your own key.
+- It answers no other app.
+
 ## How a decision is made
 
 One pass runs every 15 minutes (and at each curfew boundary), from
