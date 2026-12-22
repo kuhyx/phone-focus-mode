@@ -5,6 +5,7 @@ library;
 import 'package:focus_owner/main.dart';
 import 'package:focus_owner/policy.dart';
 import 'package:focus_owner/site/builder_page.dart';
+import 'package:focus_owner/site/lock_demo.dart';
 import 'package:focus_owner/site/map_page.dart';
 import 'package:focus_owner/site/sim_phone.dart';
 import 'package:focus_owner/site/sim_policy.dart';
@@ -92,6 +93,19 @@ class _ShellState extends State<_Shell> {
       appBar: AppBar(
         title: const Text('Phone focus mode: a demo'),
         backgroundColor: kSurface,
+        actions: [
+          IconButton(
+            key: const Key('lock-demo-open'),
+            tooltip: 'Try the lock',
+            icon: const Icon(Icons.lock),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                fullscreenDialog: true,
+                builder: (_) => LockDemo(phone: widget.phone),
+              ),
+            ),
+          ),
+        ],
         bottom: wide
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(56),

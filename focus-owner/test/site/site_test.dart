@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focus_owner/enforcement_record.dart';
 import 'package:focus_owner/policy.dart';
@@ -91,5 +92,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.semantics.byLabel('Office'), findsOne);
     semantics.dispose();
+  });
+
+  testWidgets('the lock demo opens, hides apps and closes', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final phone = _phone();
+    final log = List.of(phone.log);
+    await tester.pumpWidget(SiteApp(phone: phone));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('lock-demo-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('video'), findsNothing);
+    await tester.tap(find.text('Away'));
+    await tester.pumpAndSettle();
+    expect(find.text('video'), findsOneWidget);
+    expect(find.text('shortclips'), findsNothing);
+    await tester.tap(find.byKey(const Key('lock-demo-close')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lock-demo-close')), findsNothing);
+    await tester.tap(find.byKey(const Key('lock-demo-open')));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('lock-demo-close')), findsNothing);
+    expect(phone.log, log);
   });
 }

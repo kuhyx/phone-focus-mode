@@ -38,6 +38,29 @@ const Map<String, Point<double>> places = {
 /// The size of the drawn town in metres.
 const Point<double> townSize = Point(1600, 1000);
 
+/// Why a pass hides [app] in this situation, or null when it stays.
+String? hideReason(
+  SiteConfig config,
+  FocusPolicy policy,
+  String app, {
+  required bool away,
+  required bool lockdown,
+  required bool curfew,
+}) {
+  final protected = policy.isProtected(app);
+  if (!protected && config.alwaysBlocked.contains(app)) {
+    return 'ALWAYS_BLOCKED';
+  }
+  if (away || protected) return null;
+  if (lockdown) {
+    return config.lockdownApps.contains(app)
+        ? null
+        : 'NOT_IN_LOCKDOWN_ALLOWLIST';
+  }
+  if (policy.isAllowed(app, duringCurfew: curfew)) return null;
+  return curfew ? 'NOT_IN_NIGHT_ALLOWLIST' : 'NOT_IN_ALLOWLIST';
+}
+
 /// The simulated device and its saved state.
 class SimPhone extends ChangeNotifier {
   SimPhone({DateTime Function()? clock}) : _now = clock ?? DateTime.now {
@@ -158,21 +181,14 @@ class SimPhone extends ChangeNotifier {
 
     final hidden = <Map<String, String>>[];
     for (final app in installedApps) {
-      final protected = policy.isProtected(app);
-      final String? why;
-      if (!protected && config.alwaysBlocked.contains(app)) {
-        why = 'ALWAYS_BLOCKED';
-      } else if (away || protected) {
-        why = null;
-      } else if (lockdown) {
-        why = config.lockdownApps.contains(app)
-            ? null
-            : 'NOT_IN_LOCKDOWN_ALLOWLIST';
-      } else if (policy.isAllowed(app, duringCurfew: curfew)) {
-        why = null;
-      } else {
-        why = curfew ? 'NOT_IN_NIGHT_ALLOWLIST' : 'NOT_IN_ALLOWLIST';
-      }
+      final why = hideReason(
+        config,
+        policy,
+        app,
+        away: away,
+        lockdown: lockdown,
+        curfew: curfew,
+      );
       if (why != null) hidden.add({'pkg': app, 'why': why});
     }
     final next = {for (final h in hidden) h['pkg']!};
