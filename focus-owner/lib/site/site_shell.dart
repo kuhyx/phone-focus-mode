@@ -45,15 +45,21 @@ class _ShellState extends State<_Shell> {
 
   /// The app as the phone shows it, with its own navigator so its sheets and
   /// dialogs stay on the phone.
-  Widget _phoneScreen() => ListenableBuilder(
+  /// The semantics container keeps the phone's modal barrier from hiding the
+  /// map and rules beside it from screen readers.
+  Widget _phoneScreen() => Semantics(
     key: _phoneKey,
-    listenable: widget.phone,
-    builder: (context, _) => FocusOwnerApp(
-      home: StatusPage(
-        key: ValueKey(widget.phone.revision),
-        policy: SimDevicePolicy(widget.phone),
-        loadFocusPolicy: () async =>
-            FocusPolicy.fromJson(widget.phone.config.toPolicy()),
+    container: true,
+    explicitChildNodes: true,
+    child: ListenableBuilder(
+      listenable: widget.phone,
+      builder: (context, _) => FocusOwnerApp(
+        home: StatusPage(
+          key: ValueKey(widget.phone.revision),
+          policy: SimDevicePolicy(widget.phone),
+          loadFocusPolicy: () async =>
+              FocusPolicy.fromJson(widget.phone.config.toPolicy()),
+        ),
       ),
     ),
   );

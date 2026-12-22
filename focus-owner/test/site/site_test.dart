@@ -81,4 +81,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('the map stays readable beside the phone', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(SiteApp(phone: _phone()));
+    await tester.pumpAndSettle();
+    expect(find.semantics.byLabel('Office'), findsOne);
+    semantics.dispose();
+  });
 }
