@@ -68,6 +68,8 @@ com.kuhy.a11ydump
 # dufs shelf; it accepts only his release key and com.kuhy./dev.kuhy./com.kadonoakari packages.
 com.kuhy.app_store
 com.kuhy.book_guard_app
+# com.kuhy.claude_phone: Claude Code on the phone (kuhyx/claude-phone), day only: see NIGHT_BLOCKED_PACKAGES below.
+com.kuhy.claude_phone
 com.kuhy.cs2_coach
 com.kuhy.daily_limits
 com.kuhy.diet_guard_app
@@ -210,7 +212,7 @@ com.kuhy.punchme.sandbox
 # com.kuhy.dufs_client is deliberately NOT here. It is night-blocked instead
 # by the NIGHT_BLOCKED_PACKAGES list further down this file (no dollar sign
 # here -- see the NEVER-put-a-dollar-sign warning above).
-# docs/DOCS-policy-lists.md#why-comkuhydufs_client-is-night-blocked
+# docs/DOCS-night-blocked.md#why-comkuhydufs_client-is-night-blocked
 # com.kuhy.workout_app: was day-only, so the curfew hid it. Covered by the
 # com.kuhy prefix above; listed here too so this stays a readable inventory.
 com.kuhy.workout_app
@@ -230,8 +232,10 @@ com.kadonoakari.game
 # Exists because com.kuhy is a blanket night guarantee for every app kuhy
 # writes, present or future, and a single app within it can need a narrower
 # night rule without weakening that guarantee for the rest.
-# see docs/DOCS-policy-lists.md#why-comkuhydufs_client-is-night-blocked
+# see docs/DOCS-night-blocked.md#why-comkuhydufs_client-is-night-blocked
+# and docs/DOCS-night-blocked.md#why-comkuhyclaude_phone-is-night-blocked
 export NIGHT_BLOCKED_PACKAGES="
+com.kuhy.claude_phone
 com.kuhy.dufs_client
 "
 

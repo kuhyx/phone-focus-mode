@@ -2,7 +2,7 @@
 // cases so the Kotlin isAllowed() precedence cannot drift from the Python
 // model it is a second implementation of.
 //
-// See docs/DOCS-policy-lists.md#why-comkuhydufs_client-is-night-blocked.
+// See docs/DOCS-night-blocked.md#why-comkuhydufs_client-is-night-blocked.
 
 package com.kuhy.focus_owner
 
