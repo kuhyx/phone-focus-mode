@@ -68,7 +68,7 @@ com.kuhy.a11ydump
 # dufs shelf; it accepts only his release key and com.kuhy./dev.kuhy./com.kadonoakari/io.itch.kuhyx. packages.
 com.kuhy.app_store
 com.kuhy.book_guard_app
-# com.kuhy.calculator, .camera, .clock, .files, .phone (calls, contacts, SMS) and .recorder: kuhy's own
+# com.kuhy.calculator, .camera, .clock, .diagnostics (hardware tests), .files, .phone (calls, contacts, SMS) and .recorder: kuhy's own
 # replacements for the stock apps (kuhyx/foss-phone-suite).
 com.kuhy.calculator
 com.kuhy.camera
@@ -77,6 +77,7 @@ com.kuhy.claude_phone
 com.kuhy.clock
 com.kuhy.cs2_coach
 com.kuhy.daily_limits
+com.kuhy.diagnostics
 com.kuhy.diet_guard_app
 com.kuhy.dufs_client
 com.kuhy.epopeja_karta
