@@ -49,9 +49,6 @@ internal fun pinPolicyToDevice(
     val lifted = pinEnforcementApps(policy, bridge.appGuard, hiding = decision.packagesToHide)
     if (lifted.isNotEmpty()) Log.w(FocusDeviceAdminReceiver.TAG, "lifted suspension of $lifted")
 
-    val cameraPins = pinCamera(policy, bridge.cameraDefaults)
-    if (cameraPins.isNotEmpty()) Log.i(FocusDeviceAdminReceiver.TAG, "camera pinned for $cameraPins")
-
     // Pinned every pass like the VPN, so it must not depend on anyone
     // remembering to set it. DISALLOW_CONFIG_PRIVATE_DNS is applied
     // separately, only once the host is confirmed answering.

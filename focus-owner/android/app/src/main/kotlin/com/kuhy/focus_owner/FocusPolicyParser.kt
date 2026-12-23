@@ -52,6 +52,8 @@ internal object FocusPolicyParser {
                 .takeIf { it.isNotEmpty() },
             cameraPackage = json.optString("camera_package")
                 .takeIf { it.isNotEmpty() },
+            cameraFallbackPackage = json.optString("camera_fallback_package")
+                .takeIf { it.isNotEmpty() },
             dnsBlockedDomains = json.optionalStringSet("dns_blocked_domains"),
             dnsBlockedExactHosts = json.optionalStringSet("dns_blocked_exact_hosts"),
             // Absent (an older asset) stays null, which keeps the night list

@@ -225,7 +225,7 @@ class DevicePolicyBridge(private val context: Context) {
                     Log.w(FocusDeviceAdminReceiver.TAG, "could not unpin VPN", it)
                 }
             vpn?.let { setPackageUninstallBlocked(it, false) }
-            runCatching { FocusPolicy.load(context).cameraPackage }.getOrNull()?.let(cameraDefaults::clear)
+            runCatching { FocusPolicy.load(context).cameraPackages }.getOrNull()?.forEach(cameraDefaults::clear)
             dpm.clearDeviceOwnerApp(context.packageName)
             val released = !isDeviceOwner()
             Log.i(FocusDeviceAdminReceiver.TAG, "clearDeviceOwnerApp -> released=$released")

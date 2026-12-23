@@ -34,22 +34,29 @@ internal interface CameraDefaults {
 /**
  * Makes the policy's camera answer other apps' photo and video requests, and
  * returns the requests pinned by this pass (none when they already were).
+ * While that camera is hidden the fallback answers: a pin to a hidden app
+ * leaves every request unanswered, whatever other camera is on the phone
+ * (measured on Android 16, 2026-12-23). So this runs after the pass has hidden
+ * and shown its apps.
  *
  * Since Android 11 only a preinstalled camera may answer them, except when the
  * device owner has set a default. With Pixel Camera switched off (2026-12-23)
  * nothing answered.
  *
  * Checked before it is set because Android may keep each copy of a pin, and a
- * pass runs every 15 minutes. A camera the curfew hides keeps its pin, which
- * works again once it is shown.
+ * pass runs every 15 minutes. With every camera hidden (a workday lockdown) the
+ * pin stays, and works again once its camera is shown.
  */
 internal fun pinCamera(policy: FocusPolicy?, defaults: CameraDefaults): List<String> {
-    val camera = policy?.cameraPackage ?: return emptyList()
-    val activities = CAPTURE_ACTIONS.mapNotNull { action ->
-        defaults.activityFor(camera, action)?.let { action to it }
-    }
+    val cameras = policy?.cameraPackages.orEmpty()
+    val (camera, activities) = cameras.firstNotNullOfOrNull { candidate ->
+        CAPTURE_ACTIONS
+            .mapNotNull { action -> defaults.activityFor(candidate, action)?.let { action to it } }
+            .takeIf { it.isNotEmpty() }
+            ?.let { candidate to it }
+    } ?: return emptyList()
     if (activities.all { (action, _) -> defaults.answeringPackage(action) == camera }) return emptyList()
-    defaults.clear(camera)
+    cameras.forEach(defaults::clear)
     return activities.filter { (action, activity) -> defaults.pin(camera, activity, action) }.map { it.first }
 }
 

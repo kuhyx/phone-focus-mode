@@ -139,6 +139,11 @@ ALWAYS_ON_VPN_PACKAGE = "com.kuhy.focus_owner"
 # 2026-12-23: "focus SHOULD send photo requests to open camera".
 CAMERA_PACKAGE = "net.sourceforge.opencamera"
 
+# Answers them while the curfew hides CAMERA_PACKAGE. kuhy's own camera is on
+# the night list already (the com.kuhy prefix). Without this no app answered
+# at night: the pin to the hidden camera kept the others out.
+CAMERA_FALLBACK_PACKAGE = "com.kuhy.camera"
+
 # Packages the device owner pins against `pm uninstall` / `adb uninstall`
 # (setUninstallBlocked) on every pass, alongside the VPN provider.
 #

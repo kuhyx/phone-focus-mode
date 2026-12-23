@@ -19,6 +19,7 @@ from focus_policy.packages import (
     ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES,
     ALWAYS_ON_VPN_PACKAGE,
     BLOCKABLE_SYSTEM_PACKAGES,
+    CAMERA_FALLBACK_PACKAGE,
     CAMERA_PACKAGE,
     ENFORCER_PACKAGE,
     PERMISSION_PINNED_PACKAGES,
@@ -38,6 +39,7 @@ __all__ = [
     "ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES",
     "ALWAYS_ON_VPN_PACKAGE",
     "BLOCKABLE_SYSTEM_PACKAGES",
+    "CAMERA_FALLBACK_PACKAGE",
     "CAMERA_PACKAGE",
     "ENFORCER_PACKAGE",
     "PERMISSION_PINNED_PACKAGES",
@@ -148,6 +150,12 @@ def policy_to_dict(policy: FocusPolicy) -> dict[str, Any]:
         # Emitted only when the day list shows the camera: requests pinned to a
         # hidden app would go nowhere. Absent from an older asset.
         "camera_package": CAMERA_PACKAGE if policy.is_allowed(CAMERA_PACKAGE) else "",
+        # Stands in at night, so it has to be shown then.
+        "camera_fallback_package": (
+            CAMERA_FALLBACK_PACKAGE
+            if policy.is_allowed(CAMERA_FALLBACK_PACKAGE, during_curfew=True)
+            else ""
+        ),
         # Emitted only when the provider is protected from the sweep. Pinning a
         # package the enforcer can hide is the worst case: DISALLOW_CONFIG_VPN
         # points at a hidden app and the device loses connectivity rather than

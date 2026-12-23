@@ -108,6 +108,8 @@ data class FocusPolicy(
     val privateDnsHost: String? = null,
     /** Camera that answers other apps' photo and video requests ([pinCamera]), or null. */
     val cameraPackage: String? = null,
+    /** Camera that answers them while [cameraPackage] is hidden, or null. */
+    val cameraFallbackPackage: String? = null,
     /** Domains the DNS filter blocks, with every subdomain ([DnsFilterVpnService]). */
     val dnsBlockedDomains: Set<String> = emptySet(),
     /** Hosts the DNS filter blocks as that one name only. */
@@ -155,6 +157,9 @@ data class FocusPolicy(
         val prefixes = if (duringCurfew) nightAllowedPrefixes else allowedPrefixes
         return matchesPrefix(packageName, prefixes)
     }
+
+    /** The cameras that may answer other apps' requests, the preferred one first. */
+    val cameraPackages: List<String> get() = listOfNotNull(cameraPackage, cameraFallbackPackage)
 
     /** Whether the curfew is in force at [minutesSinceMidnight]. */
     fun isCurfewActive(minutesSinceMidnight: Int): Boolean =

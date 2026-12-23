@@ -193,6 +193,18 @@ def test_camera_package_requires_an_allowed_camera() -> None:
     assert shown == "net.sourceforge.opencamera"
 
 
+def test_camera_fallback_requires_a_camera_allowed_at_night() -> None:
+    """The fallback stands in while the curfew hides the camera, so it must show then."""
+    both = frozenset({"pl.mbank", "com.launcher", "com.kuhy.camera"})
+    day_only = policy_to_dict(_policy(allowed_packages=both))
+    day_and_night = policy_to_dict(
+        _policy(allowed_packages=both, night_allowed_packages=both),
+    )
+
+    assert day_only["camera_fallback_package"] == ""
+    assert day_and_night["camera_fallback_package"] == "com.kuhy.camera"
+
+
 def test_private_dns_host_is_exported_for_pinning() -> None:
     """The domain rules live on this resolver, not in the VPN app.
 

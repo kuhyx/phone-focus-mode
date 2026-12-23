@@ -12,10 +12,12 @@ class CameraPinTest {
         private val activities: Map<String, String>,
         private val answering: Map<String, String> = emptyMap(),
         private val accepts: Boolean = true,
+        private val fallback: Map<String, String> = emptyMap(),
     ) : CameraDefaults {
         val calls = mutableListOf<String>()
 
-        override fun activityFor(packageName: String, action: String): String? = activities[action]
+        override fun activityFor(packageName: String, action: String): String? =
+            (if (packageName == "org.night") fallback else activities)[action]
 
         override fun answeringPackage(action: String): String? = answering[action]
 
@@ -91,6 +93,40 @@ class CameraPinTest {
     fun `a camera hidden by the curfew or not installed keeps the pin it had`() {
         val defaults = FakeDefaults(emptyMap())
         assertTrue(pinCamera(withCamera, defaults).isEmpty())
+        assertTrue(defaults.calls.isEmpty())
+    }
+
+    private val withFallback = policy(""","camera_package": "org.cam", "camera_fallback_package": "org.night"""")
+    private val nightActions = CAPTURE_ACTIONS.associateWith { "org.night.Main" }
+
+    @Test
+    fun `camera_fallback_package is parsed, and missing or empty means none`() {
+        assertEquals(listOf("org.cam", "org.night"), withFallback.cameraPackages)
+        assertEquals(listOf("org.cam"), withCamera.cameraPackages)
+        assertEquals(null, policy(""","camera_fallback_package": """"").cameraFallbackPackage)
+    }
+
+    @Test
+    fun `a camera hidden by the curfew hands its requests to the fallback`() {
+        val defaults = FakeDefaults(emptyMap(), fallback = nightActions)
+        assertEquals(CAPTURE_ACTIONS, pinCamera(withFallback, defaults))
+        assertEquals(listOf("clear org.cam", "clear org.night"), defaults.calls.take(2))
+        assertEquals("pin org.night/org.night.Main ${CAPTURE_ACTIONS.first()}", defaults.calls[2])
+    }
+
+    @Test
+    fun `the camera gets its requests back from the fallback once it is shown`() {
+        val answering = CAPTURE_ACTIONS.associateWith { "org.night" }
+        val defaults = FakeDefaults(allActions, answering = answering, fallback = nightActions)
+        assertEquals(CAPTURE_ACTIONS, pinCamera(withFallback, defaults))
+        assertEquals("pin org.cam/org.cam.Main ${CAPTURE_ACTIONS.first()}", defaults.calls[2])
+    }
+
+    @Test
+    fun `a fallback pin already in force is left alone`() {
+        val answering = CAPTURE_ACTIONS.associateWith { "org.night" }
+        val defaults = FakeDefaults(emptyMap(), answering = answering, fallback = nightActions)
+        assertTrue(pinCamera(withFallback, defaults).isEmpty())
         assertTrue(defaults.calls.isEmpty())
     }
 

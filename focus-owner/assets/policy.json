@@ -107,6 +107,7 @@
     "com.android.chrome",
     "org.mozilla.fenix"
   ],
+  "camera_fallback_package": "com.kuhy.camera",
   "camera_package": "net.sourceforge.opencamera",
   "curfew": {
     "end": "05:00",

@@ -145,6 +145,9 @@ class EnforcementRunner(private val context: Context) {
         // hide inside it for the same interrupted-pass reason documented there.
         val (hiddenNow, restoredNow) =
             applyVisibilitySweep(decision, bridge, selfPackage = context.packageName)
+        // After the sweep: which camera can answer depends on what it hid.
+        val cameraPins = pinCamera(policy, bridge.cameraDefaults)
+        if (cameraPins.isNotEmpty()) Log.i(FocusDeviceAdminReceiver.TAG, "camera pinned for $cameraPins")
         rememberEnforcing(decision.isEnforcing)
         // Only recorded when the fence actually returned an answer. A pass
         // with no usable fix must leave the previous verdict standing rather
