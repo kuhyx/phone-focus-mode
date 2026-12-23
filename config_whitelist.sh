@@ -68,6 +68,9 @@ com.kuhy.a11ydump
 # dufs shelf; it accepts only his release key and com.kuhy./dev.kuhy./com.kadonoakari/io.itch.kuhyx. packages.
 com.kuhy.app_store
 com.kuhy.book_guard_app
+# com.kuhy.camera, com.kuhy.phone (calls, contacts, SMS): kuhy's own replacements for the stock apps
+# (kuhyx/foss-phone-suite).
+com.kuhy.camera
 # com.kuhy.claude_phone: Claude Code on the phone (kuhyx/claude-phone), day only: see NIGHT_BLOCKED_PACKAGES below.
 com.kuhy.claude_phone
 com.kuhy.cs2_coach
@@ -93,6 +96,7 @@ com.kuhy.osm_transit_planner
 # com.kuhy.personal_finance: kuhy's money app (kuhyx/personal-finance), the phone
 # end of the Allegro gate (asks the PC for one thing), bills and the 2034 goal.
 com.kuhy.personal_finance
+com.kuhy.phone
 com.kuhy.punchme
 # com.kuhy.punchme.sandbox: the punchme app's sandbox flavor -- its own
 # package and data, so test punches never reach the real synced timesheet.
