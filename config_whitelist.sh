@@ -68,16 +68,19 @@ com.kuhy.a11ydump
 # dufs shelf; it accepts only his release key and com.kuhy./dev.kuhy./com.kadonoakari/io.itch.kuhyx. packages.
 com.kuhy.app_store
 com.kuhy.book_guard_app
-# com.kuhy.camera, com.kuhy.phone (calls, contacts, SMS): kuhy's own replacements for the stock apps
-# (kuhyx/foss-phone-suite).
+# com.kuhy.calculator, .camera, .clock, .files, .phone (calls, contacts, SMS) and .recorder: kuhy's own
+# replacements for the stock apps (kuhyx/foss-phone-suite).
+com.kuhy.calculator
 com.kuhy.camera
 # com.kuhy.claude_phone: Claude Code on the phone (kuhyx/claude-phone), day only: see NIGHT_BLOCKED_PACKAGES below.
 com.kuhy.claude_phone
+com.kuhy.clock
 com.kuhy.cs2_coach
 com.kuhy.daily_limits
 com.kuhy.diet_guard_app
 com.kuhy.dufs_client
 com.kuhy.epopeja_karta
+com.kuhy.files
 # com.kuhy.google_calendar_client: kuhy's own Google Calendar app (kuhyx/google-calendar-client).
 com.kuhy.google_calendar_client
 com.kuhy.habit_stack
@@ -104,6 +107,7 @@ com.kuhy.punchme
 # package and data, so test punches never reach the real synced timesheet.
 # Deployed by phone_deploy.sh --flavor sandbox.
 com.kuhy.punchme.sandbox
+com.kuhy.recorder
 # com.kuhy.remont: room survey app for the bathroom renovation (kuhyx/remont).
 com.kuhy.remont
 # com.introlab.rtabmap: RTAB-Map 3D room scanner (ARCore), built from introlab's
