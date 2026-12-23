@@ -141,6 +141,8 @@ com.google.android.apps.maps
 net.osmand
 # net.sourceforge.opencamera: Open Camera, to replace Pixel Camera. kuhy 2026-12-23: allowed by day.
 net.sourceforge.opencamera
+# com.oksigenia.oksigenia_sos: Oksigenia SOS, to replace Personal Safety. kuhy 2026-12-23: allowed by day.
+com.oksigenia.oksigenia_sos
 com.sosauce.cutecalc
 com.ichi2.anki
 com.metrolist.music
