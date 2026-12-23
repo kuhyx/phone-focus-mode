@@ -138,6 +138,8 @@ com.kadonoakari.game
 io.itch.kuhyx.herosi
 
 # --- Daily utility ---
+# TEMPORARY 2026-12-23 (kuhy asked): only while uBlock Origin is set up; revert after.
+org.mozilla.fennec_fdroid
 com.google.android.calendar
 com.google.android.deskclock
 com.google.android.apps.maps
