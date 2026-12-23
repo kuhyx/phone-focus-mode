@@ -65,7 +65,7 @@ com.kunzisoft.keepass.libre
 # launcher icon, but the sweep covers all installed apps, not launchable ones.
 com.kuhy.a11ydump
 # com.kuhy.app_store: kuhy's own app store (kuhyx/app-store), installs and updates his apps from the
-# dufs shelf; it accepts only his release key and com.kuhy./dev.kuhy./com.kadonoakari packages.
+# dufs shelf; it accepts only his release key and com.kuhy./dev.kuhy./com.kadonoakari/io.itch.kuhyx. packages.
 com.kuhy.app_store
 com.kuhy.book_guard_app
 # com.kuhy.claude_phone: Claude Code on the phone (kuhyx/claude-phone), day only: see NIGHT_BLOCKED_PACKAGES below.
@@ -117,6 +117,9 @@ com.kuhy.workout_app.sandbox
 dev.kuhy.todo
 # kuhy 2026-10-03: his own game, allowed always (also night + lockdown lists).
 com.kadonoakari.game
+# io.itch.kuhyx.herosi: Herosi, kuhy's own game (kuhyx/herosi). kuhy 2026-12-23: allowed like his other games, so
+# day and night (exact name in both lists: no prefix covers it), not in a workday lockdown.
+io.itch.kuhyx.herosi
 
 # --- Daily utility ---
 com.google.android.calendar
@@ -225,6 +228,8 @@ com.kuhy.workout_app.sandbox
 org.thoughtcrime.securesms
 # kuhy 2026-10-03: his own game, allowed always -- a deliberate exception to the curfew rule.
 com.kadonoakari.game
+# kuhy 2026-12-23: his own game Herosi, day and night like com.kuhy.margin_call (which the com.kuhy prefix covers).
+io.itch.kuhyx.herosi
 "
 
 # NIGHT-BLOCKED PACKAGES -- day-allowed apps denied during curfew even though
