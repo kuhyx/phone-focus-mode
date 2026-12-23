@@ -78,6 +78,9 @@ flutter {
     source = "../.."
 }
 
+// The Dart compile runs beside Kotlin, lint and packaging: see flutter_worker.gradle.
+apply(from = rootProject.file("flutter_worker.gradle"))
+
 dependencies {
     // org.json is an Android stub on the JVM classpath, so unit tests need a
     // real implementation to parse the policy asset.
