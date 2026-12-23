@@ -78,6 +78,8 @@ com.kuhy.daily_limits
 com.kuhy.diet_guard_app
 com.kuhy.dufs_client
 com.kuhy.epopeja_karta
+# com.kuhy.google_calendar_client: kuhy's own Google Calendar app (kuhyx/google-calendar-client).
+com.kuhy.google_calendar_client
 com.kuhy.habit_stack
 com.kuhy.home_guard
 com.kuhy.leetcode_guard
