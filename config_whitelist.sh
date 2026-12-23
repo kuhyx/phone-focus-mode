@@ -125,6 +125,8 @@ io.itch.kuhyx.herosi
 com.google.android.calendar
 com.google.android.deskclock
 com.google.android.apps.maps
+# net.osmand: OsmAnd from Play, offline maps. kuhy 2026-12-23: allowed by day, like Google Maps.
+net.osmand
 com.sosauce.cutecalc
 com.ichi2.anki
 com.metrolist.music
