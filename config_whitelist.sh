@@ -50,8 +50,9 @@ com.whatsapp
 # adding the bot to a new group can only be done from the phone app.
 # see docs/DOCS-policy-lists.md#why-orgthoughtcrimesecuresms-is-in-the-night-list
 org.thoughtcrime.securesms
-# im.molly.app: added 2026-12-23, day only (kuhy: set it up). Molly is the free Signal app
-# he is moving to; it joins the night and lockdown lists once his chats are in it.
+# im.molly.app: added 2026-12-23 (kuhy: set it up). Molly is the free Signal app; his chats
+# moved into it and Signal was uninstalled the same day, so it has Signal's night and
+# lockdown entries too.
 im.molly.app
 
 # --- Banking and identity (all device-paired over SMS; see docs) ---
@@ -251,6 +252,8 @@ com.kuhy.workout_app.sandbox
 # reachable, and Signal is where kuhy is actually reached.
 # see docs/DOCS-policy-lists.md#why-orgthoughtcrimesecuresms-is-in-the-night-list
 org.thoughtcrime.securesms
+# im.molly.app: took over from Signal 2026-12-23, same reason.
+im.molly.app
 # kuhy 2026-10-03: his own game, allowed always -- a deliberate exception to the curfew rule.
 com.kadonoakari.game
 # kuhy 2026-12-23: his own game Herosi, day and night like com.kuhy.margin_call (which the com.kuhy prefix covers).
@@ -290,6 +293,7 @@ org.fossify.phone
 org.fossify.messages
 org.fossify.contacts
 org.thoughtcrime.securesms
+im.molly.app
 com.google.android.apps.maps
 pl.mbank
 com.revolut.revolut

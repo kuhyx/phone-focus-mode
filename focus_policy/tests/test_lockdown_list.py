@@ -93,6 +93,7 @@ def test_real_config_lockdown_list_excludes_distractions(tmp_path: Path) -> None
         "org.fossify.phone",
         "org.fossify.messages",
         "org.thoughtcrime.securesms",
+        "im.molly.app",
         "com.google.android.apps.maps",
         "pl.mbank",
         "com.kuhy.wake_alarm_sync",
@@ -106,6 +107,8 @@ def test_real_config_lockdown_list_excludes_distractions(tmp_path: Path) -> None
     for dropped in ("com.kuhy.punchme.sandbox",):
         assert dropped not in lockdown
     assert lockdown <= policy.allowed_packages
+    # Molly replaced Signal on the phone: kuhy stays reachable at night too.
+    assert "im.molly.app" in policy.night_allowed_packages
 
 
 def test_real_config_tunedeck_mirrors_metrolist(tmp_path: Path) -> None:
