@@ -1,6 +1,7 @@
 package com.kuhy.focus_owner
 
 import android.content.Context
+import android.content.Intent
 import android.util.Log
 import java.util.Calendar
 
@@ -180,6 +181,13 @@ class EnforcementRunner(private val context: Context) {
             FocusDeviceAdminReceiver.TAG,
             "applied ${decision.reason}: hid ${hiddenNow.size}, " +
                 "restored ${restoredNow.size}",
+        )
+        reviveMessenger(
+            restoredNow,
+            startApp = {
+                context.startForegroundService(Intent().setClassName(MESSENGER, MESSENGER_SERVICE))
+            },
+            onFailure = { Log.w(FocusDeviceAdminReceiver.TAG, "Messenger did not start", it) },
         )
     }
 
