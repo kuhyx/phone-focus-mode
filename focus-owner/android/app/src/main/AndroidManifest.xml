@@ -110,7 +110,7 @@
         </service>
 
         <!-- Installs for kuhy's app store without Android's dialog. Exported for
-             that one app; the class checks the caller and the APK's key. -->
+             it and for claude-phone's own update; the class checks the caller and the APK's key. -->
         <provider
             android:name=".StoreInstallProvider"
             android:authorities="com.kuhy.focus_owner.store"

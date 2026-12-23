@@ -20,4 +20,13 @@ class StoreInstallCheckTest {
         assertFalse(may(setOf("kuhy", "other")))
         assertFalse(may(null, null))
     }
+
+    @Test
+    fun `claude-phone replaces itself and no other app, the store any`() {
+        val claude = StoreInstallProvider.CLAUDE
+        assertTrue(StoreInstallProvider.mayReplace(claude, claude))
+        assertFalse(StoreInstallProvider.mayReplace(claude, "com.kuhy.focus_owner"))
+        assertFalse(StoreInstallProvider.mayReplace(claude, "com.other.browser"))
+        assertTrue(StoreInstallProvider.mayReplace(null, "com.kuhy.todo"))
+    }
 }

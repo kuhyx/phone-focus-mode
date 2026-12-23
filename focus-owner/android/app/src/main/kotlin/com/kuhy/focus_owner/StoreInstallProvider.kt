@@ -29,6 +29,10 @@ import java.util.concurrent.TimeUnit
  * takes only APKs signed with that same key. This app itself is one of them (2026-12-23: a lockdown takes the
  * store's own right to install, so each update of this app wanted a tap): Android ends this process before it
  * can answer, and the store looks at the installed version instead.
+ *
+ * `com.kuhy.claude_phone` may ask too, for its own update alone (kuhy, 2026-12-23: "make it so that we dont need
+ * to tap anything"): Claude builds that app on the phone, with a key that lives there. With that key it can
+ * replace itself and nothing else, so it brings in no new app, and its night block stays.
  */
 class StoreInstallProvider : ContentProvider() {
     /** After its own update this app counts as installed by itself; the store may update only what is the store's. */
@@ -47,7 +51,12 @@ class StoreInstallProvider : ContentProvider() {
         val ctx = requireNotNull(context)
         val pm = ctx.packageManager
         // callingPackage is checked against the calling uid by Android.
-        if (callingPackage != STORE || pm.checkSignatures(STORE, ctx.packageName) != PackageManager.SIGNATURE_MATCH) {
+        val itself = callingPackage?.takeIf { it == CLAUDE }
+        if (itself != null) {
+            if (method != "install") throw SecurityException("$itself may only update itself")
+        } else if (callingPackage != STORE ||
+            pm.checkSignatures(STORE, ctx.packageName) != PackageManager.SIGNATURE_MATCH
+        ) {
             throw SecurityException("only the app store may ask")
         }
         val owner = ctx.getSystemService(DevicePolicyManager::class.java).isDeviceOwnerApp(ctx.packageName)
@@ -61,7 +70,7 @@ class StoreInstallProvider : ContentProvider() {
                 when {
                     !owner -> answer(false, "not the device owner")
                     apk == null -> answer(false, "no APK")
-                    else -> asMyself { install(ctx, apk) }
+                    else -> asMyself { install(ctx, apk, itself) }
                 }
             }
             else -> throw IllegalArgumentException(method)
@@ -91,14 +100,15 @@ class StoreInstallProvider : ContentProvider() {
         true
     }
 
-    private fun install(ctx: Context, apk: ParcelFileDescriptor): Bundle {
+    /** [itself]: the app that updates itself; null for the store, which gets every app it brings in. */
+    private fun install(ctx: Context, apk: ParcelFileDescriptor, itself: String?): Bundle {
         // Checked and installed from a private copy, which the caller cannot change in between.
         val file = File.createTempFile("store", ".apk", ctx.cacheDir)
         try {
             ParcelFileDescriptor.AutoCloseInputStream(apk).use { i -> file.outputStream().use { i.copyTo(it) } }
-            val pkg = checkedPackage(ctx, file) ?: return answer(false, "not an APK of kuhy's")
+            val pkg = checkedPackage(ctx, file, itself) ?: return answer(false, "not an APK of kuhy's")
             val message = commit(ctx, file, pkg)
-            if (message == null) {
+            if (message == null && itself == null) {
                 runCatching { ctx.packageManager.setInstallerPackageName(pkg, STORE) }
                     .onFailure { Log.w(TAG, "$pkg stays ours: ${it.message}") }
             }
@@ -112,13 +122,13 @@ class StoreInstallProvider : ContentProvider() {
         }
     }
 
-    private fun checkedPackage(ctx: Context, file: File): String? {
+    private fun checkedPackage(ctx: Context, file: File, itself: String?): String? {
         val pm = ctx.packageManager
         val signing = PackageManager.GET_SIGNING_CERTIFICATES
         val info = pm.getPackageArchiveInfo(file.path, signing) ?: return null
         val theirs = info.signingInfo?.apkContentsSigners?.toSet()
-        val ours = pm.getPackageInfo(ctx.packageName, signing).signingInfo?.apkContentsSigners?.toSet()
-        return info.packageName.takeIf { mayInstall(theirs, ours) }
+        val ours = pm.getPackageInfo(itself ?: ctx.packageName, signing).signingInfo?.apkContentsSigners?.toSet()
+        return info.packageName.takeIf { mayInstall(theirs, ours) && mayReplace(itself, it) }
     }
 
     /** Runs one session to its end; null on success, else Android's reason. */
@@ -171,8 +181,11 @@ class StoreInstallProvider : ContentProvider() {
     internal companion object {
         const val TAG = "FocusStoreInstall"
         const val STORE = "com.kuhy.app_store"
+        const val CLAUDE = "com.kuhy.claude_phone"
         const val TIMEOUT_S = 120L
 
         fun <T> mayInstall(theirs: Set<T>?, ours: Set<T>?): Boolean = !ours.isNullOrEmpty() && theirs == ours
+
+        fun mayReplace(itself: String?, pkg: String): Boolean = itself == null || pkg == itself
     }
 }
