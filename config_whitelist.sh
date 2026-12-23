@@ -141,7 +141,7 @@ com.google.android.apps.maps
 net.osmand
 # net.sourceforge.opencamera: Open Camera, to replace Pixel Camera. kuhy 2026-12-23: allowed by day.
 net.sourceforge.opencamera
-# com.oksigenia.oksigenia_sos: Oksigenia SOS, to replace Personal Safety. kuhy 2026-12-23: allowed day and night.
+# com.oksigenia.oksigenia_sos: Oksigenia SOS, to replace Personal Safety. kuhy 2026-12-23: allowed day, night and in a lockdown.
 com.oksigenia.oksigenia_sos
 com.sosauce.cutecalc
 com.ichi2.anki
@@ -277,6 +277,8 @@ com.kuhy.dufs_client
 export LOCKDOWN_WHITELIST="
 com.google.android.apps.nexuslauncher
 com.kuhy.focus_owner
+# com.oksigenia.oksigenia_sos: the emergency app. kuhy 2026-12-23: works in a lockdown too.
+com.oksigenia.oksigenia_sos
 org.fossify.phone
 org.fossify.messages
 org.fossify.contacts
