@@ -217,6 +217,12 @@ layer instead -- see `config_dnsblock.sh` -- and only through the web hosts
 `facebook.com` rule, because the app talks to `graph.`/`edge-mqtt.`/
 `b-api.facebook.com` and would stop working when away.
 
+kuhy's own client (`io.itch.kuhyx.messenger`, kuhyx/foss-messenger-client) is
+hidden at home in the same way, but it stays outside the DNS filter (kuhy,
+2026-12-23, "yes exempt it"): it cannot log in without `www.` and
+`m.facebook.com`. The list of exempt apps is `FILTER_EXEMPT` in focus-owner's
+`FilterExemptions.kt`. Browsers and every other app stay filtered.
+
 ## Why the food-delivery apps are hidden everywhere
 
 Added 2026-09-18 to `ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES`, next to Uber:
