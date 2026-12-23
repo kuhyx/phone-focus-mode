@@ -121,6 +121,9 @@ com.kuhy.todo_implementer
 com.kuhy.tutor
 com.kuhy.umbrella
 com.kuhy.untools
+# com.kuhy.vesktop_mobile: Cordling, kuhy's Discord client (kuhyx/vesktop-mobile).
+# kuhy 2026-12-23: "cordling can be allowed all day"; the com.kuhy prefix covers the night.
+com.kuhy.vesktop_mobile
 com.kuhy.wake_alarm_sync
 com.kuhy.workout_app
 # com.kuhy.workout_app.sandbox: the workout app's sandbox flavor -- its own
