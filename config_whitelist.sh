@@ -50,6 +50,9 @@ com.whatsapp
 # adding the bot to a new group can only be done from the phone app.
 # see docs/DOCS-policy-lists.md#why-orgthoughtcrimesecuresms-is-in-the-night-list
 org.thoughtcrime.securesms
+# im.molly.app: added 2026-12-23, day only (kuhy: set it up). Molly is the free Signal app
+# he is moving to; it joins the night and lockdown lists once his chats are in it.
+im.molly.app
 
 # --- Banking and identity (all device-paired over SMS; see docs) ---
 pl.mbank
