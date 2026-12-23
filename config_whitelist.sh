@@ -141,7 +141,7 @@ com.google.android.apps.maps
 net.osmand
 # net.sourceforge.opencamera: Open Camera, to replace Pixel Camera. kuhy 2026-12-23: allowed by day.
 net.sourceforge.opencamera
-# com.oksigenia.oksigenia_sos: Oksigenia SOS, to replace Personal Safety. kuhy 2026-12-23: allowed by day.
+# com.oksigenia.oksigenia_sos: Oksigenia SOS, to replace Personal Safety. kuhy 2026-12-23: allowed day and night.
 com.oksigenia.oksigenia_sos
 com.sosauce.cutecalc
 com.ichi2.anki
@@ -248,6 +248,8 @@ org.thoughtcrime.securesms
 com.kadonoakari.game
 # kuhy 2026-12-23: his own game Herosi, day and night like com.kuhy.margin_call (which the com.kuhy prefix covers).
 io.itch.kuhyx.herosi
+# com.oksigenia.oksigenia_sos: the emergency app. kuhy 2026-12-23: works at night too.
+com.oksigenia.oksigenia_sos
 "
 
 # NIGHT-BLOCKED PACKAGES -- day-allowed apps denied during curfew even though

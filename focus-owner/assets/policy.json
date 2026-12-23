@@ -107,6 +107,7 @@
     "com.android.chrome",
     "org.mozilla.fenix"
   ],
+  "camera_package": "net.sourceforge.opencamera",
   "curfew": {
     "end": "05:00",
     "seven_start": "22:00",
@@ -272,6 +273,7 @@
     "com.kuhy.workout_app.sandbox",
     "com.kunzisoft.keepass.libre",
     "com.metrolist.music",
+    "com.oksigenia.oksigenia_sos",
     "com.revolut.revolut",
     "dev.kuhy.todo",
     "io.itch.kuhyx.herosi",

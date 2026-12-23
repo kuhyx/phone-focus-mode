@@ -175,6 +175,24 @@ def test_always_on_vpn_requires_a_sweep_protected_provider() -> None:
     assert protected == "com.kuhy.focus_owner"
 
 
+def test_camera_package_requires_an_allowed_camera() -> None:
+    """Only an app the day list shows may answer other apps' photo requests.
+
+    Pinned to a hidden camera, every "take a photo" button would do nothing.
+    """
+    hidden = policy_to_dict(_policy())["camera_package"]
+    shown = policy_to_dict(
+        _policy(
+            allowed_packages=frozenset(
+                {"pl.mbank", "com.launcher", "net.sourceforge.opencamera"},
+            ),
+        ),
+    )["camera_package"]
+
+    assert hidden == ""
+    assert shown == "net.sourceforge.opencamera"
+
+
 def test_private_dns_host_is_exported_for_pinning() -> None:
     """The domain rules live on this resolver, not in the VPN app.
 

@@ -130,6 +130,15 @@ ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES = frozenset(
 # the asset stays the single description of the policy.
 ALWAYS_ON_VPN_PACKAGE = "com.kuhy.focus_owner"
 
+# The camera that answers other apps' "take a photo" and "record a video"
+# requests, pinned by the device owner on every pass.
+#
+# Since Android 11 only a preinstalled camera may answer them. Pixel Camera was
+# switched off on 2026-12-23, and from then on no app answered. The one
+# exception Android makes is a default set by the device owner. kuhy
+# 2026-12-23: "focus SHOULD send photo requests to open camera".
+CAMERA_PACKAGE = "net.sourceforge.opencamera"
+
 # Packages the device owner pins against `pm uninstall` / `adb uninstall`
 # (setUninstallBlocked) on every pass, alongside the VPN provider.
 #

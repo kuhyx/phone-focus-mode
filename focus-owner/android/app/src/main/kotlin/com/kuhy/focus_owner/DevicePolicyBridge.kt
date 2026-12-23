@@ -45,6 +45,10 @@ class DevicePolicyBridge(private val context: Context) {
     internal val appGuard: AppGuard =
         DevicePolicyAppGuard(dpm, admin, isDeviceOwner = ::isDeviceOwner)
 
+    /** Default camera for other apps' requests; see [pinCamera]. */
+    internal val cameraDefaults: CameraDefaults =
+        DevicePolicyCamera(context, dpm, admin, isDeviceOwner = ::isDeviceOwner)
+
     /** Whether this package currently holds device owner. */
     fun isDeviceOwner(): Boolean = dpm.isDeviceOwnerApp(context.packageName)
 
@@ -221,6 +225,7 @@ class DevicePolicyBridge(private val context: Context) {
                     Log.w(FocusDeviceAdminReceiver.TAG, "could not unpin VPN", it)
                 }
             vpn?.let { setPackageUninstallBlocked(it, false) }
+            runCatching { FocusPolicy.load(context).cameraPackage }.getOrNull()?.let(cameraDefaults::clear)
             dpm.clearDeviceOwnerApp(context.packageName)
             val released = !isDeviceOwner()
             Log.i(FocusDeviceAdminReceiver.TAG, "clearDeviceOwnerApp -> released=$released")

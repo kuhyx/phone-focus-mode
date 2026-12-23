@@ -19,6 +19,7 @@ from focus_policy.packages import (
     ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES,
     ALWAYS_ON_VPN_PACKAGE,
     BLOCKABLE_SYSTEM_PACKAGES,
+    CAMERA_PACKAGE,
     ENFORCER_PACKAGE,
     PERMISSION_PINNED_PACKAGES,
     PRIVATE_DNS_HOST,
@@ -37,6 +38,7 @@ __all__ = [
     "ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES",
     "ALWAYS_ON_VPN_PACKAGE",
     "BLOCKABLE_SYSTEM_PACKAGES",
+    "CAMERA_PACKAGE",
     "ENFORCER_PACKAGE",
     "PERMISSION_PINNED_PACKAGES",
     "PRIVATE_DNS_HOST",
@@ -143,6 +145,9 @@ def policy_to_dict(policy: FocusPolicy) -> dict[str, Any]:
         # NXDOMAIN locally, no server involved. Absent from an older asset.
         "dns_blocked_domains": sorted(policy.dns_blocked_domains),
         "dns_blocked_exact_hosts": sorted(policy.dns_blocked_exact_hosts),
+        # Emitted only when the day list shows the camera: requests pinned to a
+        # hidden app would go nowhere. Absent from an older asset.
+        "camera_package": CAMERA_PACKAGE if policy.is_allowed(CAMERA_PACKAGE) else "",
         # Emitted only when the provider is protected from the sweep. Pinning a
         # package the enforcer can hide is the worst case: DISALLOW_CONFIG_VPN
         # points at a hidden app and the device loses connectivity rather than

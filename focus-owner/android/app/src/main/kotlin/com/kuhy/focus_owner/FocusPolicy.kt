@@ -106,6 +106,8 @@ data class FocusPolicy(
      * and no device owner API can stop that.
      */
     val privateDnsHost: String? = null,
+    /** Camera that answers other apps' photo and video requests ([pinCamera]), or null. */
+    val cameraPackage: String? = null,
     /** Domains the DNS filter blocks, with every subdomain ([DnsFilterVpnService]). */
     val dnsBlockedDomains: Set<String> = emptySet(),
     /** Hosts the DNS filter blocks as that one name only. */
