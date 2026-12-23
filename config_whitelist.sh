@@ -84,6 +84,8 @@ com.kuhy.logo_review
 com.kuhy.lyricanki
 # com.kuhy.margin_call: MarginCall, kuhy's financial-warfare sim game (kuhyx/margin-call app/).
 com.kuhy.margin_call
+# com.kuhy.mail_client: kuhy's own mail client, Gmail and Proton (kuhyx/mail-client).
+com.kuhy.mail_client
 # com.kuhy.mahjong: Android shell for the Mahjong Teacher site (kuhyx/mahjong-teacher app/).
 com.kuhy.mahjong
 # com.kuhy.osm_transit_planner: kuhy's public transport trip planner (kuhyx/osm-transit-planner).
