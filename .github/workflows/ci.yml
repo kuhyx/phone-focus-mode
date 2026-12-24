@@ -26,6 +26,7 @@ on:
 jobs:
   shell:
     runs-on: ubuntu-latest
+    timeout-minutes: 11
     steps:
       - uses: actions/checkout@v4
 
@@ -73,6 +74,7 @@ jobs:
 
   python:
     runs-on: ubuntu-latest
+    timeout-minutes: 11
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -87,6 +89,7 @@ jobs:
     # toolchain of its own, so it stays a separate job rather than bloating the
     # shell runner with a Flutter SDK it never uses.
     runs-on: ubuntu-latest
+    timeout-minutes: 11
     defaults:
       run:
         working-directory: focus-owner
