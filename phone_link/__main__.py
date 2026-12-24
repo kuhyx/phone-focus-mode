@@ -6,12 +6,11 @@ import asyncio
 import contextlib
 import logging
 import os
-from pathlib import Path
 
 from phone_link.keeper import LINK_PORT, Keeper, run_adb
+from phone_link.key import KEY
 from phone_link.relay import Gate, Relay
 
-PASSPHRASE = Path.home() / ".config/crdt-sync/password"
 PHONE_PORT = 8147
 ADB_SERVER = ("127.0.0.1", int(os.environ.get("ANDROID_ADB_SERVER_PORT", "5037")))
 TRACK = b"0012host:track-devices"
@@ -37,7 +36,7 @@ async def watch_adb(changed: asyncio.Event) -> None:
 async def main() -> None:
     """Serve the phone and adb, and keep the phone in adb's device list."""
     changed = asyncio.Event()
-    relay = Relay(Gate(PASSPHRASE.read_text().strip()), changed.set)
+    relay = Relay(Gate(KEY.read_text().strip()), changed.set)
     keeper = Keeper(relay)
     await asyncio.start_server(relay.from_phone, "127.0.0.1", PHONE_PORT)
     await asyncio.start_server(relay.from_adb, "127.0.0.1", LINK_PORT)

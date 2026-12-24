@@ -51,6 +51,8 @@ main() {
     if [[ ${1:-} != --check ]]; then
         git -C "$LIVE_DIR" pull --ff-only --quiet || die "pull of $LIVE_DIR failed"
         install -D -m 644 "$LIVE_DIR/systemd/$UNIT" "$HOME/.config/systemd/user/$UNIT"
+        # The service and the phone share one key; the first run makes it.
+        (cd "$LIVE_DIR" && /usr/bin/python3 -m phone_link.key) || die "the link key is not shared"
         systemctl --user daemon-reload
         systemctl --user enable --quiet "$UNIT"
         systemctl --user restart "$UNIT"

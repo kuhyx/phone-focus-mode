@@ -2,7 +2,6 @@ package com.kuhy.focus_owner
 
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
-import org.json.JSONObject
 
 /** What the PC may ask over the control connection. */
 internal sealed interface LinkOrder {
@@ -29,7 +28,6 @@ internal object PhoneLinkProtocol {
     /** Where Android puts wireless debugging; the port changes at each start. */
     val WIRELESS_PORTS = 30_000..50_000
 
-    private const val PASSPHRASE_KEY = "crdt_sync_e2e_passphrase"
     private val STREAM = Regex("[0-9]{1,18}")
     private val UNPRINTABLE = Regex("[^ -~]+")
 
@@ -49,26 +47,21 @@ internal object PhoneLinkProtocol {
         }
     }
 
-    /** The shared sync passphrase from the login file's text; null while signed out. */
-    fun passphrase(loginJson: String): String? = runCatching {
-        JSONObject(loginJson).getJSONObject("entries").getString(PASSPHRASE_KEY).trim()
-    }.getOrNull()?.takeIf { it.isNotEmpty() }
-
-    /** `relay.signature`: the key is derived, so the passphrase itself never signs anything. */
-    fun signature(passphrase: String, path: String, stamp: String, nonce: String): String {
-        val key = hmac(passphrase.toByteArray(), "phone-link v1".toByteArray())
+    /** `relay.signature`: the shared key itself never signs anything. */
+    fun signature(secret: String, path: String, stamp: String, nonce: String): String {
+        val key = hmac(secret.toByteArray(), "phone-link v1".toByteArray())
         return hmac(key, "$path\n$stamp\n$nonce".toByteArray()).joinToString("") { "%02x".format(it) }
     }
 
     /**
-     * One dial-in. Without a [passphrase] the PC refuses it, but [why] (what
-     * is wrong with the login) reaches the PC's log: a phone that stays silent
+     * One dial-in. Without a [secret] the PC refuses it, but [why] (what
+     * is wrong with the key) reaches the PC's log: a phone that stays silent
      * looks like a phone that is off.
      */
     fun request(
         host: String,
         path: String,
-        passphrase: String?,
+        secret: String?,
         stamp: String,
         nonce: String,
         app: Int = 0,
@@ -82,7 +75,7 @@ internal object PhoneLinkProtocol {
         "X-Nonce: $nonce",
         "X-App: $app",
         "X-Why: ${why.replace(UNPRINTABLE, " ").take(200)}".takeIf { why.isNotEmpty() },
-        passphrase?.let { "X-Sign: ${signature(it, path, stamp, nonce)}" },
+        secret?.let { "X-Sign: ${signature(it, path, stamp, nonce)}" },
     ).joinToString("\r\n", postfix = "\r\n\r\n")
 
     /** Seconds to wait before dial [failures] + 1: quick at first, at most five minutes. */

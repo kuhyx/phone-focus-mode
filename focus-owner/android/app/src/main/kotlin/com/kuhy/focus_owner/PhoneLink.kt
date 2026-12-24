@@ -11,7 +11,6 @@ import android.net.VpnService
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
-import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.net.InetAddress
@@ -51,12 +50,10 @@ internal class PhoneLink(private val context: Context) {
     /** When the usual network was last tried while the line runs on mobile data; null when it does not. */
     @Volatile private var fallbackMs: Long? = null
 
-    /** The password from [KeystoreLogin], when it was last asked, and what the PC should know about it. */
-    @Volatile private var kept: String? = null
+    /** The link's key, when it was last asked for, and whether the PC refused it. */
+    @Volatile private var found: LinkKey? = null
     @Volatile private var refused = false
-    private var askedMs: Long? = null
-
-    @Volatile private var why = ""
+    private var askedMs = 0L
 
     private val app = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
@@ -185,42 +182,27 @@ internal class PhoneLink(private val context: Context) {
         }
     }
 
-    /**
-     * The sync password: from the login file that kuhy's apps share or, when
-     * Android hides that file (no All files access), from this app's own login.
-     */
+    /** The key from the last look, or from a new one when that is old and did not do. */
     @Synchronized
-    private fun secret(): String? {
-        try {
-            PhoneLinkProtocol.passphrase(LOGIN.readText())?.let {
-                why = ""
-                return it
-            }
-            why = "no sync password in the login file"
-        } catch (e: IOException) {
-            why = "${e.message}"
-        }
+    private fun key(): LinkKey {
         val now = SystemClock.elapsedRealtime()
-        if ((kept == null || refused) && askedMs.let { it == null || now - it > KEYSTORE_MS }) {
-            askedMs = now
-            refused = false
-            kept = KeystoreLogin.read(context)
-        }
-        why += if (kept == null) "; Focuser has no password" else "; this is Focuser's own password"
-        return kept
+        found?.let { if (now - askedMs < KEY_MS || (it.key != null && !refused)) return it }
+        askedMs = now
+        refused = false
+        return LinkKey.read(context).also { found = it }
     }
 
     private fun dial(path: String, network: Network?): SSLSocket {
-        val secret = secret()
+        val link = key()
         val tls = connect(network)
         try {
             val nonce = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
             val stamp = (System.currentTimeMillis() / 1000).toString()
-            tls.outputStream.write(PhoneLinkProtocol.request(HOST, path, secret, stamp, nonce, app, why).toByteArray())
+            tls.outputStream.write(PhoneLinkProtocol.request(HOST, path, link.key, stamp, nonce, app, link.reason).toByteArray())
             val answer = head(tls.inputStream)
             if (!answer.startsWith("HTTP/1.1 101 ")) {
                 refused = true
-                throw IOException("${answer.lineSequence().first()} $why")
+                throw IOException("${answer.lineSequence().first()} ${link.reason}")
             }
             return tls
         } catch (e: Exception) {
@@ -329,11 +311,10 @@ internal class PhoneLink(private val context: Context) {
         /** How often a line on mobile data checks whether the usual network works again. */
         const val FALLBACK_MS = 300_000L
 
-        /** How often a phone whose own login is missing or refused starts an engine to read it again. */
-        const val KEYSTORE_MS = 300_000L
+        /** How often a phone whose key is missing or refused starts an engine to look again. */
+        const val KEY_MS = 300_000L
 
         /** How long the phone stays awake after adb traffic. */
         const val TRAFFIC_WAKE_MS = 30_000L
-        val LOGIN = File("/sdcard/kuhy-sync/login.json")
     }
 }

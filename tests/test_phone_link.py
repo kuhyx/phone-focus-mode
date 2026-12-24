@@ -6,12 +6,13 @@ import asyncio
 import time
 
 from phone_link.keeper import ADB_PORT, LINKED, RETRY_S, SERIAL, WAKE_FIRST_S, Keeper, parse_devices
+from phone_link.key import REMOTE, share
 from phone_link.relay import MAX_SKEW_S, Gate, Relay, pump, signature
 
 
-def signed(path: str, passphrase: str = "pw", nonce: str = "n", now: float | None = None) -> dict[str, str]:
+def signed(path: str, secret: str = "pw", nonce: str = "n", now: float | None = None) -> dict[str, str]:
     stamp = str(int(time.time() if now is None else now))
-    return {"x-stamp": stamp, "x-nonce": nonce, "x-sign": signature(passphrase, path, stamp, nonce)}
+    return {"x-stamp": stamp, "x-nonce": nonce, "x-sign": signature(secret, path, stamp, nonce)}
 
 
 def test_signs_exactly_like_the_phone():
@@ -43,10 +44,10 @@ class Phone:
         self.orders: list[str] = []
         self.jobs: list[asyncio.Task] = []
 
-    async def dial(self, path: str, passphrase: str = "pw"):
+    async def dial(self, path: str, secret: str = "pw"):
         self.nonce += 1
         reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
-        head = "".join(f"{k}: {v}\r\n" for k, v in signed(path, passphrase, f"{id(self)}-{self.nonce}").items())
+        head = "".join(f"{k}: {v}\r\n" for k, v in signed(path, secret, f"{id(self)}-{self.nonce}").items())
         writer.write(f"GET {path} HTTP/1.1\r\nHost: x\r\nUpgrade: phone-link\r\n{head}\r\n".encode())
         answer = await reader.readuntil(b"\r\n\r\n")
         return answer.split(b" ")[1], reader, writer
@@ -320,3 +321,22 @@ def test_kuhy_is_not_asked_again_and_again():
     clock.now += WAKE_FIRST_S * 1000
     assert asyncio.run(keeper.step()) is None
     assert adb.count("connect") == before
+
+
+class FakeStore(dict):
+    get_file_text = dict.get
+
+    def put_file_text(self, path, text, *, message):
+        assert message
+        self[path] = text
+
+
+def test_the_key_is_made_once_and_the_phones_copy_follows_it(tmp_path):
+    store, path = FakeStore(), tmp_path / "phone-link/key"
+    share(store, path)
+    key = path.read_text()
+    assert len(key) == 64
+    assert path.stat().st_mode & 0o777 == 0o600
+    store[REMOTE] = "old"
+    share(store, path)
+    assert store == {REMOTE: path.read_text()} == {REMOTE: key}

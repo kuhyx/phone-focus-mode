@@ -27,24 +27,24 @@ REFUSED_LOG_S = 60
 log = logging.getLogger("phone_link")
 
 
-def signature(passphrase: str, path: str, stamp: str, nonce: str) -> str:
-    """Sign one dial-in; the key is derived, so the sync passphrase itself never signs anything."""
-    key = hmac.new(passphrase.encode(), b"phone-link v1", hashlib.sha256).digest()
+def signature(secret: str, path: str, stamp: str, nonce: str) -> str:
+    """Sign one dial-in; the shared key itself never signs anything."""
+    key = hmac.new(secret.encode(), b"phone-link v1", hashlib.sha256).digest()
     return hmac.new(key, f"{path}\n{stamp}\n{nonce}".encode(), hashlib.sha256).hexdigest()
 
 
 class Gate:
     """Lets a dial-in through once, when its signature is right and its time is now."""
 
-    def __init__(self, passphrase: str) -> None:
-        self._passphrase = passphrase
+    def __init__(self, secret: str) -> None:
+        self._secret = secret
         self._seen: dict[str, float] = {}
 
     def refusal(self, path: str, headers: dict[str, str], now: float | None = None) -> str:
         """Why this dial-in may not come in; "" when it may."""
         now = time.time() if now is None else now
         stamp, nonce = headers.get("x-stamp", ""), headers.get("x-nonce", "")
-        wanted = signature(self._passphrase, path, stamp, nonce)
+        wanted = signature(self._secret, path, stamp, nonce)
         if not hmac.compare_digest(wanted.encode(), headers.get("x-sign", "").encode()):
             fault = "wrong signature" if "x-sign" in headers else "no signature"
             return "; ".join(filter(None, [fault, headers.get("x-why")]))

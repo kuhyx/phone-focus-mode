@@ -32,14 +32,7 @@ class PhoneLinkProtocolTest {
     }
 
     @Test
-    fun `reads the passphrase from the login file, null while signed out`() {
-        assertEquals("s3", PhoneLinkProtocol.passphrase("""{"version":1,"entries":{"crdt_sync_e2e_passphrase":"s3\n"}}"""))
-        assertNull(PhoneLinkProtocol.passphrase("""{"version":1,"entries":{}}"""))
-        assertNull(PhoneLinkProtocol.passphrase("not json"))
-    }
-
-    @Test
-    fun `the request ends its headers and never holds the passphrase`() {
+    fun `the request ends its headers and never holds the key`() {
         val request = PhoneLinkProtocol.request("h", "/link", "secret-pass", "1", "n")
         assertTrue(request.startsWith("GET /link HTTP/1.1\r\nHost: h\r\n"))
         assertTrue(request.endsWith("\r\n\r\n"))
@@ -47,13 +40,13 @@ class PhoneLinkProtocolTest {
     }
 
     @Test
-    fun `without a passphrase the request says why, on one line, unsigned`() {
+    fun `without a key the request says why, on one line, unsigned`() {
         val request = PhoneLinkProtocol.request("h", "/link", null, "1", "n", 313, "no\r\nX-Sign: file")
         assertTrue(request.endsWith("X-App: 313\r\nX-Why: no X-Sign: file\r\n\r\n"))
     }
 
     @Test
-    fun `a signed request says too that the login file did not do`() {
+    fun `a signed request says too what the app noted`() {
         val request = PhoneLinkProtocol.request("h", "/link", "secret-pass", "1", "n", 313, "no file")
         assertTrue(request.contains("X-Why: no file\r\nX-Sign: "))
     }

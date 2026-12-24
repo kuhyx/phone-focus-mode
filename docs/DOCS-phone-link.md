@@ -23,7 +23,8 @@ You can type the short name each time.
 3. This part asks the app for one more call when `adb` wants it.
 4. The app joins that call to port 5555 on the phone.
 
-The app signs each call with the sync password.
+The app signs each call with the link key.
+The PC keeps this key in Firebase, and the app gets it there.
 This part sends 404 to all other calls.
 The phone still checks the PC's `adb` key.
 
@@ -37,9 +38,10 @@ journalctl --user -u phone-link -n 20
 
 - `linked from` shows a good call.
 - `refused` shows a bad call and its cause.
-- `Focuser has no password` means that the app has no sync password.
-- `wrong signature` means that the app has a bad sync password.
-- You fix both when you give `Focuser` the `All files access` right.
+- `no signature` means that the app has no link key.
+- `no Google session` means that you must sign in to `Focuser` with Google.
+- `wrong signature` means that the app has an old key.
+- The app gets the new key in 5 minutes.
 
 The phone shuts port 5555 each time it starts up.
 The app gets the port back when the phone joins the home `Wi-Fi`.
