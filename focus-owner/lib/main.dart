@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:focus_owner/debug_log_page.dart';
 import 'package:focus_owner/device_policy.dart';
@@ -13,7 +14,6 @@ import 'package:focus_owner/sync/link_key.dart';
 import 'package:focus_owner/sync/login_mirror_setup.dart';
 import 'package:focus_owner/sync/publish.dart';
 import 'package:focus_owner/sync/sync_actions.dart';
-import 'package:focus_owner/theme.dart';
 import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -39,27 +39,12 @@ Future<void> publishNowMain() => runHeadlessPublish();
 @pragma('vm:entry-point')
 Future<void> linkKeyMain() => runLinkKey();
 
-// The palette used to be duplicated here as `kField`…`kDanger`, byte for
-// byte identical to theme.dart's copy. Both are gone: theme.dart now aliases
-// the shared design_system palette, and this file reads those aliases.
-
 /// How often to re-read the log while waiting for a pass to land.
 const Duration _kRefreshInterval = Duration(seconds: 2);
 
 /// Gives up after this many polls, ~30 s — a little longer than the pass's own
 /// location timeout, so a slow fix is waited out rather than reported stale.
 const int _kRefreshAttempts = 15;
-
-/// The app's theme, shared with the browser demo around it.
-ThemeData focusTheme() => ThemeData(
-  useMaterial3: true,
-  scaffoldBackgroundColor: kField,
-  colorScheme: const ColorScheme.dark(
-    primary: kAccent,
-    surface: kSurface,
-    error: kDanger,
-  ),
-);
 
 class FocusOwnerApp extends StatelessWidget {
   const FocusOwnerApp({super.key, this.home = const StatusPage()});
@@ -72,7 +57,8 @@ class FocusOwnerApp extends StatelessWidget {
     return MaterialApp(
       title: 'Focus Owner',
       debugShowCheckedModeBanner: false,
-      theme: focusTheme(),
+      theme: buildLightTheme(),
+      darkTheme: buildDarkTheme(),
       home: home,
     );
   }

@@ -8,12 +8,12 @@ library;
 
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:crdt_sync_flutter/crdt_sync_flutter.dart'
     show E2ePassphraseButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:focus_owner/sync/backend.dart';
 import 'package:focus_owner/sync/publish.dart';
-import 'package:focus_owner/theme.dart';
 
 /// Sign-in + passphrase, with the last publish check as the icon state.
 class SyncActions extends StatefulWidget {
@@ -67,7 +67,7 @@ class _SyncActionsState extends State<SyncActions> {
               false => Icons.cloud_off,
               null => Icons.cloud_outlined,
             },
-            color: _published == false ? kDanger : null,
+            color: _published == false ? AppPalette.danger : null,
             semanticLabel: 'Sync',
           ),
         ),

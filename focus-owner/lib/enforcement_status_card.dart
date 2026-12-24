@@ -1,9 +1,9 @@
 import 'dart:async';
 
+import 'package:design_system/design_system.dart';
 import 'package:focus_owner/enforcement_record.dart';
 import 'package:focus_owner/record_values.dart';
 import 'package:focus_owner/state_glyphs.dart';
-import 'package:focus_owner/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'status_card_parts.dart';
@@ -45,7 +45,6 @@ class EnforcementStatusCard extends StatelessWidget {
             Icons.hourglass_empty,
             key: Key('card-empty'),
             size: 40,
-            color: kMuted,
             semanticLabel: 'No enforcement pass recorded yet',
           ),
         ),
@@ -68,7 +67,7 @@ class EnforcementStatusCard extends StatelessWidget {
               _Age(at: latest.timestamp, stale: stale),
             ],
           ),
-          const SizedBox(height: kGap),
+          const SizedBox(height: AppSpacing.sm),
           _Field(
             icon: Icons.home_work,
             onTap: onRefreshLocation,

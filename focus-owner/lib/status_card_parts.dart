@@ -20,11 +20,10 @@ class _HiddenList extends StatelessWidget {
       onPressed: () => unawaited(
         showModalBottomSheet<void>(
           context: context,
-          backgroundColor: kSurface,
           isScrollControlled: true,
           builder: (context) => SafeArea(
             child: ListView(
-              padding: const EdgeInsets.all(kGap),
+              padding: const EdgeInsets.all(AppSpacing.md),
               children: [for (final entry in hidden) HiddenEntry(entry)],
             ),
           ),
@@ -35,12 +34,11 @@ class _HiddenList extends StatelessWidget {
         children: [
           Icon(
             Icons.visibility_off,
-            size: 18,
             semanticLabel: 'Why these ${hidden.length} apps are hidden',
           ),
           const SizedBox(width: 4),
           ExcludeSemantics(child: Text('${hidden.length}')),
-          const Icon(Icons.chevron_right, size: 18),
+          const Icon(Icons.chevron_right),
         ],
       ),
     );
@@ -63,12 +61,9 @@ class HiddenEntry extends StatelessWidget {
             hideReasonGlyph(entry.reason),
             spoken: entry.reason.explanation,
           ),
-          const SizedBox(width: kGap / 2),
+          const SizedBox(width: AppSpacing.sm),
           Expanded(
-            child: Text(
-              entry.package,
-              style: const TextStyle(color: kText, fontSize: 12),
-            ),
+            child: Text(entry.package, style: const TextStyle(fontSize: 12)),
           ),
         ],
       ),
@@ -86,7 +81,9 @@ class _Age extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colour = stale ? kDanger : kMuted;
+    final colour = stale
+        ? AppPalette.danger
+        : Theme.of(context).colorScheme.onSurfaceVariant;
     return Semantics(
       label: stale ? 'last pass over 30 minutes ago' : 'last pass',
       child: Row(
@@ -113,18 +110,9 @@ class _Card extends StatelessWidget {
 
   final Widget child;
 
-  // A Material rather than a plain decorated box: the rows' InkWell paints
-  // its ink on the nearest Material ancestor, and a DecoratedBox in between
-  // swallows the ripple.
   @override
-  Widget build(BuildContext context) => Material(
-    color: kSurface,
-    borderRadius: BorderRadius.circular(8),
-    child: Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(kGap),
-      child: child,
-    ),
+  Widget build(BuildContext context) => AppCard(
+    child: SizedBox(width: double.infinity, child: child),
   );
 }
 
@@ -140,27 +128,15 @@ class _Field extends StatelessWidget {
   final IconData icon;
   final Widget child;
 
-  /// Makes the row tappable; the ripple paints because _Card is a Material.
+  /// Makes the row tappable.
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final row = Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: kMuted),
-          const SizedBox(width: kGap),
-          // Aligned so a lone glyph sits by its row icon, not mid-card.
-          Expanded(
-            child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: child,
-            ),
-          ),
-        ],
-      ),
-    );
-    return onTap == null ? row : InkWell(onTap: onTap, child: row);
-  }
+  Widget build(BuildContext context) => ListTile(
+    contentPadding: EdgeInsets.zero,
+    leading: Icon(icon),
+    // Aligned so a lone glyph sits by its row icon, not mid-card.
+    title: Align(alignment: AlignmentDirectional.centerStart, child: child),
+    onTap: onTap,
+  );
 }

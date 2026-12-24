@@ -3,8 +3,8 @@ library;
 
 import 'dart:math';
 
+import 'package:design_system/design_system.dart';
 import 'package:focus_owner/site/sim_phone.dart';
-import 'package:focus_owner/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The drawn map with the home zone and the phone on it.
@@ -117,7 +117,7 @@ class _TownPainter extends CustomPainter {
         ..drawCircle(
           centre,
           radius * scale,
-          Paint()..color = kAccent.withValues(alpha: 0.28),
+          Paint()..color = AppPalette.accent.withValues(alpha: 0.28),
         )
         ..drawCircle(
           centre,
@@ -125,7 +125,7 @@ class _TownPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2
-            ..color = kAccent,
+            ..color = AppPalette.accent,
         )
         ..drawCircle(
           centre,
@@ -133,16 +133,20 @@ class _TownPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1
-            ..color = kAccent.withValues(alpha: 0.6),
+            ..color = AppPalette.accent.withValues(alpha: 0.6),
         );
     }
     for (final MapEntry(key: name, value: spot) in places.entries) {
-      canvas.drawCircle(at(spot.x, spot.y), 4, Paint()..color = kMuted);
+      canvas.drawCircle(
+        at(spot.x, spot.y),
+        4,
+        Paint()..color = AppPalette.mutedOnDark,
+      );
       _label(canvas, name, at(spot.x, spot.y) + const Offset(0, 6));
     }
     final here = at(position.x, position.y);
     canvas
-      ..drawCircle(here, 10, Paint()..color = kText)
+      ..drawCircle(here, 10, Paint()..color = AppPalette.textOnDark)
       ..drawCircle(here, 7, Paint()..color = const Color(0xFF3E8EF7));
   }
 
@@ -151,7 +155,7 @@ class _TownPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: const TextStyle(
-          color: kText,
+          color: AppPalette.textOnDark,
           fontSize: 12,
           fontFamily: 'Roboto',
         ),

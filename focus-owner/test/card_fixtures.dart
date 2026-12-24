@@ -45,6 +45,7 @@ EnforcementRecord _record({
 Future<void> _pump(WidgetTester tester, EnforcementRecord? record) =>
     tester.pumpWidget(
       MaterialApp(
+        theme: buildDarkTheme(),
         home: Scaffold(
           body: SingleChildScrollView(
             child: EnforcementStatusCard(record: record, onOpenLog: () {}),

@@ -3,10 +3,10 @@
 /// locks nothing and saves nothing.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:focus_owner/policy.dart';
 import 'package:focus_owner/site/sim_phone.dart';
-import 'package:focus_owner/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The moments the demo can show, in the order of its buttons.
@@ -69,7 +69,6 @@ class _LockDemoState extends State<LockDemo> {
         autofocus: true,
         child: Scaffold(
           appBar: AppBar(
-            backgroundColor: kSurface,
             leading: IconButton(
               key: const Key('lock-demo-close'),
               tooltip: 'Close',
@@ -82,11 +81,11 @@ class _LockDemoState extends State<LockDemo> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: ListView(
-                padding: const EdgeInsets.all(kGap),
+                padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
                   Wrap(
-                    spacing: kGap / 2,
-                    runSpacing: kGap / 2,
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
                     alignment: WrapAlignment.center,
                     children: [
                       for (final moment in Moment.values)
@@ -97,18 +96,17 @@ class _LockDemoState extends State<LockDemo> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: kGap),
+                  const SizedBox(height: AppSpacing.md),
                   Text(
                     '${installedApps.length - left.length} of '
                     '${installedApps.length} apps hidden',
                     key: const Key('lock-demo-count'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: kMuted),
                   ),
-                  const SizedBox(height: kGap),
+                  const SizedBox(height: AppSpacing.md),
                   Wrap(
                     alignment: WrapAlignment.center,
-                    runSpacing: kGap,
+                    runSpacing: AppSpacing.md,
                     children: [for (final app in left) _Icon(app: app)],
                   ),
                 ],
@@ -149,8 +147,8 @@ class _Icon extends StatelessWidget {
       children: [
         CircleAvatar(
           radius: 28,
-          backgroundColor: kSurface,
-          child: Icon(_icons[app] ?? Icons.apps, color: kAccent),
+          backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
+          child: Icon(_icons[app] ?? Icons.apps, color: AppPalette.accent),
         ),
         const SizedBox(height: 4),
         Text(app.split('.').last, overflow: TextOverflow.ellipsis),

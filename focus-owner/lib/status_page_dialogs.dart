@@ -28,7 +28,7 @@ Widget _statusPageBody({
         Icons.error_outline,
         key: Key('state-error'),
         size: 48,
-        color: kDanger,
+        color: AppPalette.danger,
         semanticLabel: 'Could not read state',
       ),
     );
@@ -54,19 +54,23 @@ Widget _statusPageBody({
 
 Widget _lockVpnDialog(BuildContext context) {
   return AlertDialog(
-    backgroundColor: kSurface,
     title: const Icon(Icons.vpn_lock, size: 48),
     actions: [
-      IconButton(
-        key: const Key('vpn-cancel'),
-        icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
-        onPressed: () => Navigator.pop(context, false),
+      Tooltip(
+        message: 'Cancel',
+        child: TextButton(
+          key: const Key('vpn-cancel'),
+          onPressed: () => Navigator.pop(context, false),
+          child: const Icon(Icons.close, semanticLabel: 'Cancel'),
+        ),
       ),
-      IconButton(
-        key: const Key('vpn-confirm'),
-        tooltip: 'Lock',
-        icon: const Icon(Icons.check, semanticLabel: 'Lock'),
-        onPressed: () => Navigator.pop(context, true),
+      Tooltip(
+        message: 'Lock',
+        child: FilledButton(
+          key: const Key('vpn-confirm'),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Icon(Icons.check, semanticLabel: 'Lock'),
+        ),
       ),
     ],
   );
@@ -75,7 +79,6 @@ Widget _lockVpnDialog(BuildContext context) {
 Widget _releaseDialog(BuildContext context, {required bool hasAccounts}) {
   return AlertDialog(
     key: const Key('release-dialog'),
-    backgroundColor: kSurface,
     title: const Icon(Icons.lock_open, size: 48),
     // The price of releasing, as a picture. With accounts on the device,
     // device owner only comes back after a factory reset (danger-coloured
@@ -86,7 +89,7 @@ Widget _releaseDialog(BuildContext context, {required bool hasAccounts}) {
             Icons.phonelink_erase,
             key: Key('release-price-wipe'),
             size: 40,
-            color: kDanger,
+            color: AppPalette.danger,
             semanticLabel:
                 'Accounts exist, so device owner can never be set again '
                 'without a factory reset',
@@ -95,22 +98,28 @@ Widget _releaseDialog(BuildContext context, {required bool hasAccounts}) {
             Icons.replay,
             key: Key('release-price-free'),
             size: 40,
-            color: kAccent,
+            color: AppPalette.accent,
             semanticLabel:
                 'No account exists yet, so device owner can be set again '
                 'without a wipe',
           ),
     actions: [
-      IconButton(
-        key: const Key('release-cancel'),
-        icon: const Icon(Icons.close, semanticLabel: 'Cancel'),
-        onPressed: () => Navigator.pop(context, false),
+      Tooltip(
+        message: 'Cancel',
+        child: TextButton(
+          key: const Key('release-cancel'),
+          onPressed: () => Navigator.pop(context, false),
+          child: const Icon(Icons.close, semanticLabel: 'Cancel'),
+        ),
       ),
-      IconButton(
-        key: const Key('release-confirm'),
-        tooltip: 'Release',
-        icon: const Icon(Icons.check, color: kDanger, semanticLabel: 'Release'),
-        onPressed: () => Navigator.pop(context, true),
+      Tooltip(
+        message: 'Release',
+        child: FilledButton(
+          key: const Key('release-confirm'),
+          style: AppButton.filled(AppButtonTone.danger),
+          onPressed: () => Navigator.pop(context, true),
+          child: const Icon(Icons.check, semanticLabel: 'Release'),
+        ),
       ),
     ],
   );

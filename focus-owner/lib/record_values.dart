@@ -4,9 +4,9 @@
 /// the same way. Each widget carries the old sentence as its spoken label.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:focus_owner/enforcement_record.dart';
 import 'package:focus_owner/state_glyphs.dart';
-import 'package:focus_owner/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// A [Glyph] painted at [size], spoken as [spoken].
@@ -23,8 +23,12 @@ class GlyphIcon extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) =>
-      Icon(glyph.icon, color: glyph.color, size: size, semanticLabel: spoken);
+  Widget build(BuildContext context) => Icon(
+    glyph.icon,
+    color: glyph.color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+    size: size,
+    semanticLabel: spoken,
+  );
 }
 
 /// A small muted icon followed by a number: "[eye-off] 3".
@@ -33,14 +37,16 @@ class IconNumber extends StatelessWidget {
     this.icon,
     this.value, {
     required this.spoken,
-    this.color = kText,
+    this.color,
     super.key,
   });
 
   final IconData icon;
   final String value;
   final String spoken;
-  final Color color;
+
+  /// Of the number; null is the text colour of the theme.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -49,10 +55,14 @@ class IconNumber extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 16, color: kMuted),
+        Icon(
+          icon,
+          size: 16,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
         const SizedBox(width: 3),
         Text(value, style: TextStyle(color: color, fontSize: 13)),
-        const SizedBox(width: kGap / 2),
+        const SizedBox(width: AppSpacing.sm),
       ],
     ),
   );
@@ -69,12 +79,15 @@ class DistanceValue extends StatelessWidget {
     final r = record;
     final spoken = r.distanceLabel;
     if (r.homeMissing) {
-      return GlyphIcon(const Glyph(Icons.add_home, kDanger), spoken: spoken);
+      return GlyphIcon(
+        const Glyph(Icons.add_home, AppPalette.danger),
+        spoken: spoken,
+      );
     }
     final metres = r.distanceM;
     if (metres == null) {
       return GlyphIcon(
-        const Glyph(Icons.location_disabled, kDanger),
+        const Glyph(Icons.location_disabled, AppPalette.danger),
         spoken: spoken,
       );
     }
@@ -85,8 +98,8 @@ class DistanceValue extends StatelessWidget {
       child: Wrap(
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          Text(_metres(metres), style: const TextStyle(color: kText)),
-          const SizedBox(width: kGap / 2),
+          Text(_metres(metres)),
+          const SizedBox(width: AppSpacing.sm),
           if (threshold != null)
             IconNumber(Icons.fence, _metres(threshold), spoken: ''),
         ],
@@ -116,21 +129,28 @@ class FixValue extends StatelessWidget {
       label: r.fixLabel,
       excludeSemantics: true,
       child: Wrap(
-        spacing: kGap / 2,
+        spacing: AppSpacing.sm,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (age == null && outcome == null)
-            GlyphIcon(const Glyph(Icons.gps_off, kDanger), spoken: ''),
-          if (age != null)
-            Text(_seconds(age ~/ 1000), style: const TextStyle(color: kText)),
-          if (provider != null) Icon(provider, size: 16, color: kMuted),
+            GlyphIcon(
+              const Glyph(Icons.gps_off, AppPalette.danger),
+              spoken: '',
+            ),
+          if (age != null) Text(_seconds(age ~/ 1000)),
+          if (provider != null) Icon(provider, size: 16),
           if (accuracy != null)
             Text(
               '±${accuracy.round()} m',
-              style: TextStyle(color: r.fixLooksFuzzed ? kDanger : kText),
+              style: TextStyle(
+                color: r.fixLooksFuzzed ? AppPalette.danger : null,
+              ),
             ),
           if (r.fixLooksFuzzed)
-            GlyphIcon(const Glyph(Icons.blur_on, kWarn), spoken: ''),
+            GlyphIcon(
+              const Glyph(Icons.blur_on, AppPalette.warning),
+              spoken: '',
+            ),
           if (outcome != null) GlyphIcon(outcome, spoken: ''),
         ],
       ),
@@ -187,7 +207,7 @@ class CurfewValue extends StatelessWidget {
   Widget build(BuildContext context) {
     final window = record.curfewWindow;
     return Wrap(
-      spacing: kGap / 2,
+      spacing: AppSpacing.sm,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
         GlyphIcon(
@@ -198,7 +218,7 @@ class CurfewValue extends StatelessWidget {
             null => 'curfew unknown',
           },
         ),
-        if (window != null) Text(window, style: const TextStyle(color: kText)),
+        if (window != null) Text(window),
       ],
     );
   }

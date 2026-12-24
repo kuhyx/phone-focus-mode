@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:focus_owner/debug_log_page.dart';
 import 'package:focus_owner/enforcement_record.dart';
 import 'package:focus_owner/enforcement_status_card.dart';
-import 'package:focus_owner/theme.dart';
+import 'package:design_system/design_system.dart';
 import 'package:material_ui/material_ui.dart';
 
 part 'card_fixtures.dart';
@@ -19,10 +19,13 @@ void main() {
     testWidgets('shows the reason, distance and curfew state', (tester) async {
       await _pump(tester, _record());
       expect(_state(tester).icon, Icons.home);
-      expect(_state(tester).color, kAccent);
+      expect(_state(tester).color, AppPalette.accent);
       expect(_inRow('row-distance', '42 m'), findsOneWidget);
       expect(_inRow('row-distance', '180 m'), findsOneWidget);
-      expect(_icon(Icons.toggle_off, color: kMuted), findsOneWidget);
+      expect(
+        _icon(Icons.toggle_off, color: AppPalette.mutedOnDark),
+        findsOneWidget,
+      );
       expect(_inRow('row-curfew', '23:00-05:00'), findsOneWidget);
       expect(_inRow('row-apps', '3'), findsOneWidget);
       expect(_inRow('row-apps', '58'), findsOneWidget);
@@ -35,7 +38,7 @@ void main() {
       // so without this the phone gives no way to tell them apart.
       await _pump(tester, _record(reason: 'LOCATION_UNKNOWN', distanceM: null));
       expect(_state(tester).icon, Icons.location_disabled);
-      expect(_state(tester).color, kDanger);
+      expect(_state(tester).color, AppPalette.danger);
       expect(_state(tester).semanticLabel, contains('as if you were at home'));
       expect(_spoken('unknown - no location fix'), findsOneWidget);
     });
@@ -45,7 +48,7 @@ void main() {
     ) async {
       await _pump(tester, _record(homeConfigured: false));
       expect(_state(tester).icon, Icons.add_home);
-      expect(_state(tester).color, kDanger);
+      expect(_state(tester).color, AppPalette.danger);
       expect(_spoken('no home set'), findsOneWidget);
     });
 
@@ -58,9 +61,9 @@ void main() {
 
     testWidgets('an implausibly vague fix is flagged', (tester) async {
       await _pump(tester, _record(fixAccuracyM: 1400.0));
-      expect(_icon(Icons.blur_on, color: kWarn), findsOneWidget);
+      expect(_icon(Icons.blur_on, color: AppPalette.warning), findsOneWidget);
       final accuracy = tester.widget<Text>(find.text('±1400 m'));
-      expect(accuracy.style?.color, kDanger);
+      expect(accuracy.style?.color, AppPalette.danger);
     });
 
     testWidgets('a precise fix is not flagged', (tester) async {
@@ -73,13 +76,13 @@ void main() {
     testWidgets('curfew renders as active when it is', (tester) async {
       await _pump(tester, _record(reason: 'CURFEW', curfewActive: true));
       expect(_state(tester).icon, Icons.bedtime);
-      expect(_icon(Icons.toggle_on, color: kWarn), findsOneWidget);
+      expect(_icon(Icons.toggle_on, color: AppPalette.warning), findsOneWidget);
     });
 
     testWidgets('a stalled schedule is called out', (tester) async {
       await _pump(tester, _record(tsOffsetMinutes: 90));
       expect(find.byKey(const Key('age-stale')), findsOneWidget);
-      expect(_icon(Icons.timer_off, color: kDanger), findsOneWidget);
+      expect(_icon(Icons.timer_off, color: AppPalette.danger), findsOneWidget);
     });
 
     testWidgets('a fresh pass shows its age, not a stall', (tester) async {
@@ -103,7 +106,7 @@ void main() {
       await tester.tap(find.byKey(const Key('hidden-list')));
       await tester.pumpAndSettle();
       expect(find.text('com.google.android.youtube'), findsOneWidget);
-      expect(_icon(Icons.block, color: kDanger), findsOneWidget);
+      expect(_icon(Icons.block, color: AppPalette.danger), findsOneWidget);
       expect(_spoken('always blocked, everywhere'), findsOneWidget);
     });
 
@@ -162,14 +165,13 @@ void main() {
       await tester.tap(find.byKey(const Key('row-distance')));
       expect(tapped, 2);
 
-      // Without the callback the rows are plain. Buttons elsewhere on the
-      // card own InkWells, so only the row's own ancestors count.
+      // Without the callback the row takes no tap.
       await _pump(tester, _record());
-      final rowInk = find.descendant(
+      final row = find.descendant(
         of: find.byKey(const Key('row-fix')),
-        matching: find.byType(InkWell),
+        matching: find.byType(ListTile),
       );
-      expect(rowInk, findsNothing);
+      expect(tester.widget<ListTile>(row).onTap, isNull);
     });
   });
 
@@ -214,8 +216,8 @@ void main() {
           home: DebugLogPage(records: [_record(failure: 'policy unreadable')]),
         ),
       );
-      expect(_icon(Icons.error, color: kDanger), findsOneWidget);
-      await tester.tap(_icon(Icons.error, color: kDanger));
+      expect(_icon(Icons.error, color: AppPalette.danger), findsOneWidget);
+      await tester.tap(_icon(Icons.error, color: AppPalette.danger));
       await tester.pumpAndSettle();
       expect(_spoken('Failure: policy unreadable'), findsOneWidget);
     });
@@ -224,7 +226,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(home: DebugLogPage(records: [_record()])),
       );
-      await tester.tap(_icon(Icons.home, color: kAccent));
+      await tester.tap(_icon(Icons.home, color: AppPalette.accent));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('log-copy')));
       await tester.pumpAndSettle();

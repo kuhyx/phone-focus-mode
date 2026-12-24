@@ -1,10 +1,10 @@
 /// The map and the switches that change what the phone can tell.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:focus_owner/site/sim_phone.dart';
 import 'package:focus_owner/site/site_config.dart';
 import 'package:focus_owner/site/town_map.dart';
-import 'package:focus_owner/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Where the phone is, what time it is, and the passes' inputs.
@@ -22,26 +22,23 @@ class MapPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(kGap),
+      padding: const EdgeInsets.all(AppSpacing.md),
       children: [
         const Text(
           'An invented town. Tap it to carry the phone somewhere. The gold '
           'circle is the home zone; the outer ring is the slack before the '
           'phone counts as away.',
         ),
-        const SizedBox(height: kGap),
+        const SizedBox(height: AppSpacing.md),
         TownMap(phone: phone),
-        const SizedBox(height: kGap),
+        const SizedBox(height: AppSpacing.md),
         Text(_verdict, key: const Key('verdict')),
         Wrap(
-          spacing: kGap / 2,
+          spacing: AppSpacing.sm,
           children: [
             for (final name in places.keys)
               OutlinedButton(
                 key: Key('go-$name'),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(64, 48),
-                ),
                 onPressed: () =>
                     phone.change(() => phone.position = places[name]!),
                 child: Text(name),
@@ -87,10 +84,9 @@ class MapPage extends StatelessWidget {
             Text(formatTime(phone.minutes)),
           ],
         ),
-        const SizedBox(height: kGap),
+        const SizedBox(height: AppSpacing.md),
         OutlinedButton.icon(
           key: const Key('reset-demo'),
-          style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
           onPressed: phone.reset,
           icon: const Icon(Icons.restart_alt),
           label: const Text('Start the demo over'),

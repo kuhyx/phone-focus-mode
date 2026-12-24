@@ -2,6 +2,7 @@
 /// moves it, and the rule builder.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:focus_owner/main.dart';
 import 'package:focus_owner/policy.dart';
 import 'package:focus_owner/site/builder_page.dart';
@@ -9,7 +10,6 @@ import 'package:focus_owner/site/lock_demo.dart';
 import 'package:focus_owner/site/map_page.dart';
 import 'package:focus_owner/site/sim_phone.dart';
 import 'package:focus_owner/site/sim_policy.dart';
-import 'package:focus_owner/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// From this width the phone stands beside the map.
@@ -25,7 +25,8 @@ class SiteApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
     title: 'Phone focus mode',
     debugShowCheckedModeBanner: false,
-    theme: focusTheme(),
+    theme: buildLightTheme(),
+    darkTheme: buildDarkTheme(),
     home: _Shell(phone: phone),
   );
 }
@@ -92,7 +93,6 @@ class _ShellState extends State<_Shell> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Phone focus mode: a demo'),
-        backgroundColor: kSurface,
         actions: [
           IconButton(
             key: const Key('lock-demo-open'),
@@ -110,7 +110,7 @@ class _ShellState extends State<_Shell> {
             ? PreferredSize(
                 preferredSize: const Size.fromHeight(56),
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: kGap / 2),
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                   child: SegmentedButton<int>(
                     segments: [
                       for (var i = 1; i < 3; i++)
@@ -132,7 +132,7 @@ class _ShellState extends State<_Shell> {
               children: [
                 Expanded(child: side),
                 Padding(
-                  padding: const EdgeInsets.all(kGap),
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   child: Container(
                     width: 390,
                     clipBehavior: Clip.antiAlias,
@@ -140,7 +140,10 @@ class _ShellState extends State<_Shell> {
                       borderRadius: BorderRadius.circular(32),
                     ),
                     foregroundDecoration: BoxDecoration(
-                      border: Border.all(color: kMuted, width: 3),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outline,
+                        width: 3,
+                      ),
                       borderRadius: BorderRadius.circular(32),
                     ),
                     child: _phoneScreen(),

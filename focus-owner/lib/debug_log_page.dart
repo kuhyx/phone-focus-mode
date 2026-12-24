@@ -1,9 +1,9 @@
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:focus_owner/enforcement_record.dart';
 import 'package:focus_owner/enforcement_status_card.dart';
 import 'package:focus_owner/record_values.dart';
 import 'package:focus_owner/state_glyphs.dart';
-import 'package:focus_owner/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The enforcement history, newest first.
@@ -24,10 +24,7 @@ class DebugLogPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: kField,
       appBar: AppBar(
-        backgroundColor: kField,
-        foregroundColor: kText,
         title: const Icon(Icons.receipt_long, semanticLabel: 'Enforcement log'),
       ),
       body: records.isEmpty
@@ -36,12 +33,11 @@ class DebugLogPage extends StatelessWidget {
                 Icons.hourglass_empty,
                 key: Key('log-empty'),
                 size: 48,
-                color: kMuted,
                 semanticLabel: 'No passes recorded yet',
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.all(kGap),
+              padding: const EdgeInsets.all(AppSpacing.md),
               itemCount: records.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) => _Entry(record: records[index]),
@@ -58,84 +54,80 @@ class _Entry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = record;
-    // Material, not a decorated box: ExpansionTile paints its ink on the
-    // nearest Material ancestor and a DecoratedBox in between hides it.
-    return Material(
-      color: kSurface,
-      borderRadius: BorderRadius.circular(6),
-      child: Theme(
-        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
-          title: Row(
-            children: [
-              Text(
-                _clock(r.timestamp),
-                style: const TextStyle(color: kMuted, fontSize: 12),
-              ),
-              const SizedBox(width: kGap / 2),
-              GlyphIcon(reasonGlyph(r), spoken: r.explanation, size: 22),
-              const SizedBox(width: kGap / 2),
-              Expanded(
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: DistanceValue(r),
-                ),
-              ),
-            ],
-          ),
+    return AppCard(
+      padding: EdgeInsets.zero,
+      child: ExpansionTile(
+        title: Row(
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(kGap, 0, kGap, kGap),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _line(
-                    Icons.schedule,
-                    Text(
-                      r.timestamp.toString(),
-                      style: const TextStyle(color: kText, fontSize: 12),
-                    ),
-                  ),
-                  _line(Icons.gps_fixed, FixValue(r)),
-                  _line(Icons.bedtime, CurfewValue(r)),
-                  _line(
-                    Icons.home,
-                    GlyphIcon(
-                      boolGlyph(r.homeConfigured, falseIsBad: true),
-                      spoken: 'home set: ${r.homeConfigured ?? "unknown"}',
-                    ),
-                  ),
-                  _line(
-                    Icons.fence,
-                    GlyphIcon(
-                      boolGlyph(r.insideFence),
-                      spoken:
-                          'inside fence: ${r.insideFence ?? "unanswerable"}',
-                    ),
-                  ),
-                  _line(Icons.apps, CountsValue(r)),
-                  if (r.failure != null)
-                    _line(
-                      Icons.error,
-                      GlyphIcon(
-                        const Glyph(Icons.cancel, kDanger),
-                        spoken: 'Failure: ${r.failure}',
-                      ),
-                    ),
-                  for (final h in r.hidden) HiddenEntry(h),
-                  // Lets a record leave the phone without adb, which is the
-                  // only other way it could be shared.
-                  TextButton(
-                    key: const Key('log-copy'),
-                    onPressed: () =>
-                        Clipboard.setData(ClipboardData(text: _asText(r))),
-                    child: const Icon(Icons.copy, semanticLabel: 'Copy'),
-                  ),
-                ],
+            Text(_clock(r.timestamp), style: const TextStyle(fontSize: 12)),
+            const SizedBox(width: AppSpacing.sm),
+            GlyphIcon(reasonGlyph(r), spoken: r.explanation, size: 22),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: DistanceValue(r),
               ),
             ),
           ],
         ),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _line(
+                  Icons.schedule,
+                  Text(
+                    r.timestamp.toString(),
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                ),
+                _line(Icons.gps_fixed, FixValue(r)),
+                _line(Icons.bedtime, CurfewValue(r)),
+                _line(
+                  Icons.home,
+                  GlyphIcon(
+                    boolGlyph(r.homeConfigured, falseIsBad: true),
+                    spoken: 'home set: ${r.homeConfigured ?? "unknown"}',
+                  ),
+                ),
+                _line(
+                  Icons.fence,
+                  GlyphIcon(
+                    boolGlyph(r.insideFence),
+                    spoken: 'inside fence: ${r.insideFence ?? "unanswerable"}',
+                  ),
+                ),
+                _line(Icons.apps, CountsValue(r)),
+                if (r.failure != null)
+                  _line(
+                    Icons.error,
+                    GlyphIcon(
+                      const Glyph(Icons.cancel, AppPalette.danger),
+                      spoken: 'Failure: ${r.failure}',
+                    ),
+                  ),
+                for (final h in r.hidden) HiddenEntry(h),
+                // Lets a record leave the phone without adb, which is the
+                // only other way it could be shared.
+                IconButton(
+                  key: const Key('log-copy'),
+                  tooltip: 'Copy',
+                  onPressed: () =>
+                      Clipboard.setData(ClipboardData(text: _asText(r))),
+                  icon: const Icon(Icons.copy, semanticLabel: 'Copy'),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -144,8 +136,8 @@ class _Entry extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 4),
     child: Row(
       children: [
-        Icon(icon, size: 16, color: kMuted),
-        const SizedBox(width: kGap),
+        Icon(icon, size: 16),
+        const SizedBox(width: AppSpacing.md),
         Expanded(
           child: Align(
             alignment: AlignmentDirectional.centerStart,

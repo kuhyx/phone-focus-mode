@@ -1,10 +1,10 @@
 /// Write your own rules; try them on the invented phone; download the files.
 library;
 
+import 'package:design_system/design_system.dart';
 import 'package:focus_owner/site/download.dart';
 import 'package:focus_owner/site/sim_phone.dart';
 import 'package:focus_owner/site/site_config.dart';
-import 'package:focus_owner/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The hosts and schedule builder.
@@ -109,9 +109,7 @@ class _BuilderPageState extends State<BuilderPage> {
     final config = _read();
     if (config == null) return;
     widget.phone.change(() => widget.phone.config = config);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('The invented phone now uses these rules.')),
-    );
+    showToast(context, 'The invented phone now uses these rules.');
   }
 
   void _download(String name, String Function(SiteConfig) file) {
@@ -122,31 +120,20 @@ class _BuilderPageState extends State<BuilderPage> {
   }
 
   Widget _field(String key, String label, {bool many = false}) => Padding(
-    padding: const EdgeInsets.only(bottom: kGap),
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
     child: TextField(
       key: Key('field-$key'),
       controller: _fields[key],
       minLines: many ? 3 : 1,
       maxLines: many ? 8 : 1,
-      decoration: InputDecoration(
-        labelText: label,
-        border: const OutlineInputBorder(),
-      ),
+      decoration: InputDecoration(labelText: label),
     ),
   );
-
-  Widget _button(String key, String label, VoidCallback onPressed) =>
-      FilledButton(
-        key: Key(key),
-        style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
-        onPressed: onPressed,
-        child: Text(label),
-      );
 
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(kGap),
+      padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -155,7 +142,7 @@ class _BuilderPageState extends State<BuilderPage> {
             'download the files. One app or site per line. Nothing leaves '
             'your browser.',
           ),
-          const SizedBox(height: kGap),
+          const SizedBox(height: AppSpacing.md),
           _field('radius', 'Home radius (metres)'),
           _field('hysteresis', 'Slack before "away" (metres)'),
           SwitchListTile(
@@ -172,26 +159,31 @@ class _BuilderPageState extends State<BuilderPage> {
           _field('always', 'Apps blocked everywhere', many: true),
           _field('never', 'Never hidden (name prefixes)', many: true),
           for (final problem in _problems)
-            Text(problem, style: const TextStyle(color: kDanger)),
+            Text(problem, style: const TextStyle(color: AppPalette.danger)),
           Wrap(
-            spacing: kGap / 2,
-            runSpacing: kGap / 2,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
-              _button('apply', 'Use on the phone', _apply),
-              _button(
-                'get-hosts',
-                'Download hosts',
-                () => _download('hosts', (c) => c.hostsFile),
+              FilledButton(
+                key: const Key('apply'),
+                onPressed: _apply,
+                child: const Text('Use on the phone'),
               ),
-              _button(
-                'get-schedule',
-                'Download schedule',
-                () => _download('schedule.sh', (c) => c.scheduleFile),
+              OutlinedButton(
+                key: const Key('get-hosts'),
+                onPressed: () => _download('hosts', (c) => c.hostsFile),
+                child: const Text('Download hosts'),
               ),
-              _button(
-                'get-policy',
-                'Download policy.json',
-                () => _download('policy.json', (c) => c.policyFile),
+              OutlinedButton(
+                key: const Key('get-schedule'),
+                onPressed: () =>
+                    _download('schedule.sh', (c) => c.scheduleFile),
+                child: const Text('Download schedule'),
+              ),
+              OutlinedButton(
+                key: const Key('get-policy'),
+                onPressed: () => _download('policy.json', (c) => c.policyFile),
+                child: const Text('Download policy.json'),
               ),
             ],
           ),

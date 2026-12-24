@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:focus_owner/device_policy.dart';
 import 'package:focus_owner/main.dart';
 import 'package:focus_owner/policy.dart';
-import 'package:focus_owner/theme.dart';
+import 'package:design_system/design_system.dart';
 import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -89,7 +89,7 @@ void main() {
       // "Nothing is enforced" is the owner row's danger-coloured cross.
       final owner = _rowIcon(tester, 'row-owner');
       expect(owner.icon, Icons.cancel);
-      expect(owner.color, kDanger);
+      expect(owner.color, AppPalette.danger);
     });
 
     testWidgets('shows the release button when device owner', (tester) async {
@@ -141,7 +141,7 @@ void main() {
 
       final fence = _rowIcon(tester, 'row-geofence');
       expect(fence.icon, Icons.cancel);
-      expect(fence.color, kDanger);
+      expect(fence.color, AppPalette.danger);
       expect(fence.semanticLabel, contains('enforcing everywhere'));
       expect(_spoken('Set home to current location'), findsOneWidget);
       expect(find.byIcon(Icons.add_home), findsOneWidget);
@@ -164,7 +164,7 @@ void main() {
 
       final fence = _rowIcon(tester, 'row-geofence');
       expect(fence.icon, Icons.check_circle);
-      expect(fence.color, kAccent);
+      expect(fence.color, AppPalette.accent);
       expect(_spoken('Update home to here'), findsOneWidget);
       expect(find.byIcon(Icons.edit_location_alt), findsOneWidget);
     });

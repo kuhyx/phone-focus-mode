@@ -240,7 +240,7 @@ class _StatusPageState extends State<StatusPage> {
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(kGap),
+          padding: const EdgeInsets.all(AppSpacing.md),
           child: body,
         ),
       ),

@@ -11,7 +11,6 @@ Widget _enforcingValue(List<EnforcementRecord> log) =>
     switch (EnforcementRecord.latestPass(log)?.hideCount) {
       null => const Icon(
         Icons.hourglass_empty,
-        color: kMuted,
         semanticLabel: 'no pass recorded yet',
       ),
       final int n => IconNumber(
@@ -27,20 +26,20 @@ class _ActionGrid extends StatelessWidget {
 
   final List<Widget> children;
 
-  static const double _tileHeight = 56;
+  static const double _tileHeight = AppButtonSize.normal;
 
   @override
   Widget build(BuildContext context) {
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i += 2) {
-      if (i > 0) rows.add(const SizedBox(height: kGap / 2));
+      if (i > 0) rows.add(const SizedBox(height: AppSpacing.sm));
       rows.add(
         SizedBox(
           height: _tileHeight,
           child: Row(
             children: [
               Expanded(child: children[i]),
-              const SizedBox(width: kGap / 2),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: i + 1 < children.length
                     ? children[i + 1]
@@ -67,11 +66,10 @@ Future<void> _showDetailsSheet(
 }) {
   return showModalBottomSheet<void>(
     context: context,
-    backgroundColor: kSurface,
     isScrollControlled: true,
     builder: (context) => SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(kGap),
+        padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -144,7 +142,6 @@ Future<void> _showDetailsSheet(
                       const Icon(
                         Icons.location_off,
                         size: 16,
-                        color: kMuted,
                         semanticLabel: 'coords redacted',
                       ),
                     _value(' ${policy.home.radiusM.round()} m'),

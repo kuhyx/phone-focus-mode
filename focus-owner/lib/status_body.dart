@@ -54,12 +54,12 @@ class _StatusBody extends StatelessWidget {
           onOpenLog: onOpenLog ?? () {},
           onRefreshLocation: busy ? null : onRefreshLocation,
         ),
-        const SizedBox(height: kGap / 2),
+        const SizedBox(height: AppSpacing.sm),
         // The rows that decide whether the enforcer applies stay on screen (what it
         // last did is the card above);
         // the rest of the provisioning detail is one tap away in a sheet, so
         // this page fits one phone screen without scrolling.
-        InkWell(
+        AppCard(
           key: const Key('details-toggle'),
           onTap: () => _showDetailsSheet(
             context,
@@ -91,7 +91,7 @@ class _StatusBody extends StatelessWidget {
                   ],
                 ),
               ),
-              const Icon(Icons.expand_less, color: kMuted),
+              const Icon(Icons.expand_less),
             ],
           ),
         ),
@@ -102,7 +102,7 @@ class _StatusBody extends StatelessWidget {
             key: Key('policy-loading'),
             semanticsLabel: 'Policy loading',
           ),
-        const SizedBox(height: kGap),
+        const SizedBox(height: AppSpacing.md),
         _ActionGrid(
           children: [
             Tooltip(
@@ -124,7 +124,7 @@ class _StatusBody extends StatelessWidget {
                   onPressed: busy ? null : onSetHome,
                   child: Icon(
                     hasHome ? Icons.edit_location_alt : Icons.add_home,
-                    color: hasHome ? null : kDanger,
+                    color: hasHome ? null : AppPalette.danger,
                     semanticLabel: hasHome
                         ? 'Update home to here'
                         : 'Set home to current location',
@@ -147,7 +147,7 @@ class _StatusBody extends StatelessWidget {
                 child: FilledButton(
                   key: const Key('release-owner'),
                   onPressed: busy ? null : onRelease,
-                  style: FilledButton.styleFrom(backgroundColor: kDanger),
+                  style: AppButton.filled(AppButtonTone.danger),
                   child: const Icon(
                     Icons.lock_open,
                     semanticLabel: 'Release device owner',
@@ -186,8 +186,8 @@ Widget _policyFailed(String error) => Semantics(
   child: const Row(
     key: Key('policy-error'),
     children: [
-      Icon(Icons.policy, color: kDanger),
-      Icon(Icons.error, color: kDanger),
+      Icon(Icons.policy, color: AppPalette.danger),
+      Icon(Icons.error, color: AppPalette.danger),
     ],
   ),
 );
@@ -216,11 +216,15 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: kGap / 2),
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Icon(icon, color: kMuted, semanticLabel: semanticLabel),
+          Icon(
+            icon,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            semanticLabel: semanticLabel,
+          ),
           Flexible(child: value),
         ],
       ),
@@ -229,8 +233,4 @@ class _Row extends StatelessWidget {
 }
 
 /// A number or policy value painted in the row's text style.
-Widget _value(String text) => Text(
-  text,
-  style: const TextStyle(color: kText),
-  textAlign: TextAlign.end,
-);
+Widget _value(String text) => Text(text, textAlign: TextAlign.end);
