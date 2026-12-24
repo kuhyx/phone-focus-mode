@@ -39,7 +39,8 @@ health_check() {
     # dead service gives 502, and a first certificate takes a few seconds.
     for _ in {1..20}; do
         status=$(curl -s -o /dev/null -m 5 -w '%{http_code}' --http1.1 \
-            -H 'Connection: Upgrade' -H 'Upgrade: phone-link' "$URL" || true)
+            -H 'Connection: Upgrade' -H 'Upgrade: phone-link' \
+            -H 'X-Why: deploy check' "$URL" || true)
         [[ $status == 404 ]] && return 0
         sleep 1
     done

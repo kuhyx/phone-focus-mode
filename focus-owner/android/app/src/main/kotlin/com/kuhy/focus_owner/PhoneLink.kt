@@ -51,6 +51,16 @@ internal class PhoneLink(private val context: Context) {
     /** When the usual network was last tried while the line runs on mobile data; null when it does not. */
     @Volatile private var fallbackMs: Long? = null
 
+    /** The password from [KeystoreLogin], when it was last asked, and why the login file did not do. */
+    @Volatile private var kept: String? = null
+    private var askedMs: Long? = null
+
+    @Volatile private var why = ""
+
+    private val app = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
+    }.getOrDefault(0)
+
     private val networks = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
             nudges.offer(Unit)
@@ -174,15 +184,40 @@ internal class PhoneLink(private val context: Context) {
         }
     }
 
+    /**
+     * The sync password: from the login file that kuhy's apps share or, when
+     * Android hides that file (no All files access), from this app's own login.
+     */
+    @Synchronized
+    private fun secret(): String? {
+        try {
+            PhoneLinkProtocol.passphrase(LOGIN.readText())?.let { return it }
+            why = "no sync password in the login file"
+        } catch (e: IOException) {
+            why = "${e.message}"
+        }
+        kept?.let { return it }
+        val now = SystemClock.elapsedRealtime()
+        if (askedMs.let { it == null || now - it > KEYSTORE_MS }) {
+            askedMs = now
+            kept = KeystoreLogin.read(context)
+        }
+        why += "; Focuser is not signed in"
+        return kept
+    }
+
     private fun dial(path: String, network: Network?): SSLSocket {
-        val secret = PhoneLinkProtocol.passphrase(LOGIN.readText()) ?: throw IOException("no sync login")
+        val secret = secret()
         val tls = connect(network)
         try {
             val nonce = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
             val stamp = (System.currentTimeMillis() / 1000).toString()
-            tls.outputStream.write(PhoneLinkProtocol.request(HOST, path, secret, stamp, nonce).toByteArray())
+            tls.outputStream.write(PhoneLinkProtocol.request(HOST, path, secret, stamp, nonce, app, why).toByteArray())
             val answer = head(tls.inputStream)
-            if (!answer.startsWith("HTTP/1.1 101 ")) throw IOException(answer.lineSequence().first())
+            if (!answer.startsWith("HTTP/1.1 101 ")) {
+                kept = null // Perhaps the password changed.
+                throw IOException("${answer.lineSequence().first()} ${if (secret == null) why else ""}")
+            }
             return tls
         } catch (e: Exception) {
             runCatching { tls.close() }
@@ -289,6 +324,9 @@ internal class PhoneLink(private val context: Context) {
 
         /** How often a line on mobile data checks whether the usual network works again. */
         const val FALLBACK_MS = 300_000L
+
+        /** How often a phone with no login file starts an engine to look for its own login. */
+        const val KEYSTORE_MS = 1_800_000L
 
         /** How long the phone stays awake after adb traffic. */
         const val TRAFFIC_WAKE_MS = 30_000L

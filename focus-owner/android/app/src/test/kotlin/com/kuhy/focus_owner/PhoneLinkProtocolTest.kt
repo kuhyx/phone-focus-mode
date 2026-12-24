@@ -47,6 +47,12 @@ class PhoneLinkProtocolTest {
     }
 
     @Test
+    fun `without a passphrase the request says why, on one line, unsigned`() {
+        val request = PhoneLinkProtocol.request("h", "/link", null, "1", "n", 313, "no\r\nX-Sign: file")
+        assertTrue(request.endsWith("X-App: 313\r\nX-Why: no X-Sign: file\r\n\r\n"))
+    }
+
+    @Test
     fun `waits longer after each miss, five minutes at most`() {
         assertEquals(listOf(5L, 10L, 20L), (0..2).map(PhoneLinkProtocol::backoffS))
         assertEquals(300L, PhoneLinkProtocol.backoffS(40))

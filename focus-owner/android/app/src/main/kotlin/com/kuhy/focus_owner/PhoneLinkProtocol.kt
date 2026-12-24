@@ -31,6 +31,7 @@ internal object PhoneLinkProtocol {
 
     private const val PASSPHRASE_KEY = "crdt_sync_e2e_passphrase"
     private val STREAM = Regex("[0-9]{1,18}")
+    private val UNPRINTABLE = Regex("[^ -~]+")
 
     /** Only adb's own ports: the link must not open the rest of the phone. */
     fun allowsPort(port: Int): Boolean = port == ADB_PORT || port in WIRELESS_PORTS
@@ -59,14 +60,31 @@ internal object PhoneLinkProtocol {
         return hmac(key, "$path\n$stamp\n$nonce".toByteArray()).joinToString("") { "%02x".format(it) }
     }
 
-    fun request(host: String, path: String, passphrase: String, stamp: String, nonce: String): String = listOf(
+    /**
+     * One dial-in. Without a [passphrase] the PC refuses it, but [why] reaches
+     * the PC's log: a phone that stays silent looks like a phone that is off.
+     */
+    fun request(
+        host: String,
+        path: String,
+        passphrase: String?,
+        stamp: String,
+        nonce: String,
+        app: Int = 0,
+        why: String = "",
+    ): String = listOf(
         "GET $path HTTP/1.1",
         "Host: $host",
         "Connection: Upgrade",
         "Upgrade: phone-link",
         "X-Stamp: $stamp",
         "X-Nonce: $nonce",
-        "X-Sign: ${signature(passphrase, path, stamp, nonce)}",
+        "X-App: $app",
+        if (passphrase == null) {
+            "X-Why: ${why.replace(UNPRINTABLE, " ").take(200)}"
+        } else {
+            "X-Sign: ${signature(passphrase, path, stamp, nonce)}"
+        },
     ).joinToString("\r\n", postfix = "\r\n\r\n")
 
     /** Seconds to wait before dial [failures] + 1: quick at first, at most five minutes. */
