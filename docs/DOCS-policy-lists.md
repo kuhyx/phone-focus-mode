@@ -220,7 +220,9 @@ layer instead -- see `config_dnsblock.sh` -- and only through the web hosts
 kuhy's own client (`io.itch.kuhyx.messenger`, kuhyx/foss-messenger-client) is
 hidden at home in the same way, but it stays outside the DNS filter (kuhy,
 2026-12-23, "yes exempt it"): it cannot log in without `www.` and
-`m.facebook.com`. The list of exempt apps is `FILTER_EXEMPT` in focus-owner's
+`m.facebook.com`. His app for all his chats, which replaces it
+(`io.itch.kuhyx.unified`, kuhyx/unified-messenger), is treated the same (kuhy,
+2026-12-24, "yes it should"). The list of exempt apps is `FILTER_EXEMPT` in focus-owner's
 `FilterExemptions.kt`. Browsers and every other app stay filtered.
 
 ## Why the food-delivery apps are hidden everywhere

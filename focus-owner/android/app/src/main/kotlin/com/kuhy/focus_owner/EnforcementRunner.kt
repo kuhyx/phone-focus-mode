@@ -182,12 +182,12 @@ class EnforcementRunner(private val context: Context) {
             "applied ${decision.reason}: hid ${hiddenNow.size}, " +
                 "restored ${restoredNow.size}",
         )
-        reviveMessenger(
+        reviveMessengers(
             restoredNow,
-            startApp = {
-                context.startForegroundService(Intent().setClassName(MESSENGER, MESSENGER_SERVICE))
+            startApp = { app ->
+                context.startForegroundService(Intent().setClassName(app, messengerService(app)))
             },
-            onFailure = { Log.w(FocusDeviceAdminReceiver.TAG, "Messenger did not start", it) },
+            onFailure = { app, error -> Log.w(FocusDeviceAdminReceiver.TAG, "$app did not start", error) },
         )
     }
 

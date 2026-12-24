@@ -1,9 +1,14 @@
 package com.kuhy.focus_owner
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.VpnService
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.system.OsConstants
 import android.util.Log
@@ -29,6 +34,29 @@ class DnsFilterVpnService : VpnService() {
     private var reader: Thread? = null
     private var pool: ThreadPoolExecutor? = null
     private var upstream: UnderlyingDns? = null
+    private var exemptUids = emptySet<Int>()
+
+    /** An app that was not there when the tunnel started is not exempt from it yet. */
+    private val installs = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val app = intent.data?.schemeSpecificPart
+            val uid = intent.getIntExtra(Intent.EXTRA_UID, -1)
+            if (tun == null || !needsNewExemption(app, uid, exemptUids)) return
+            // Only a full restart: Android keeps the old exemptions when a live
+            // VPN sets up its tunnel again (emulator, API 36, 2026-12-24).
+            val own = applicationContext
+            Thread {
+                val outcome = runCatching { VpnRouteHealer(own).bounce(DevicePolicyBridge(own), packageName) }
+                Log.i(TAG, "restarting to exempt $app: $outcome")
+            }.start()
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        val filter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
+        registerReceiver(installs, filter, Context.RECEIVER_NOT_EXPORTED)
+    }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         // Started again (always-on re-bind, the healer): keep the live tunnel.
@@ -78,13 +106,17 @@ class DnsFilterVpnService : VpnService() {
      * every app around the filter.
      */
     private fun exempt(builder: Builder) {
+        val uids = mutableSetOf<Int>()
         for (app in FILTER_EXEMPT) {
             try {
                 builder.addDisallowedApplication(app)
+                // The flag: the sweep may hide the app right now.
+                uids += packageManager.getPackageUid(app, PackageManager.MATCH_UNINSTALLED_PACKAGES)
             } catch (e: PackageManager.NameNotFoundException) {
                 Log.i(TAG, "$app is not there: not exempted")
             }
         }
+        exemptUids = uids
     }
 
     private fun buildCore(): DnsFilterCore {
@@ -114,9 +146,14 @@ class DnsFilterVpnService : VpnService() {
         } catch (e: Exception) {
             Log.w(TAG, "tun reader ended: ${e.message}")
         }
-        // The tunnel is dead or closed: leave the phone on its own DNS.
-        shutDown()
-        stopSelf()
+        // The tunnel is dead or closed: leave the phone on its own DNS, unless
+        // a restart has put a new one in its place.
+        Handler(Looper.getMainLooper()).post {
+            if (tun === fd) {
+                shutDown()
+                stopSelf()
+            }
+        }
     }
 
     private fun reply(core: DnsFilterCore, packet: ByteArray, output: FileOutputStream) {
@@ -145,6 +182,7 @@ class DnsFilterVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        unregisterReceiver(installs)
         shutDown()
         super.onDestroy()
     }

@@ -3,8 +3,11 @@ package com.kuhy.focus_owner
 /** kuhy's Messenger client (kuhyx/foss-messenger-client). Hidden at home. */
 internal const val MESSENGER = "io.itch.kuhyx.messenger"
 
-/** The service that keeps [MESSENGER] connected, so that new messages arrive. */
-internal const val MESSENGER_SERVICE = "$MESSENGER.MessengerService"
+/** kuhy's app for all his chats (kuhyx/unified-messenger), Messenger too. Hidden at home. */
+internal const val UNIFIED = "io.itch.kuhyx.unified"
+
+/** The service, named the same in both apps, that keeps one connected, so that new messages arrive. */
+internal fun messengerService(app: String) = "$app.MessengerService"
 
 /**
  * The apps outside the DNS filter's VPN.
@@ -17,18 +20,32 @@ internal const val MESSENGER_SERVICE = "$MESSENGER.MessengerService"
  * www.facebook.com and m.facebook.com, which stay blocked for every other app.
  * It opens Facebook's groups, events and notifications, and refuses the feeds
  * by itself.
+ *
+ * [UNIFIED], kuhy, 2026-12-24 ("yes it should"): it replaces [MESSENGER], with
+ * the same Messenger code and the same need for these two hosts.
  */
-internal val FILTER_EXEMPT = listOf("com.kuhy.app_store", MESSENGER)
+internal val FILTER_EXEMPT = listOf("com.kuhy.app_store", MESSENGER, UNIFIED)
 
 /**
- * Starts [MESSENGER] once the sweep has stopped hiding it: a hidden app gets no
- * broadcast, so nothing else would. Its exemption needs no help, because Android
- * finds a hidden app's uid too (emulator, API 36, 2026-12-23).
+ * Whether the filter has to exempt [app], which Android just reported as
+ * installed. It reports an update, and an app that the sweep shows again, in
+ * the same way: those keep their uid, and with it the exemption.
  */
-internal fun reviveMessenger(
+internal fun needsNewExemption(app: String?, uid: Int, exemptUids: Set<Int>) =
+    app in FILTER_EXEMPT && uid !in exemptUids
+
+/**
+ * Starts [MESSENGER] and [UNIFIED] once the sweep has stopped hiding them: a
+ * hidden app gets no broadcast, so nothing else would. Their exemption needs no
+ * help, because Android finds a hidden app's uid too (emulator, API 36,
+ * 2026-12-23).
+ */
+internal fun reviveMessengers(
     restoredNow: List<String>,
-    startApp: () -> Unit,
-    onFailure: (Throwable) -> Unit,
+    startApp: (String) -> Unit,
+    onFailure: (String, Throwable) -> Unit,
 ) {
-    if (MESSENGER in restoredNow) runCatching(startApp).onFailure(onFailure)
+    for (app in listOf(MESSENGER, UNIFIED)) {
+        if (app in restoredNow) runCatching { startApp(app) }.onFailure { onFailure(app, it) }
+    }
 }
