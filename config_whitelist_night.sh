@@ -70,6 +70,8 @@ com.kadonoakari.game
 io.itch.kuhyx.herosi
 # com.oksigenia.oksigenia_sos: the emergency app. kuhy 2026-12-23: works at night too.
 com.oksigenia.oksigenia_sos
+# helium314.keyboard: HeliBoard, the keyboard that replaces Gboard. kuhy 2026-12-24: works at night too.
+helium314.keyboard
 "
 
 # NIGHT-BLOCKED PACKAGES -- day-allowed apps denied during curfew even though
@@ -99,6 +101,8 @@ com.google.android.apps.nexuslauncher
 com.kuhy.focus_owner
 # com.oksigenia.oksigenia_sos: the emergency app. kuhy 2026-12-23: works in a lockdown too.
 com.oksigenia.oksigenia_sos
+# helium314.keyboard: HeliBoard, the keyboard that replaces Gboard. kuhy 2026-12-24: works in a lockdown too.
+helium314.keyboard
 org.fossify.phone
 org.fossify.messages
 org.fossify.contacts
@@ -111,6 +115,8 @@ pl.infakt.infakt
 pl.nask.mobywatel
 com.kunzisoft.keepass.libre
 com.kuhy.wake_alarm_sync
+# com.kuhy.clock: kuhy's own clock, to replace Google Clock. kuhy 2026-12-24: its alarms must ring in a lockdown too.
+com.kuhy.clock
 dev.kuhy.todo
 # Kept on purpose: the lockdown targets distractions, not obligations.
 # RunnerUp exports the TCX that screen-locker's workout verification reads;

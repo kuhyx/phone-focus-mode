@@ -22,6 +22,11 @@ The day `until` ends it.
   (mBank, Revolut, infakt) plus mObywatel, KeePassDX (holds the TOTP seeds; no
   dedicated authenticator app is installed), wake-alarm, todo, the launcher and
   the enforcer. No transit/ticket app is installed, so none is listed.
+- `helium314.keyboard` takes the place of the Google one.
+  With no keys, you can not type your code.
+- `com.kuhy.clock` takes the place of the Google clock.
+  It must wake you on these days too.
+- `tests/test_policy_heliboard_clock.py` checks the two.
 - **Obligations stay.** The lockdown targets distractions, not duties:
   RunnerUp (`org.runnerup`, `org.runnerup.free`) exports the TCX files
   screen-locker's workout verification reads, and punchme

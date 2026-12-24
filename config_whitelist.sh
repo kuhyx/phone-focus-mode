@@ -169,6 +169,9 @@ net.osmand
 net.sourceforge.opencamera
 # com.oksigenia.oksigenia_sos: Oksigenia SOS, to replace Personal Safety. kuhy 2026-12-23: allowed day, night and in a lockdown.
 com.oksigenia.oksigenia_sos
+# helium314.keyboard: HeliBoard, to replace Gboard. kuhy 2026-12-24: allowed day, night and in a lockdown. A hidden
+# keyboard cannot type, also not the unlock password.
+helium314.keyboard
 com.sosauce.cutecalc
 com.ichi2.anki
 com.metrolist.music
