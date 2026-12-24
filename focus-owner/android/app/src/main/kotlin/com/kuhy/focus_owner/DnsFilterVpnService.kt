@@ -7,6 +7,7 @@ import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.VpnService
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
@@ -73,6 +74,11 @@ class DnsFilterVpnService : VpnService() {
                 .addDnsServer(DNS_ADDRESS)
                 .addRoute(DNS_ADDRESS, 32)
                 .setMtu(MTU)
+                // Android calls a VPN metered unless told otherwise, so on Wi-Fi
+                // every app behind the filter saw a data cap (2026-12-24: Firma
+                // skipped its backup copy). false: as the network below, so
+                // mobile data stays metered.
+                .also { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) it.setMetered(false) }
                 // Without these Android adds `::/0 unreachable` to the VPN's
                 // routes (measured 2026-12-20), which would cut IPv6 off. Both
                 // families must bypass the tunnel; only the DNS /32 enters it.
