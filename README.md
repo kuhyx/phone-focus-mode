@@ -22,6 +22,7 @@ lib/              the libraries they source, split under a 250-line cap
 lib/tests/        35 shell suites
 focus_policy/     the Python half: parses config.sh into a typed policy and
                   exports the JSON asset that focus-owner consumes
+phone_link/       the PC half of adb with no cable, see docs/DOCS-phone-link.md
 tests/            Python tests, plus mutation fixtures for the shell suites
 focus_status_app/ the on-phone status app
 docs/             design notes and policy lists

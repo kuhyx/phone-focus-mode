@@ -1,0 +1,14 @@
+# Managed by phone-focus-mode/scripts/deploy_phone_link.sh -- do not edit by hand.
+# Only signed dial-ins of the phone get past the service (phone_link/relay.py).
+phone.kuhy.duckdns.org {
+	@link header Upgrade phone-link
+	handle @link {
+		reverse_proxy 127.0.0.1:8147 {
+			# A reload of this edge must not cut a transfer in half.
+			stream_close_delay 10m
+		}
+	}
+	handle {
+		respond 404
+	}
+}

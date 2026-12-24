@@ -1,0 +1,48 @@
+# The PC runs `adb` on the phone
+
+The PC can use `adb` on the phone from any place.
+You need no `USB` lead and no `VPN`.
+The phone can use its SIM card.
+
+## You use the phone's name
+
+You type the same line with a `USB` lead or with none:
+
+```bash
+adb -s 23181JEGR08034 shell
+```
+
+`adb devices` shows `23181JEGR08034:15555` when you use no `USB` lead.
+It shows `23181JEGR08034` when you use one.
+You can type the short name each time.
+
+## The phone calls the PC
+
+1. The `focus_owner` app calls `https://phone.kuhy.duckdns.org` and holds the line.
+2. The `phone-link.service` part holds the PC end.
+3. This part asks the app for one more call when `adb` wants it.
+4. The app joins that call to port 5555 on the phone.
+
+The app signs each call with the sync password.
+This part sends 404 to all other calls.
+The phone still checks the PC's `adb` key.
+
+## You check a lost phone
+
+You read the log first:
+
+```bash
+journalctl --user -u phone-link -n 20
+```
+
+The phone shuts port 5555 each time it starts up.
+The app gets the port back when the phone joins the home `Wi-Fi`.
+A `USB` lead gets it back in any place.
+The phone may ask you about `wireless debugging` the first time.
+You tick `Always allow on this network` and tap `Allow`.
+
+## You ship both halves
+
+- `scripts/deploy_phone_link.sh` ships the PC half.
+- `scripts/deploy_phone_link.sh --check` tests the PC half.
+- `scripts/deploy_owner.sh` ships the phone half.

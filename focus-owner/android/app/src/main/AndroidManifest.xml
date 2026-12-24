@@ -17,6 +17,9 @@
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
     <!-- VpnRouteHealer: is a VPN network up, and the network-change watch. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- PhoneLink: mobile data when a Wi-Fi blocks the PC, and no sleep mid-transfer. -->
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- HomeWifi: the connected BSSID and the scan results it learns from. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="com.kuhy.focus_owner.permission.SIGNAL_LOCKDOWN" />

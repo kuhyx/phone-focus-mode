@@ -92,6 +92,7 @@ class HomeWatchService : Service() {
             prefs().registerOnSharedPreferenceChangeListener(passState)
             watchWifi()
             refreshLocationRequest(null)
+            link = PhoneLink(applicationContext).also { it.start() }
             Log.i(FocusDeviceAdminReceiver.TAG, "home watch: started")
         }
         // Sticky: if the system kills it, it comes back without waiting for
@@ -101,6 +102,8 @@ class HomeWatchService : Service() {
 
     override fun onDestroy() {
         running = false
+        link?.stop()
+        link = null
         runCatching { locationManager()?.removeUpdates(listener) }
         prefs().unregisterOnSharedPreferenceChangeListener(passState)
         networkCallback?.let { cb ->
@@ -258,13 +261,20 @@ class HomeWatchService : Service() {
         @Volatile
         private var running = false
 
+        /** The PC's way to this phone; it lives here because this service always runs. */
+        @Volatile
+        private var link: PhoneLink? = null
+
         /**
          * Starts the watcher unless this process already runs it. Called from
          * every pass, the minute alarm, boot and app launch, so a kill is
          * repaired within a minute of the phone being awake.
          */
         fun ensureRunning(context: Context) {
-            if (running) return
+            if (running) {
+                link?.tick()
+                return
+            }
             runCatching {
                 val intent = Intent(context, HomeWatchService::class.java)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

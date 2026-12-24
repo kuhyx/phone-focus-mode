@@ -1,0 +1,14 @@
+[Unit]
+Description=Reach kuhy's phone with adb over the internet (docs/DOCS-phone-link.md)
+After=network.target
+
+[Service]
+WorkingDirectory=%h/src/phone-focus-mode
+ExecStart=/usr/bin/python3 -m phone_link
+Restart=always
+RestartSec=5
+# The adb server it may start serves every session: a restart here must not end it.
+KillMode=process
+
+[Install]
+WantedBy=default.target
