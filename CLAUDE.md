@@ -10,6 +10,7 @@ Pixel from anywhere, no cable, no VPN (`docs/DOCS-phone-link.md`; deploy: `scrip
 
 - run: `./run_phone.sh auto` | n/a: needs a connected phone; `--help` lists modes
 - test: `scripts/test_changed.sh --all`
+- nightly: `scripts/nightly.sh`
 - test-changed: `scripts/test_changed.sh`
 - lint: n/a: dropped (kuhy, 2026-11-27)
 - coverage: n/a: dropped (kuhy, 2026-11-27)

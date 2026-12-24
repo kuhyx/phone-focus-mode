@@ -5,7 +5,7 @@
 # untracked). Quiet: failures plus a one-line summary. Python changes map to
 # pytest files (full pytest when unmapped); shell changes map to
 # lib/tests/test_<name>.sh, or the whole shell suite when unmapped.
-# test_magisk_service.sh is skipped: it hangs (same carve-out as CI).
+# test_magisk_service.sh is skipped: it hangs (same carve-out as nightly.sh).
 # `--all` runs every python and shell suite (the contract `test` command).
 # Flutter (focus-owner) has its own suite: run `flutter test` there.
 # ============================================================================

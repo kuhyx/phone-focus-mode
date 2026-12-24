@@ -83,10 +83,13 @@ mtk-root/         the MT6765 rooting toolkit that puts Magisk on the device
 `config_secrets.sh` holds `HOME_LAT` and `HOME_LON`.
 You **never commit** that file.
 `config.sh` does its job without that file.
-So CI and a fresh repo copy can still load it with `source`.
+So a fresh repo copy can still load it with `source`.
 Until you add that file, the guard scripts treat the phone as "not home".
 
 ## These steps run the tests
+
+This PC runs `scripts/nightly.sh` each night.
+That script hides `adb` and the network from the tests.
 
 ```bash
 python -m pytest tests focus_policy -q
@@ -99,12 +102,12 @@ A note in `lib/tests/ctl_libs_harness.sh` tells you why.
 
 **We know of one gap:** `lib/tests/test_magisk_service.sh` hangs and never ends its run.
 It hung the same way in the big repo.
-That repo never ran it in CI.
-So CI here skips it by name.
-CI does not fake a pass for it.
+That repo did not run it.
+So `scripts/nightly.sh` skips it by name.
+The script does not fake a pass for it.
 
 Each of the `subtrees` has its own test sets.
-CI calls each set by name, not by a `glob`.
+The night script runs those sets too.
 The root `glob` lines fit none of their file trees.
 
 ```bash

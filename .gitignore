@@ -20,3 +20,4 @@ __pycache__/
 # mtk-root and android-guardian shipped no .gitignore of their own.
 
 .coverage
+.venv/
