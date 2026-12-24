@@ -3,7 +3,7 @@
 Phone focus-mode tooling: bash enforcers/daemons, `focus_policy` (Python),
 `android-guardian`, `mtk-root`, and the `focus-owner`
 Flutter/Kotlin app (own suite: `flutter test` + `flutter analyze --fatal-infos`
-inside `focus-owner/`; not part of the commands below). `phone_link/`: adb to the
+inside `focus-owner/`; `test-changed` picks the part a change needs, `test` skips it). `phone_link/`: adb to the
 Pixel from anywhere, no cable, no VPN (`docs/DOCS-phone-link.md`; deploy: `scripts/deploy_phone_link.sh`).
 
 ## Commands

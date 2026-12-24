@@ -7,7 +7,9 @@
 # lib/tests/test_<name>.sh, or the whole shell suite when unmapped.
 # test_magisk_service.sh is skipped: it hangs (same carve-out as nightly.sh).
 # `--all` runs every python and shell suite (the contract `test` command).
-# Flutter (focus-owner) has its own suite: run `flutter test` there.
+# focus-owner: a Dart, asset or pubspec change runs `flutter test`. A Kotlin
+# change X.kt runs only XTest: no Dart test reads Kotlin. Without an XTest the
+# release build is the check, since it compiles the file (deploy_owner.sh).
 # ============================================================================
 
 set -euo pipefail
@@ -20,9 +22,17 @@ done < <({ git diff --name-only HEAD 2>/dev/null || true; git ls-files --others 
 
 py_full=0 sh_full=0
 if [[ "${1:-}" == "--all" ]]; then py_full=1 sh_full=1; CHANGED=(all); fi
-py_tests=() sh_tests=()
+py_tests=() sh_tests=() kt_tests=() dart=0
 for f in "${CHANGED[@]}"; do
     case "$f" in
+        focus-owner/*.kt)
+            base="$(basename "$f" .kt)"
+            [[ "$base" == *Test ]] || base="${base}Test"
+            if [[ -n "$(git ls-files -co --exclude-standard "focus-owner/*/src/test/*/$base.kt")" ]]; then
+                kt_tests+=(--tests "*.$base")
+            else echo "no $base.kt: the release build compiles $f"; fi
+            ;;
+        focus-owner/*.dart | focus-owner/pubspec.* | focus-owner/assets/*) dart=1 ;;
         tests/conftest.py | pyproject.toml) py_full=1 ;;
         *.py)
             base="$(basename "$f" .py)"
@@ -55,6 +65,19 @@ for t in "${sh_tests[@]}"; do
     out="$(timeout 300 bash "$t" 2>&1)" || { rc=1; echo "FAIL $t"; tail -20 <<<"$out"; }
     n=$((n + 1))
 done
-if [[ $n -eq 0 ]]; then echo "no python/shell changes vs HEAD: nothing to test"; exit 0; fi
+if [[ $dart -eq 1 ]]; then
+    (cd focus-owner && flutter test) || rc=$?; n=$((n + 1))
+fi
+if [[ ${#kt_tests[@]} -gt 0 ]]; then
+    # gradlew is untracked: `--config-only` writes it.
+    (
+        unset JAVA_HOME
+        cd focus-owner/android
+        [[ -x gradlew ]] || (cd .. && flutter build apk --config-only --debug) || exit
+        ./gradlew :app:testDebugUnitTest "${kt_tests[@]}" --console=plain
+    ) || rc=$?
+    n=$((n + ${#kt_tests[@]} / 2))
+fi
+if [[ $n -eq 0 ]]; then echo "no changes vs HEAD that a test covers: nothing to test"; exit 0; fi
 echo "ran $n test target(s): $([[ $rc -eq 0 ]] && echo pass || echo FAIL)"
 exit "$rc"
