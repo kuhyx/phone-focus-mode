@@ -36,4 +36,6 @@ def share(store: Store, path: Path = KEY) -> None:
 if __name__ == "__main__":
     from crdt_sync import firebase_client_for
 
-    share(firebase_client_for("phone-link"))
+    # The session of wake_alarm, whose sync space the phone's app already uses:
+    # a session of its own would need one more Google sign-in by kuhy.
+    share(firebase_client_for("wake_alarm"))
