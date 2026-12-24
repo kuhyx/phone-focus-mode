@@ -18,6 +18,9 @@ internal interface AppGuard {
     /** Replaces the user-control-disabled set with exactly [packages]. */
     fun setUserControlDisabled(packages: List<String>): Boolean
 
+    /** Only [packages] may hold the screen, or show over a held one. */
+    fun allowLockTask(packages: List<String>): Boolean
+
     /** Pins the notification permission (and full-screen intent, where allowed) to granted. */
     fun pinNotifications(packageName: String): Boolean
 
@@ -47,6 +50,7 @@ internal fun pinEnforcementApps(
     // offers no Pause or Force stop, and its uninstall block stays.
     val pinned = (policy.userControlDisabledPackages - hiding).sorted()
     guard.setUserControlDisabled(pinned)
+    guard.allowLockTask(policy.lockTaskPackages.sorted())
     for (pkg in policy.permissionPinnedPackages.sorted()) guard.pinNotifications(pkg)
     val suspended = pinned.filter(guard::isSuspended)
     if (suspended.isEmpty()) return emptyList()
@@ -69,6 +73,28 @@ internal class DevicePolicyAppGuard(
             true
         }.getOrElse { error ->
             Log.e(FocusDeviceAdminReceiver.TAG, "setUserControlDisabledPackages failed", error)
+            false
+        }
+    }
+
+    override fun allowLockTask(packages: List<String>): Boolean {
+        if (!isDeviceOwner()) return false
+        return runCatching {
+            dpm.setLockTaskPackages(admin, packages.toTypedArray())
+            // No home and no recents: those leave the held screen. The power
+            // menu and the keyguard stay, so the phone can always be locked or
+            // turned off.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                dpm.setLockTaskFeatures(
+                    admin,
+                    DevicePolicyManager.LOCK_TASK_FEATURE_SYSTEM_INFO or
+                        DevicePolicyManager.LOCK_TASK_FEATURE_GLOBAL_ACTIONS or
+                        DevicePolicyManager.LOCK_TASK_FEATURE_KEYGUARD,
+                )
+            }
+            true
+        }.getOrElse { error ->
+            Log.e(FocusDeviceAdminReceiver.TAG, "setLockTaskPackages failed", error)
             false
         }
     }

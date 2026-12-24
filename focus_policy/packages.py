@@ -181,6 +181,22 @@ UNINSTALL_BLOCKED_PACKAGES = ENFORCEMENT_PACKAGES
 USER_CONTROL_DISABLED_PACKAGES = (*ENFORCEMENT_PACKAGES, "com.kuhy.app_store")
 PERMISSION_PINNED_PACKAGES = ENFORCEMENT_PACKAGES
 
+# Apps that may hold the screen (Android lock task mode), 2026-12-24: once kuhy
+# starts a LeetCode problem or a tutor unit, he stays in it until it is done.
+# Only an app of this list can hold; without the list Android merely "pins" the
+# screen, which two buttons undo. An app that is not on it cannot come up over a
+# held screen either, so calls and alarms are here too.
+LOCK_TASK_PACKAGES = (
+    "com.kuhy.leetcode_guard",
+    "com.kuhy.tutor",
+    # Calls: his own phone app, and the system one it replaced.
+    "com.kuhy.phone",
+    "com.google.android.dialer",
+    # Alarms.
+    "com.kuhy.clock",
+    "com.kuhy.wake_alarm_sync",
+)
+
 # Whether the pinned VPN runs in lockdown mode: no traffic at all leaves the
 # device unless it goes through the tunnel.
 #

@@ -96,6 +96,11 @@ data class FocusPolicy(
      * (setUserControlDisabledPackages); see [pinEnforcementApps].
      */
     val userControlDisabledPackages: Set<String> = emptySet(),
+    /**
+     * Apps that may hold the screen (startLockTask), and those that may still
+     * come up over it: calls and the alarm. See [pinEnforcementApps].
+     */
+    val lockTaskPackages: Set<String> = emptySet(),
     /** Enforcement apps whose notification permission is pinned to granted. */
     val permissionPinnedPackages: Set<String> = emptySet(),
     /**

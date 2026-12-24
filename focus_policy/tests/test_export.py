@@ -273,6 +273,20 @@ def test_enforcement_apps_are_user_control_disabled() -> None:
     assert payload["user_control_disabled_packages"] == ["com.kuhy.app_store", *_ENFORCEMENT_APPS]
 
 
+def test_calls_and_alarms_can_come_up_over_a_held_screen() -> None:
+    """A held LeetCode problem must never swallow a call or an alarm."""
+    payload = policy_to_dict(_policy())
+
+    assert payload["lock_task_packages"] == [
+        "com.google.android.dialer",
+        "com.kuhy.clock",
+        "com.kuhy.leetcode_guard",
+        "com.kuhy.phone",
+        "com.kuhy.tutor",
+        "com.kuhy.wake_alarm_sync",
+    ]
+
+
 def test_enforcement_apps_get_their_alarm_permissions_pinned() -> None:
     """Notifications cannot be switched off for an enforcement app."""
     payload = policy_to_dict(_policy())

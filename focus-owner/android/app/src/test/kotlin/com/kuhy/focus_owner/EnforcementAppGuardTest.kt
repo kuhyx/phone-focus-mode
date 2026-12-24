@@ -18,6 +18,13 @@ class EnforcementAppGuardTest {
             return true
         }
 
+        var lockTask: List<String>? = null
+
+        override fun allowLockTask(packages: List<String>): Boolean {
+            lockTask = packages
+            return true
+        }
+
         override fun pinNotifications(packageName: String): Boolean {
             pinned += packageName
             return true
@@ -100,9 +107,19 @@ class EnforcementAppGuardTest {
     }
 
     @Test
+    fun `only the listed apps may hold the screen, and an older asset lists none`() {
+        val guard = FakeGuard(suspended = emptySet())
+        pinEnforcementApps(policy(""", "lock_task_packages": ["com.kuhy.tutor", "com.dialer"]"""), guard)
+        assertEquals(listOf("com.dialer", "com.kuhy.tutor"), guard.lockTask)
+        pinEnforcementApps(policy(""), guard)
+        assertEquals(emptyList<String>(), guard.lockTask)
+    }
+
+    @Test
     fun `no policy touches nothing`() {
         val guard = FakeGuard(suspended = setOf("x"))
         assertTrue(pinEnforcementApps(null, guard).isEmpty())
+        assertEquals(null, guard.lockTask)
         assertEquals(null, guard.userControlDisabled)
     }
 }

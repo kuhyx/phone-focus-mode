@@ -32,6 +32,13 @@ At work you keep the hotspot.
 - That lasts until you open the store.
 - The price: Android's settings refuse Force stop and Clear storage for the store.
 
+## Which apps may hold the screen
+
+- The list is `lock_task_packages`. You change it in `focus_policy/packages.py`.
+- The LeetCode app and the tutor may keep you in the app until the work is done.
+- The phone app and the alarm are on the list too, so a call or an alarm still shows.
+- The power menu and the lock screen always work.
+
 ## How a decision is made
 
 One pass runs every 15 minutes (and at each curfew boundary), from

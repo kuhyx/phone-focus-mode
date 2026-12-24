@@ -22,6 +22,7 @@ from focus_policy.packages import (
     CAMERA_FALLBACK_PACKAGE,
     CAMERA_PACKAGE,
     ENFORCER_PACKAGE,
+    LOCK_TASK_PACKAGES,
     PERMISSION_PINNED_PACKAGES,
     PRIVATE_DNS_HOST,
     UNINSTALL_BLOCKED_PACKAGES,
@@ -42,6 +43,7 @@ __all__ = [
     "CAMERA_FALLBACK_PACKAGE",
     "CAMERA_PACKAGE",
     "ENFORCER_PACKAGE",
+    "LOCK_TASK_PACKAGES",
     "PERMISSION_PINNED_PACKAGES",
     "PRIVATE_DNS_HOST",
     "SCHEMA_VERSION",
@@ -141,6 +143,8 @@ def policy_to_dict(policy: FocusPolicy) -> dict[str, Any]:
         "permission_pinned_packages": sorted(
             set(PERMISSION_PINNED_PACKAGES) - {ENFORCER_PACKAGE},
         ),
+        # Absent from an older asset, read as empty: no app can hold the screen.
+        "lock_task_packages": sorted(LOCK_TASK_PACKAGES),
         "vpn_lockdown": VPN_LOCKDOWN,
         "private_dns_host": PRIVATE_DNS_HOST,
         # The on-device DNS filter's rules (DnsFilterVpnService): answered with

@@ -47,6 +47,7 @@ internal object FocusPolicyParser {
             vpnLockdown = json.optBoolean("vpn_lockdown", false),
             uninstallBlockedPackages = json.optionalStringSet("uninstall_blocked_packages"),
             userControlDisabledPackages = json.optionalStringSet("user_control_disabled_packages"),
+            lockTaskPackages = json.optionalStringSet("lock_task_packages"),
             permissionPinnedPackages = json.optionalStringSet("permission_pinned_packages"),
             privateDnsHost = json.optString("private_dns_host")
                 .takeIf { it.isNotEmpty() },
