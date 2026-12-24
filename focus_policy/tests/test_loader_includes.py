@@ -112,3 +112,6 @@ def test_the_real_config_feeds_the_dns_filter_lists(tmp_path: Path) -> None:
     assert "allegro.pl" in policy.dns_blocked_domains
     assert "use-application-dns.net" in policy.dns_blocked_domains
     assert "www.facebook.com" in policy.dns_blocked_exact_hosts
+    # Lifted 2026-12-24 (kuhy): the entry broke the login in the Kuchnia Vikinga app.
+    assert "kuchniavikinga.pl" not in policy.dns_blocked_domains
+    assert "jush.pl" in policy.dns_blocked_domains

@@ -34,14 +34,14 @@ deliveroo.com
 foodpanda.com
 # --- Quick commerce and meal boxes (added 2026-12-20): kuhy paid Jush about
 # 6.3k PLN in 2026 through the phone browser, the latest order on 2026-12-20,
-# and the PC hosts list already blocks it. Kuchnia Vikinga cost 3.6k.
+# and the PC hosts list already blocks it. Kuchnia Vikinga (3.6k) was listed
+# too until 2026-12-24: kuhy lifted it, its app could not log in.
 jush.pl
 delio.pl
 delio.com.pl
 lisek.app
 lisek.pl
 frisco.pl
-kuchniavikinga.pl
 # --- Allegro (added 2026-12-20): never on the phone. The personal-finance app
 # sends a request for one concrete thing to the PC, which opens allegro.pl
 # there 24 h later for 24 h (scripts/allegro-gate in ~/src/personal-finance).
