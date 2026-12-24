@@ -86,6 +86,9 @@ class Keeper:
                 pause = RETRY_S[min(self._misses, len(RETRY_S) - 1)]
                 self._misses += 1
                 self._try_at = self._clock() + pause
+                if pause == RETRY_S[-1]:
+                    # A dead entry would make every `adb` without -s say "more than one device".
+                    await self._adb("disconnect", LINKED)
                 return pause
         self._misses, self._wake_at, self._wake_gap = 0, 0.0, WAKE_FIRST_S
         if not self._awake_app:
@@ -123,9 +126,10 @@ class Keeper:
         if self._clock() < self._wake_at:
             return False
         ports = await self._relay.wake()
-        log.info("wake: %s", "not at home" if ports is None else f"{len(ports)} open ports")
         if ports is None:
+            log.info("adb's port is shut since the phone restarted: it opens on home Wi-Fi, or with a cable")
             return False
+        log.info("wake: %d open ports", len(ports))
         self._wake_at = self._clock() + self._wake_gap
         self._wake_gap = min(2 * self._wake_gap, WAKE_LAST_S)
         try:

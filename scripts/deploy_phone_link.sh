@@ -59,7 +59,7 @@ main() {
         publish_site
     fi
     health_check
-    echo "deploy_phone_link: ok, phone $(adb devices | grep -Eq '^23181JEGR08034(:[0-9]+)?[[:space:]]+device$' && echo reachable || echo not linked yet)"
+    echo "deploy_phone_link: ok, phone $(adb devices | grep -Eq '^23181JEGR08034(:[0-9]+)?[[:space:]]+device$' && echo reachable || echo 'not reachable yet: journalctl --user -u phone-link -n 20')"
 }
 
 main "$@"

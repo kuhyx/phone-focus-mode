@@ -208,8 +208,8 @@ class FakeAdb:
             return "\n".join(f"{serial}\t{state}" for serial, state in self.devices.items())
         if args[0] == "disconnect":
             self.devices.pop(args[1], None)
-        if args[0] == "connect" and (self.open if args[1] == LINKED else self.wireless):
-            self.devices[args[1]] = "device"
+        if args[0] == "connect":
+            self.devices[args[1]] = "device" if (self.open if args[1] == LINKED else self.wireless) else "offline"
         if args[2:] == ("tcpip", str(ADB_PORT)):
             self.open = True
         return self.tcp_port if args[-1] == "service.adb.tcp.port" else ""
@@ -296,6 +296,7 @@ def test_misses_wait_and_a_new_link_tries_at_once():
             assert adb.count("connect") == before
             clock.now += pauses[-1]
         assert pauses == [*RETRY_S, RETRY_S[-1]]
+        assert adb.devices == {}
         await keeper.step()
         before = adb.count("connect")
         relay.link()
