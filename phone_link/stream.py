@@ -77,10 +77,12 @@ class Stream:
 
     async def carry(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, confirmed: int) -> None:
         """Use this line until it breaks or a newer one comes; the phone has got `confirmed` bytes."""
+        self._heard = self._since = time.monotonic()
+        if self._line is not None:
+            self._lost = self._heard
         # No await before the old line is out: a late frame from it would come twice.
         self.cut()
         self._line = writer
-        self._heard = self._since = time.monotonic()
         if self.got or confirmed:
             log.info("adb: carries on after %.0f s without the phone", self._heard - self._lost)
         sending = None

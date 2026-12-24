@@ -302,6 +302,25 @@ def test_a_phone_that_stays_away_is_given_up_in_the_end():
     linked(scenario)
 
 
+@pytest.mark.parametrize("back", [True, False])
+def test_a_silent_command_does_not_hang_on_a_dead_line(monkeypatch, back):
+    """Nobody owes an answer on its line, so only the control line can tell that the phone went away."""
+    monkeypatch.setattr(relay_module, "PING_S", 0.2)
+    monkeypatch.setattr(relay_module, "ANSWER_S", 0.5)
+
+    async def scenario(relay, phone, adb_port):
+        reader, _ = await open_call(relay, phone, adb_port)
+        await asyncio.sleep(0.1)  # until all is confirmed
+        phone.network.silence()
+        phone.streams.clear()  # the phone was away for so long that it gave the call up
+        if back:
+            await phone.link()
+        assert await hung_up(reader, 1 if back else 6)
+        assert relay.up.is_set() == back
+
+    linked(scenario)
+
+
 def test_a_new_link_keeps_the_calls_but_a_restarted_app_ends_them():
     async def scenario(relay, phone, adb_port):
         reader, writer = await open_call(relay, phone, adb_port)

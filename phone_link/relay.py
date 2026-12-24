@@ -128,6 +128,7 @@ class Relay:
             self._control.close()
         if run != self._run:
             self._end_streams()  # The app started again: its half of each call is gone.
+        self._cut_streams()
         self._control, self._run = writer, run
         self._heard = time.monotonic()
         self.links += 1
@@ -153,12 +154,18 @@ class Relay:
             if self._control is writer:
                 self._control = None
                 self.up.clear()
+                self._cut_streams()
                 log.info("phone: gone")
                 self._changed()
 
     def _end_streams(self) -> None:
         for stream in self._streams.values():
             stream.end()
+
+    def _cut_streams(self) -> None:
+        """What broke the control line broke theirs too, but a silent call never notices by itself."""
+        for stream in self._streams.values():
+            stream.cut()
 
     async def _ping(self, writer: asyncio.StreamWriter) -> None:
         while True:

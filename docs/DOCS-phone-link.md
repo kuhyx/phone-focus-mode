@@ -36,6 +36,7 @@ Both ends send the lost part again.
 The command goes on, and you do nothing.
 
 - The PC spots a dead line in 15 seconds.
+- A command that prints nothing can hide a dead line for 8 minutes.
 - The PC holds the command for 5 minutes, and then the command fails.
 - A new version of the app stops each command.
 - The log shows `carries on after` when the phone comes back.
