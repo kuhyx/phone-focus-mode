@@ -12,6 +12,7 @@ import contextlib
 import hashlib
 import hmac
 import itertools
+import logging
 import time
 from collections.abc import Callable
 
@@ -21,6 +22,9 @@ PING_S = 240
 ANSWER_S = 20
 WAKE_S = 60
 CHUNK = 65536
+REFUSED_LOG_S = 60
+
+log = logging.getLogger("phone_link")
 
 
 def signature(passphrase: str, path: str, stamp: str, nonce: str) -> str:
@@ -36,19 +40,20 @@ class Gate:
         self._passphrase = passphrase
         self._seen: dict[str, float] = {}
 
-    def allows(self, path: str, headers: dict[str, str], now: float | None = None) -> bool:
+    def refusal(self, path: str, headers: dict[str, str], now: float | None = None) -> str:
+        """Why this dial-in may not come in; "" when it may."""
         now = time.time() if now is None else now
         stamp, nonce = headers.get("x-stamp", ""), headers.get("x-nonce", "")
         wanted = signature(self._passphrase, path, stamp, nonce)
         if not hmac.compare_digest(wanted.encode(), headers.get("x-sign", "").encode()):
-            return False
+            return headers.get("x-why") or "wrong signature"
         if not stamp.isdecimal() or abs(now - int(stamp)) > MAX_SKEW_S:
-            return False
+            return "its clock is off"
         self._seen = {n: t for n, t in self._seen.items() if now - t <= 2 * MAX_SKEW_S}
         if nonce in self._seen:
-            return False
+            return "used before"
         self._seen[nonce] = now
-        return True
+        return ""
 
 
 async def pump(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
@@ -71,6 +76,7 @@ class Relay:
         self._waiting: dict[str, asyncio.Future] = {}
         self._control: asyncio.StreamWriter | None = None
         self._ports: asyncio.Future | None = None
+        self._refused_at = float("-inf")
         self.up = asyncio.Event()
         self.links = 0
 
@@ -84,7 +90,13 @@ class Relay:
         request, *lines = head.split("\r\n")
         path = (request.split(" ") + [""])[1]
         headers = {k.strip().lower(): v.strip() for k, _, v in (line.partition(":") for line in lines)}
-        if headers.get("upgrade") != UPGRADE or not self._gate.allows(path, headers):
+        # Anyone can send these two, so they reach the log short and escaped.
+        caller = ascii(f"{headers.get('x-forwarded-for', '?')} app {headers.get('x-app', '?')}"[:80])
+        refusal = self._gate.refusal(path, headers) if headers.get("upgrade") == UPGRADE else "not the phone"
+        if refusal:
+            if time.monotonic() - self._refused_at >= REFUSED_LOG_S:
+                self._refused_at = time.monotonic()
+                log.info("refused %s: %s", caller, ascii(refusal[:200]))
             writer.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
             writer.close()
             return
@@ -92,6 +104,7 @@ class Relay:
         # Only now: an unsigned request must not use up a call that waits.
         call = self._waiting.pop(path.removeprefix("/stream/"), None)
         if path == "/link":
+            log.info("phone: linked from %s", caller)
             await self._hold(reader, writer)
         elif call is not None and not call.done():
             call.set_result((reader, writer))
@@ -121,6 +134,7 @@ class Relay:
             if self._control is writer:
                 self._control = None
                 self.up.clear()
+                log.info("phone: gone")
                 self._drop_streams()
                 self._changed()
 

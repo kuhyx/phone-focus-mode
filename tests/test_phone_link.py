@@ -21,15 +21,16 @@ def test_signs_exactly_like_the_phone():
     )
 
 
-def test_gate_lets_a_fresh_signed_dial_in_through_once():
+def test_gate_lets_a_fresh_signed_dial_in_through_once_and_says_why_not():
     gate, now = Gate("pw"), 1_700_000_000
     good = signed("/link", now=now)
-    assert not gate.allows("/stream/1", good, now)
-    assert not gate.allows("/link", signed("/link", "other", now=now), now)
-    assert not gate.allows("/link", {}, now)
-    assert not gate.allows("/link", good, now + MAX_SKEW_S + 1)
-    assert gate.allows("/link", good, now)
-    assert not gate.allows("/link", good, now + 1)
+    assert gate.refusal("/stream/1", good, now) == "wrong signature"
+    assert gate.refusal("/link", signed("/link", "other", now=now), now) == "wrong signature"
+    assert gate.refusal("/link", {}, now) == "wrong signature"
+    assert gate.refusal("/link", {"x-why": "no sync login"}, now) == "no sync login"
+    assert gate.refusal("/link", good, now + MAX_SKEW_S + 1) == "its clock is off"
+    assert gate.refusal("/link", good, now) == ""
+    assert gate.refusal("/link", good, now + 1) == "used before"
 
 
 class Phone:
@@ -98,13 +99,16 @@ def linked(scenario) -> None:
     asyncio.run(run())
 
 
-def test_a_wrong_key_gets_a_plain_404():
+def test_a_wrong_key_gets_a_plain_404_and_one_line_in_the_log(caplog):
     async def scenario(relay, phone, _):
-        status, _, _ = await phone.dial("/link", "wrong")
-        assert status == b"404"
+        for _ in range(2):
+            status, _, _ = await phone.dial("/link", "wrong")
+            assert status == b"404"
         assert not relay.up.is_set()
 
-    linked(scenario)
+    with caplog.at_level("INFO", logger="phone_link"):
+        linked(scenario)
+    assert caplog.messages == ["refused '? app ?': 'wrong signature'"]
 
 
 def test_adb_bytes_go_through_the_phone_and_back():
