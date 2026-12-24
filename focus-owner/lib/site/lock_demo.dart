@@ -69,11 +69,13 @@ class _LockDemoState extends State<LockDemo> {
         autofocus: true,
         child: Scaffold(
           appBar: AppBar(
-            leading: IconButton(
-              key: const Key('lock-demo-close'),
-              tooltip: 'Close',
-              icon: const Icon(Icons.close),
-              onPressed: () => Navigator.of(context).pop(),
+            leading: Center(
+              child: IconButton(
+                key: const Key('lock-demo-close'),
+                tooltip: 'Close',
+                icon: const Icon(Icons.close),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
             ),
             title: const Text('The lock: a demo'),
           ),
