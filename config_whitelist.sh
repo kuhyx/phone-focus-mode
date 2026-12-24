@@ -140,6 +140,8 @@ com.kuhy.random_jpg
 com.kuhy.sql_drills
 com.kuhy.system_maintenance
 com.kuhy.parody_factory_builder
+# Plainfix (kuhyx/plainfix, kuhy 2026-12-24): repair guides in plain words.
+com.kuhy.plainfix
 com.kuhy.d30_artillery_sim
 com.kuhy.fifteen_dollar_siege
 # Pacman (kuhyx/pacman-yay-gui) and Issue dashboard (kuhyx/issue-dashboard): the phone's way to these two on kuhy's PC,
