@@ -27,6 +27,10 @@ The day `until` ends it.
 - `com.kuhy.clock` takes the place of the Google clock.
   It must wake you on these days too.
 - `tests/test_policy_heliboard_clock.py` checks the two.
+- `com.kuhy.phone` takes calls and texts.
+  The list keeps `com.kuhy.camera` and `com.kuhy.recorder` too.
+  It also keeps `com.kuhy.calculator` and `com.kuhy.files`.
+  `tests/test_policy_phone_suite.py` checks the five.
 - **Obligations stay.** The lockdown targets distractions, not duties:
   RunnerUp (`org.runnerup`, `org.runnerup.free`) exports the TCX files
   screen-locker's workout verification reads, and punchme

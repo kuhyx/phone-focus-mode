@@ -117,6 +117,13 @@ com.kunzisoft.keepass.libre
 com.kuhy.wake_alarm_sync
 # com.kuhy.clock: kuhy's own clock, to replace Google Clock. kuhy 2026-12-24: its alarms must ring in a lockdown too.
 com.kuhy.clock
+# com.kuhy.phone and the rest of kuhy's stock-app replacements (kuhyx/foss-phone-suite). kuhy 2026-12-24: all of them
+# work in a lockdown. The phone app is the one that takes his calls and texts.
+com.kuhy.phone
+com.kuhy.camera
+com.kuhy.recorder
+com.kuhy.calculator
+com.kuhy.files
 dev.kuhy.todo
 # Kept on purpose: the lockdown targets distractions, not obligations.
 # RunnerUp exports the TCX that screen-locker's workout verification reads;
