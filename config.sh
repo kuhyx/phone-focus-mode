@@ -102,11 +102,13 @@ export LAUNCHER_PACKAGE="com.google.android.apps.nexuslauncher"
 # shellcheck source=config_dnsblock.sh
 . "$SCRIPT_DIR/config_dnsblock.sh"
 
-# The three app allowlists (day, night, prefixes) live in their own file so
+# The app allowlists (day; night and lockdown) live in their own files so
 # this one stays under the 250-line cap. Sourced here so every shell consumer
 # is unchanged; focus_policy.loader follows this include as well.
 # shellcheck source=config_whitelist.sh
 . "$SCRIPT_DIR/config_whitelist.sh"
+# shellcheck source=config_whitelist_night.sh
+. "$SCRIPT_DIR/config_whitelist_night.sh"
 
 # ============================================================
 # BLOCKED SYSTEM APPS

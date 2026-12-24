@@ -1,10 +1,14 @@
 # Workday lockdown whitelist
 
-`LOCKDOWN_WHITELIST` in `config_whitelist.sh`, exported as
-`lockdown_allowed_packages`. Applied while wake-alarm's missed-workday lockdown
-is in force (`LOCKDOWN_UNTIL_EOD` with an inclusive `until` date; lifted by
-`LIFT_LOCKDOWN`), at home or away, inside the curfew window or not. Contract:
-`~/src/wake-alarm/DOCS-wake-enforcement.md`, "Phone stick".
+`config_whitelist_night.sh` holds the list `LOCKDOWN_WHITELIST`.
+The app calls the list `lockdown_allowed_packages`.
+You miss a work day.
+The phone shows only these apps.
+It does this in each place, day and night.
+`LOCKDOWN_UNTIL_EOD` starts it.
+The day `until` ends it.
+`LIFT_LOCKDOWN` stops it.
+`~/src/wake-alarm/DOCS-wake-enforcement.md` has the rules.
 
 - **Exact names only.** The `com.kuhy` / `dev.kuhy` / tachiyomi prefixes do
   not apply in this tier, or every kuhy app would survive a lockdown that

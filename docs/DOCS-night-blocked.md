@@ -1,7 +1,8 @@
 # Night-blocked apps
 
-The apps in `NIGHT_BLOCKED_PACKAGES` (config_whitelist.sh) and why each is
-there. The other lists: DOCS-policy-lists.md.
+`config_whitelist_night.sh` holds the list `NIGHT_BLOCKED_PACKAGES`.
+The phone hides these apps at night.
+`DOCS-policy-lists.md` has the other lists.
 
 ## Why com.kuhy.dufs_client is night-blocked
 

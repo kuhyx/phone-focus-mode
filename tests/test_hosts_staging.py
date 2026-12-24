@@ -204,6 +204,7 @@ def test_missing_supplemental_fails_closed(tmp_path: pathlib.Path) -> None:
         "config_launcher.sh",
         "config_dnsblock.sh",
         "config_whitelist.sh",
+        "config_whitelist_night.sh",
         "deploy_phases.sh",
         "deploy_magisk.sh",
         "strip_workout_hosts.py",

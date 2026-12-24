@@ -21,6 +21,7 @@ _deploy_install_files() {
 	adb_root "cp /data/local/tmp/focus_stage/config_launcher.sh    $REMOTE_DIR/config_launcher.sh"
 	adb_root "cp /data/local/tmp/focus_stage/config_dnsblock.sh    $REMOTE_DIR/config_dnsblock.sh"
 	adb_root "cp /data/local/tmp/focus_stage/config_whitelist.sh   $REMOTE_DIR/config_whitelist.sh"
+	adb_root "cp /data/local/tmp/focus_stage/config_whitelist_night.sh $REMOTE_DIR/config_whitelist_night.sh"
 	adb_root "cp /data/local/tmp/focus_stage/focus_daemon.sh       $REMOTE_DIR/focus_daemon.sh"
 	adb_root "cp /data/local/tmp/focus_stage/daemon_location.sh    $REMOTE_DIR/daemon_location.sh"
 	adb_root "cp /data/local/tmp/focus_stage/daemon_state.sh       $REMOTE_DIR/daemon_state.sh"

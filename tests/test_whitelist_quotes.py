@@ -1,4 +1,4 @@
-"""Gate: no ``"`` inside the quoted allowlists of ``config_whitelist.sh``.
+"""Gate: no ``"`` inside the quoted allowlists of ``config_whitelist*.sh``.
 
 Each list is one double-quoted bash string with comment lines inside it, so a
 ``"`` in a comment ends the string early and silently drops every package after
@@ -11,13 +11,16 @@ from __future__ import annotations
 import pathlib
 import re
 
-CONFIG = pathlib.Path(__file__).resolve().parent.parent / "config_whitelist.sh"
+import pytest
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
 OPEN = re.compile(r'^export [A-Z_]+="$')
 
 
-def test_no_quote_inside_a_quoted_list() -> None:
+@pytest.mark.parametrize("name", ["config_whitelist.sh", "config_whitelist_night.sh"])
+def test_no_quote_inside_a_quoted_list(name: str) -> None:
     inside, bad = False, []
-    for number, line in enumerate(CONFIG.read_text(encoding="utf-8").splitlines(), 1):
+    for number, line in enumerate((REPO / name).read_text(encoding="utf-8").splitlines(), 1):
         if not inside:
             inside = bool(OPEN.match(line))
         elif line.strip() == '"':
