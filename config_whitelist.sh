@@ -144,6 +144,7 @@ com.kuhy.parody_factory_builder
 com.kuhy.plainfix
 # Pielgrzymka (kuhyx/pielgrzymka, kuhy 2026-12-24): the one photo at a papal monument, for the Signal group's bot.
 com.kuhy.pielgrzymka
+com.kuhy.phd_roadmap
 com.kuhy.d30_artillery_sim
 com.kuhy.fifteen_dollar_siege
 # Pacman (kuhyx/pacman-yay-gui) and Issue dashboard (kuhyx/issue-dashboard): the phone's way to these two on kuhy's PC,
