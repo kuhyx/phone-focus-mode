@@ -42,6 +42,7 @@ journalctl --user -u phone-link -n 20
 - `no Google session` means that you must sign in to `Focuser` with Google.
 - `wrong signature` means that the app has an old key.
 - The app gets the new key in 5 minutes.
+- `adb's port is shut` means that the phone shut port 5555.
 
 The phone shuts port 5555 each time it starts up.
 The app gets the port back when the phone joins the home `Wi-Fi`.
