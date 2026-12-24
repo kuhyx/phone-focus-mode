@@ -364,7 +364,7 @@ def test_when_one_side_hangs_up_the_other_hears_it():
     linked(scenario)
 
 
-def test_wake_tells_open_ports_from_not_at_home():
+def test_wake_tells_open_ports_from_no_wifi():
     async def scenario(relay, phone, _):
         assert await relay.wake() is None
         await phone.link()

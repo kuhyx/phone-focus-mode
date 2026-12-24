@@ -56,6 +56,7 @@ class FakeAdb:
         self.devices: dict[str, str] = {}
         self.open = False
         self.wireless = True
+        self.flakes = 0
         self.tcp_port = ""
         self.calls: list[tuple[str, ...]] = []
 
@@ -65,7 +66,9 @@ class FakeAdb:
             return "\n".join(f"{serial}\t{state}" for serial, state in self.devices.items())
         if args[0] == "disconnect":
             self.devices.pop(args[1], None)
-        if args[0] == "connect":
+        if args[0] == "connect" and args[1] != LINKED and self.flakes:
+            self.flakes -= 1
+        elif args[0] == "connect":
             self.devices[args[1]] = "device" if (self.open if args[1] == LINKED else self.wireless) else "offline"
         if args[2:] == ("tcpip", str(ADB_PORT)):
             self.open = True
@@ -135,7 +138,7 @@ def test_a_lost_link_leaves_no_dead_device_behind_once_its_call_is_over():
     assert adb.devices == {}
 
 
-def test_after_a_reboot_at_home_wireless_debugging_opens_the_port():
+def test_after_a_reboot_wireless_debugging_opens_the_port():
     keeper, relay, adb, _ = make([30001, 41000])
     relay.link()
     asyncio.run(keeper.step())
@@ -169,8 +172,48 @@ def test_misses_wait_and_a_new_link_tries_at_once(shut, waits):
     asyncio.run(scenario())
 
 
-def test_kuhy_is_not_asked_again_and_again():
+def test_a_wireless_connect_that_fails_for_no_reason_is_made_again():
+    keeper, relay, adb, _ = make([41000])
+    adb.flakes = 2
+    relay.link()
+    assert asyncio.run(keeper.step()) is None
+    assert adb.devices == {LINKED: "device"}
+    assert (relay.wakes, relay.rests) == (1, 1)
+
+
+def test_a_question_on_the_phone_stays_until_kuhy_answers_it():
     keeper, relay, adb, clock = make([])
+    relay.link()
+
+    async def scenario():
+        clock.now += await keeper.step()
+        assert (relay.wakes, relay.rests) == (1, 0)
+        relay.ports = [41000]  # he tapped Allow
+        assert await keeper.step() is None
+
+    asyncio.run(scenario())
+    assert adb.devices == {LINKED: "device"}
+    assert (relay.wakes, relay.rests) == (2, 1)
+
+
+def test_a_question_left_open_ends_once_a_cable_opened_the_port():
+    keeper, relay, adb, clock = make([])
+    relay.link()
+
+    async def scenario():
+        clock.now += await keeper.step()
+        adb.open = True
+        assert await keeper.step() is None
+        assert await keeper.step() is None
+
+    asyncio.run(scenario())
+    assert adb.devices == {LINKED: "device"}
+    assert (relay.wakes, relay.rests) == (1, 1)
+
+
+def test_a_phone_that_turns_adb_away_is_tried_less_and_less():
+    keeper, relay, adb, clock = make([41000])
+    adb.wireless = False
     relay.link()
 
     async def scenario():
@@ -179,12 +222,16 @@ def test_kuhy_is_not_asked_again_and_again():
             clock.now += 60
 
     asyncio.run(scenario())
-    assert relay.wakes == 7  # in 6 h: at 0, 5, 15, 35, 75, 155 and 315 minutes
+    assert relay.wakes == relay.rests == 7  # in 6 h: at 0, 5, 15, 35, 75, 155 and 315 minutes
+
+
+def test_nothing_is_tried_while_the_phone_asks_to_allow_this_pc():
+    keeper, relay, adb, clock = make([])
+    relay.link()
     adb.devices = {LINKED: "unauthorized"}
-    before = adb.count("connect")
     clock.now += WAKE_FIRST_S * 1000
     assert asyncio.run(keeper.step()) is None
-    assert adb.count("connect") == before
+    assert adb.count("connect") == 0
 
 
 def test_adb_commands_take_turns(tmp_path, monkeypatch):

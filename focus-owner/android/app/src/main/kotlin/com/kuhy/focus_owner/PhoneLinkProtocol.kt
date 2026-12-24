@@ -14,7 +14,7 @@ internal sealed interface LinkOrder {
     /** Dial in again as [stream] and join it to the phone's own loopback [port]. */
     data class Open(val stream: String, val port: Int) : LinkOrder
 
-    /** Switch wireless debugging on and say which ports answer, or `away`: adb is off after a reboot. */
+    /** Switch wireless debugging on and say which ports answer, or `away` without Wi-Fi: adb is off after a reboot. */
     data object Wake : LinkOrder
 
     /** Switch wireless debugging off again. */

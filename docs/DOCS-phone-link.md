@@ -58,9 +58,14 @@ journalctl --user -u phone-link -n 20
 - `adb's port is shut` means that the phone shut port 5555.
 
 The phone shuts port 5555 each time it starts up.
-The app gets the port back when the phone joins the home `Wi-Fi`.
-A `USB` lead gets it back in any place.
-The phone may ask you about `wireless debugging` the first time.
+The app gets the port back when the phone joins a `Wi-Fi`.
+You can use each `Wi-Fi`.
+You can use the `hotspot` of a second phone too.
+The phone can then leave the `Wi-Fi`.
+The phone keeps the port on the SIM card.
+A `USB` lead gets the port back too.
+Android does not give the port back on the SIM card.
+The phone asks you about `wireless debugging` on a new `Wi-Fi`.
 You tick `Always allow on this network` and tap `Allow`.
 
 ## You ship both halves

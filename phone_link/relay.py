@@ -189,7 +189,7 @@ class Relay:
             writer.transport.abort()
 
     async def wake(self) -> list[int] | None:
-        """Have the phone switch wireless debugging on; its open ports, or None away from home."""
+        """Have the phone switch wireless debugging on; its open ports, or None when Android cannot start it."""
         if self._control is None:
             return None
         self._ports = asyncio.get_running_loop().create_future()

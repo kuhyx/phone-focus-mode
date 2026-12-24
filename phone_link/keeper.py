@@ -26,6 +26,8 @@ RETRY_S = (5, 15, 30, 30, 30, 300)
 SHUT_S = (15, 15, 15, 300)
 # adb gives up on a handshake after 10 s, but a very slow line still completes it.
 SETTLE_S = 30
+# One in four connects to wireless debugging fails for no reason (Android 17, measured 2026-12-24).
+WIRELESS_TRIES = 4
 WAKE_FIRST_S = 300
 WAKE_LAST_S = 6 * 3600
 
@@ -76,6 +78,7 @@ class Keeper:
         self._try_at = 0.0
         self._wake_at = 0.0
         self._wake_gap = WAKE_FIRST_S
+        self._asking = False
 
     async def step(self) -> float | None:
         """Do what is due; return the seconds until the next try, None when only a change matters."""
@@ -112,6 +115,10 @@ class Keeper:
                 await self._adb("disconnect", LINKED)
                 return pause
         self._misses, self._wake_at, self._wake_gap = 0, 0.0, WAKE_FIRST_S
+        if self._asking:
+            # A cable opened the port. Left on, wireless debugging would ask kuhy on each new Wi-Fi.
+            self._relay.rest()
+            self._asking = False
         if not self._awake_app:
             # Doze would cut the app off the network while the phone lies still.
             await self._adb("-s", LINKED, "shell", "dumpsys", "deviceidle", "whitelist", f"+{APP}")
@@ -145,15 +152,20 @@ class Keeper:
         return state
 
     async def _recover(self) -> bool:
-        """Open adb's port again after a reboot, through wireless debugging; only works on home Wi-Fi.
+        """Open adb's port again after a reboot, through wireless debugging; Android has it on Wi-Fi only.
 
-        The first time, the phone asks kuhy to allow it on this network, so tries get rarer and rarer.
+        On a Wi-Fi that is new to it, Android asks kuhy first. Until he allows it no port is open, and
+        switching wireless debugging off would take the question away.
         """
         if self._clock() < self._wake_at:
             return False
         ports = await self._relay.wake()
         if ports is None:
-            log.info("adb's port is shut since the phone restarted: it opens on home Wi-Fi, or with a cable")
+            log.info("adb's port is shut since the phone restarted: it opens on any Wi-Fi or hotspot, or with a cable")
+            return False
+        if not ports:
+            self._asking = True
+            log.info("wake: no open port, the phone may be asking to allow wireless debugging on this Wi-Fi")
             return False
         log.info("wake: %d open ports", len(ports))
         self._wake_at = self._clock() + self._wake_gap
@@ -164,16 +176,18 @@ class Keeper:
                     return True
         finally:
             self._relay.rest()
+            self._asking = False
         return False
 
     async def _open_port(self, port: int) -> bool:
         server = await asyncio.start_server(partial(self._relay.from_adb, port=port), "127.0.0.1", 0)
         name = f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
         try:
-            if await self._connect(name) != "device":
-                return False
-            await self._adb("-s", name, "tcpip", str(ADB_PORT))
-            return True
+            for _ in range(WIRELESS_TRIES):
+                if await self._connect(name) == "device":
+                    await self._adb("-s", name, "tcpip", str(ADB_PORT))
+                    return True
+            return False
         finally:
             await self._adb("disconnect", name)
             server.close()
