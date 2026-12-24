@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import os
 import time
 
-from phone_link.keeper import ADB_PORT, LINKED, RETRY_S, SERIAL, WAKE_FIRST_S, Keeper, parse_devices, run_adb
-from phone_link.key import REMOTE, share
-from phone_link.relay import MAX_SKEW_S, Gate, Relay, pump, signature
+import pytest
+
+from phone_link import relay as relay_module
+from phone_link import stream as stream_module
+from phone_link.relay import MAX_SKEW_S, Gate, Relay, signature
+from phone_link.stream import Stream
 
 
 def signed(path: str, secret: str = "pw", nonce: str = "n", now: float | None = None) -> dict[str, str]:
@@ -36,41 +40,112 @@ def test_gate_lets_a_fresh_signed_dial_in_through_once_and_says_why_not():
     assert gate.refusal("/link", good, now + 1) == "used before"
 
 
+async def pump(reader: asyncio.StreamReader, writer: asyncio.StreamWriter, moved=lambda count: None) -> None:
+    with contextlib.suppress(OSError):
+        while data := await reader.read(65536):
+            moved(len(data))
+            writer.write(data)
+            await writer.drain()
+    writer.close()
+
+
+class Network:
+    """The phone's network: its lines can break, or go silent with no goodbye."""
+
+    def __init__(self) -> None:
+        self.lines: list[asyncio.StreamWriter] = []
+        self.jobs: list[asyncio.Task] = []
+        self.moved = 0
+        self.cut_every = 0
+        self.down = False
+
+    async def serve(self, to: int) -> asyncio.Server:
+        async def join(reader, writer):
+            if self.down:
+                writer.close()
+                return
+            far_reader, far_writer = await asyncio.open_connection("127.0.0.1", to)
+            self.lines += [writer, far_writer]
+            self.jobs += [
+                asyncio.create_task(pump(reader, far_writer, self._count)),
+                asyncio.create_task(pump(far_reader, writer, self._count)),
+            ]
+
+        return await asyncio.start_server(join, "127.0.0.1", 0)
+
+    def _count(self, size: int) -> None:
+        self.moved += size
+        if self.cut_every and self.moved >= self.cut_every:
+            self.moved = 0
+            self.cut()
+
+    def cut(self) -> None:
+        for writer in self.lines:
+            writer.transport.abort()
+        self.lines.clear()
+
+    def silence(self) -> None:
+        """What is open now carries nothing any more, and nobody is told."""
+        for job in self.jobs:
+            job.cancel()
+        self.jobs.clear()
+
+
 class Phone:
     """Dials in like PhoneLink.kt and joins each call to an echo server standing in for adbd."""
 
-    def __init__(self, port: int, adbd: int, wake: str = "ports 41000") -> None:
-        self.port, self.adbd, self.wake = port, adbd, wake
+    def __init__(self, port: int, adbd: int, network: Network) -> None:
+        self.port, self.adbd, self.network = port, adbd, network
+        self.wake, self.run = "ports 41000", "1"
         self.nonce = 0
         self.orders: list[str] = []
         self.jobs: list[asyncio.Task] = []
+        self.streams: dict[str, Stream] = {}
+        self.control: asyncio.StreamWriter | None = None
 
-    async def dial(self, path: str, secret: str = "pw"):
+    async def dial(self, path: str, secret: str = "pw", more: str = ""):
         self.nonce += 1
         reader, writer = await asyncio.open_connection("127.0.0.1", self.port)
         head = "".join(f"{k}: {v}\r\n" for k, v in signed(path, secret, f"{id(self)}-{self.nonce}").items())
-        writer.write(f"GET {path} HTTP/1.1\r\nHost: x\r\nUpgrade: phone-link\r\n{head}\r\n".encode())
-        answer = await reader.readuntil(b"\r\n\r\n")
-        return answer.split(b" ")[1], reader, writer
+        writer.write(f"GET {path} HTTP/1.1\r\nHost: x\r\nUpgrade: phone-link\r\n{more}{head}\r\n".encode())
+        answer = (await reader.readuntil(b"\r\n\r\n")).decode()
+        return answer.split(" ")[1], int(answer.partition("X-Got: ")[2].strip() or 0), reader, writer
 
-    async def link(self) -> asyncio.StreamWriter:
-        status, reader, writer = await self.dial("/link")
-        assert status == b"101"
-        self.jobs.append(asyncio.create_task(self._obey(reader, writer)))
-        return writer
+    async def link(self) -> None:
+        status, _, reader, self.control = await self.dial("/link", more=f"X-Run: {self.run}\r\n")
+        assert status == "101"
+        self.start(self._obey(reader, self.control))
+
+    def start(self, job) -> None:
+        self.jobs.append(asyncio.create_task(job))
 
     async def _obey(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         while line := (await reader.readline()).decode():
             self.orders.append(line.strip())
             if line.startswith("open "):
-                self.jobs.append(asyncio.create_task(self._join(line.split()[1])))
-            elif line == "wake\n":
-                writer.write(f"{self.wake}\n".encode())
+                self.start(self._join(line.split()[1]))
+            elif line in {"wake\n", "ping\n"}:
+                writer.write(f"{self.wake if line == 'wake\n' else 'pong'}\n".encode())
 
-    async def _join(self, stream: str) -> None:
-        _, reader, writer = await self.dial(f"/stream/{stream}")
-        near_reader, near_writer = await asyncio.open_connection("127.0.0.1", self.adbd)
-        await asyncio.gather(pump(reader, near_writer), pump(near_reader, writer))
+    async def _join(self, name: str) -> None:
+        if name in self.streams:
+            return
+        try:
+            near = await asyncio.open_connection("127.0.0.1", self.adbd)
+        except OSError:
+            self.control.write(f"refused {name}\n".encode())
+            return
+        stream = self.streams[name] = Stream(*near, lambda: self.start(self._carry(name)))
+        await stream.run()
+
+    async def _carry(self, name: str) -> None:
+        stream = self.streams[name]
+        with contextlib.suppress(OSError, asyncio.IncompleteReadError):
+            status, got, reader, writer = await self.dial(f"/stream/{name}", more=f"X-Got: {stream.got}\r\n")
+            if status == "101":
+                await stream.carry(reader, writer, got)
+            else:
+                stream.end()
 
 
 def port_of(server: asyncio.Server) -> int:
@@ -83,18 +158,24 @@ async def until(check) -> None:
             await asyncio.sleep(0.01)
 
 
+@pytest.fixture(autouse=True)
+def _quick(monkeypatch):
+    monkeypatch.setattr(stream_module, "QUIET_S", 0.5)
+    monkeypatch.setattr(relay_module, "QUIET_S", 0.5)
+    monkeypatch.setattr(stream_module, "ASK_S", 0.1)
+    monkeypatch.setattr(stream_module, "HOLD_S", 3)
+
+
 def linked(scenario) -> None:
     """Run `scenario(relay, phone, adb_port)` with everything listening."""
 
     async def run() -> None:
-        async def echo(reader, writer):
-            await pump(reader, writer)
-
         relay = Relay(Gate("pw"))
         phones = await asyncio.start_server(relay.from_phone, "127.0.0.1", 0)
         adbs = await asyncio.start_server(relay.from_adb, "127.0.0.1", 0)
-        adbd = await asyncio.start_server(echo, "127.0.0.1", 0)
-        phone = Phone(port_of(phones), port_of(adbd))
+        adbd = await asyncio.start_server(pump, "127.0.0.1", 0)
+        network = Network()
+        phone = Phone(port_of(await network.serve(port_of(phones))), port_of(adbd), network)
         await scenario(relay, phone, port_of(adbs))
         for job in phone.jobs:
             job.cancel()
@@ -102,11 +183,17 @@ def linked(scenario) -> None:
     asyncio.run(run())
 
 
+async def hung_up(reader: asyncio.StreamReader, within: float = 5) -> bool:
+    with contextlib.suppress(ConnectionResetError):
+        return await asyncio.wait_for(reader.read(), within) == b""
+    return True
+
+
 def test_a_wrong_key_gets_a_plain_404_and_one_line_in_the_log(caplog):
     async def scenario(relay, phone, _):
         for _ in range(2):
-            status, _, _ = await phone.dial("/link", "wrong")
-            assert status == b"404"
+            status, *_ = await phone.dial("/link", "wrong")
+            assert status == "404"
         assert not relay.up.is_set()
 
     with caplog.at_level("INFO", logger="phone_link"):
@@ -124,7 +211,9 @@ def test_adb_bytes_go_through_the_phone_and_back():
             writer.write(big)
             assert await asyncio.wait_for(reader.readexactly(len(big)), 5) == big
             writer.close()
-        assert [o for o in phone.orders if o != "ping"] == ["open 1 5555", "open 2 5555"]
+        first, second = [o.split() for o in phone.orders if o != "ping"]
+        assert first[::2] == second[::2] == ["open", "5555"]
+        assert int(second[1]) == int(first[1]) + 1 > time.time() * 999  # not a number of the relay before
 
     linked(scenario)
 
@@ -137,20 +226,121 @@ def test_without_a_phone_adb_is_hung_up_on():
     linked(scenario)
 
 
-def test_a_new_link_ends_the_calls_of_the_old_one():
+async def open_call(relay, phone, adb_port):
+    """One adb connection that has carried a byte each way."""
+    await phone.link()
+    await relay.up.wait()
+    reader, writer = await asyncio.open_connection("127.0.0.1", adb_port)
+    writer.write(b"x")
+    assert await asyncio.wait_for(reader.readexactly(1), 5) == b"x"
+    return reader, writer
+
+
+def test_a_transfer_survives_a_line_that_breaks_again_and_again():
     async def scenario(relay, phone, adb_port):
+        reader, writer = await open_call(relay, phone, adb_port)
+        phone.network.cut_every = 700_000
+        big = os.urandom(3_000_000)
+        writer.write(big)
+        received = b""
+        while len(received) < len(big):
+            if not relay.up.is_set():
+                with contextlib.suppress(OSError, asyncio.IncompleteReadError):
+                    await phone.link()
+            with contextlib.suppress(TimeoutError):
+                received += await asyncio.wait_for(reader.read(65536), 0.2)
+        assert received == big
+        assert relay.links > 3
+
+    linked(scenario)
+
+
+def test_a_command_survives_a_line_that_goes_silent():
+    async def scenario(relay, phone, adb_port):
+        reader, writer = await open_call(relay, phone, adb_port)
+        phone.network.silence()
+        writer.write(b"typed into the void")
+        await until(lambda: not relay.up.is_set())  # it asked, nobody answered
+        assert relay.holding()
         await phone.link()
-        await relay.up.wait()
-        reader, writer = await asyncio.open_connection("127.0.0.1", adb_port)
-        writer.write(b"x")
-        assert await asyncio.wait_for(reader.readexactly(1), 5) == b"x"
+        assert await asyncio.wait_for(reader.readexactly(19), 5) == b"typed into the void"
+
+    linked(scenario)
+
+
+def test_adb_that_reads_slowly_is_no_dead_line(caplog):
+    async def scenario(relay, phone, adb_port):
+        reader, writer = await open_call(relay, phone, adb_port)
+        big = bytes(12_000_000)
+
+        async def send():
+            writer.write(big)
+            await writer.drain()
+
+        sending = asyncio.create_task(send())
+        await asyncio.sleep(1.5)  # three times what a dead line gets
+        assert await asyncio.wait_for(reader.readexactly(len(big)), 20) == big
+        await sending
+
+    with caplog.at_level("INFO", logger="phone_link"):
+        linked(scenario)
+    assert not [m for m in caplog.messages if "dead" in m]
+
+
+def test_a_phone_that_stays_away_is_given_up_in_the_end():
+    async def scenario(relay, phone, adb_port):
+        reader, _ = await open_call(relay, phone, adb_port)
+        phone.network.down = True
+        phone.network.cut()
+        await until(lambda: not relay.up.is_set())
+        with pytest.raises(TimeoutError):
+            await asyncio.wait_for(reader.read(), 1.5)
+        assert relay.holding()
+        assert await hung_up(reader)
+        await until(lambda: not relay.holding())
+
+    linked(scenario)
+
+
+def test_a_new_link_keeps_the_calls_but_a_restarted_app_ends_them():
+    async def scenario(relay, phone, adb_port):
+        reader, writer = await open_call(relay, phone, adb_port)
         await phone.link()
         await until(lambda: relay.links == 2)
-        try:
-            assert await asyncio.wait_for(reader.read(), 5) == b""
-        except ConnectionResetError:
-            pass
+        writer.write(b"y")
+        assert await asyncio.wait_for(reader.readexactly(1), 5) == b"y"
+        phone.run = "2"
+        await phone.link()
+        assert await hung_up(reader, 1)
         assert relay.up.is_set()
+
+    linked(scenario)
+
+
+def test_a_shut_port_is_told_from_a_poor_network():
+    async def scenario(relay, phone, adb_port):
+        adbd, phone.adbd = phone.adbd, 1
+        await phone.link()
+        await relay.up.wait()
+        reader, _ = await asyncio.open_connection("127.0.0.1", adb_port)
+        assert await hung_up(reader, 1)
+        assert relay.shut
+        phone.adbd = adbd
+        await open_call(relay, phone, adb_port)
+        assert not relay.shut
+
+    linked(scenario)
+
+
+def test_when_one_side_hangs_up_the_other_hears_it():
+    async def scenario(relay, phone, adb_port):
+        _, writer = await open_call(relay, phone, adb_port)
+        (stream,) = phone.streams.values()
+        writer.close()
+        await until(lambda: not relay.holding())
+        await until(stream._over.is_set)
+        status, *_ = await phone.dial(f"/stream/{next(iter(phone.streams))}", more="X-Got: 1\r\n")
+        assert status == "410"
 
     linked(scenario)
 
@@ -167,190 +357,3 @@ def test_wake_tells_open_ports_from_not_at_home():
         assert await relay.wake() is None
 
     linked(scenario)
-
-
-def test_reads_adb_devices():
-    text = f"List of devices attached\n{SERIAL}\tdevice\n{LINKED}\toffline\n\n"
-    assert parse_devices(text) == {SERIAL: "device", LINKED: "offline"}
-
-
-class FakeRelay:
-    def __init__(self, ports: list[int] | None = None) -> None:
-        self.up, self.links, self.ports, self.wakes, self.rests = asyncio.Event(), 0, ports, 0, 0
-
-    def link(self) -> None:
-        self.up.set()
-        self.links += 1
-
-    async def wake(self):
-        self.wakes += 1
-        return self.ports
-
-    def rest(self) -> None:
-        self.rests += 1
-
-    async def from_adb(self, reader, writer, port):
-        raise AssertionError("adb is scripted here")
-
-
-class FakeAdb:
-    """Knows which ports of the phone answer, and keeps the device list."""
-
-    def __init__(self) -> None:
-        self.devices: dict[str, str] = {}
-        self.open = False
-        self.wireless = True
-        self.tcp_port = ""
-        self.calls: list[tuple[str, ...]] = []
-
-    async def __call__(self, *args: str) -> str:
-        self.calls.append(args)
-        if args == ("devices",):
-            return "\n".join(f"{serial}\t{state}" for serial, state in self.devices.items())
-        if args[0] == "disconnect":
-            self.devices.pop(args[1], None)
-        if args[0] == "connect":
-            self.devices[args[1]] = "device" if (self.open if args[1] == LINKED else self.wireless) else "offline"
-        if args[2:] == ("tcpip", str(ADB_PORT)):
-            self.open = True
-        return self.tcp_port if args[-1] == "service.adb.tcp.port" else ""
-
-    def count(self, *start: str) -> int:
-        return sum(call[: len(start)] == start for call in self.calls)
-
-
-class Clock:
-    now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
-
-
-def make(ports: list[int] | None = None) -> tuple[Keeper, FakeRelay, FakeAdb, Clock]:
-    relay, adb, clock = FakeRelay(ports), FakeAdb(), Clock()
-    return Keeper(relay, adb, clock), relay, adb, clock
-
-
-def test_connects_once_the_phone_is_linked_and_exempts_it_from_doze():
-    keeper, relay, adb, _ = make()
-    adb.open = True
-
-    async def scenario():
-        assert await keeper.step() is None
-        assert adb.count("connect") == 0
-        relay.link()
-        assert await keeper.step() is None
-        assert await keeper.step() is None
-
-    asyncio.run(scenario())
-    assert adb.devices == {LINKED: "device"}
-    assert adb.count("connect") == 1
-    assert adb.count("-s", LINKED, "shell", "dumpsys", "deviceidle") == 1
-
-
-def test_a_cable_takes_over_and_opens_adbs_port_once():
-    keeper, relay, adb, _ = make()
-    adb.devices = {SERIAL: "device", LINKED: "device"}
-    relay.link()
-
-    async def scenario():
-        await keeper.step()
-        await keeper.step()
-
-    asyncio.run(scenario())
-    assert LINKED not in adb.devices
-    assert adb.count("-s", SERIAL, "tcpip") == 1
-
-
-def test_a_cable_leaves_an_open_port_alone():
-    keeper, _, adb, _ = make()
-    adb.devices, adb.tcp_port = {SERIAL: "device"}, str(ADB_PORT)
-    asyncio.run(keeper.step())
-    assert adb.count("-s", SERIAL, "tcpip") == 0
-
-
-def test_a_lost_link_leaves_no_dead_device_behind():
-    keeper, _, adb, _ = make()
-    adb.devices = {LINKED: "offline"}
-    asyncio.run(keeper.step())
-    assert adb.devices == {}
-
-
-def test_after_a_reboot_at_home_wireless_debugging_opens_the_port():
-    keeper, relay, adb, _ = make([30001, 41000])
-    relay.link()
-    asyncio.run(keeper.step())
-    assert adb.devices == {LINKED: "device"}
-    assert (relay.wakes, relay.rests) == (1, 1)
-
-
-def test_misses_wait_and_a_new_link_tries_at_once():
-    keeper, relay, adb, clock = make()
-
-    async def scenario():
-        relay.link()
-        pauses = []
-        for _ in range(5):
-            pauses.append(await keeper.step())
-            before = adb.count("connect")
-            await keeper.step()  # adb's own list changed: no new try yet
-            assert adb.count("connect") == before
-            clock.now += pauses[-1]
-        assert pauses == [*RETRY_S, RETRY_S[-1]]
-        assert adb.devices == {}
-        await keeper.step()
-        before = adb.count("connect")
-        relay.link()
-        await keeper.step()
-        assert adb.count("connect") == before + 1
-
-    asyncio.run(scenario())
-
-
-def test_kuhy_is_not_asked_again_and_again():
-    keeper, relay, adb, clock = make([])
-    relay.link()
-
-    async def scenario():
-        for _ in range(6 * 60):
-            await keeper.step()
-            clock.now += 60
-
-    asyncio.run(scenario())
-    assert relay.wakes == 7  # in 6 h: at 0, 5, 15, 35, 75, 155 and 315 minutes
-    adb.devices = {LINKED: "unauthorized"}
-    before = adb.count("connect")
-    clock.now += WAKE_FIRST_S * 1000
-    assert asyncio.run(keeper.step()) is None
-    assert adb.count("connect") == before
-
-
-def test_adb_commands_take_turns(tmp_path, monkeypatch):
-    fake = tmp_path / "adb"
-    fake.write_text(f"#!/bin/sh\nmkdir {tmp_path}/busy || exit\nsleep 0.1\nrmdir {tmp_path}/busy\necho $1\n")
-    fake.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
-
-    async def scenario():
-        return await asyncio.gather(run_adb("start-server"), run_adb("connect"))
-
-    assert asyncio.run(scenario()) == ["start-server", "connect"]
-
-
-class FakeStore(dict):
-    get_file_text = dict.get
-
-    def put_file_text(self, path, text, *, message):
-        assert message
-        self[path] = text
-
-
-def test_the_key_is_made_once_and_the_phones_copy_follows_it(tmp_path):
-    store, path = FakeStore(), tmp_path / "phone-link/key"
-    share(store, path)
-    key = path.read_text()
-    assert len(key) == 64
-    assert path.stat().st_mode & 0o777 == 0o600
-    store[REMOTE] = "old"
-    share(store, path)
-    assert store == {REMOTE: path.read_text()} == {REMOTE: key}

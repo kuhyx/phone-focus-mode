@@ -20,7 +20,12 @@ LINKED = f"{SERIAL}:{LINK_PORT}"
 APP = "com.kuhy.focus_owner"
 ADB_PORT = 5555
 ADB_S = 30
-RETRY_S = (15, 15, 15, 300)
+# After a miss: on a poor network the next try may do; while the phone shuts adb's port only kuhy can help.
+# Each try costs mobile data, so they get rare in the end.
+RETRY_S = (5, 15, 30, 30, 30, 300)
+SHUT_S = (15, 15, 15, 300)
+# adb gives up on a handshake after 10 s, but a very slow line still completes it.
+SETTLE_S = 30
 WAKE_FIRST_S = 300
 WAKE_LAST_S = 6 * 3600
 
@@ -79,7 +84,8 @@ class Keeper:
             return await self._cabled(devices)
         self._cable_seen = False
         if not self._relay.up.is_set():
-            if LINKED in devices:
+            # What runs on the phone waits for the next line; only a call that is over leaves a dead device.
+            if LINKED in devices and not self._relay.holding():
                 await self._adb("disconnect", LINKED)
             return None
         if self._relay.links != self._link:
@@ -91,13 +97,19 @@ class Keeper:
             # A failed connect changes adb's list too, which must not start the next one.
             if self._clock() < self._try_at:
                 return self._try_at - self._clock()
-            if not await self._connect(LINKED) and not (await self._recover() and await self._connect(LINKED)):
-                pause = RETRY_S[min(self._misses, len(RETRY_S) - 1)]
+            state = await self._connect(LINKED)
+            shut = state != "device" and self._relay.shut
+            if shut and await self._recover():
+                state = await self._connect(LINKED)
+            if state == "unauthorized":
+                return None
+            if state != "device":
+                pauses = SHUT_S if shut else RETRY_S
+                pause = pauses[min(self._misses, len(pauses) - 1)]
                 self._misses += 1
                 self._try_at = self._clock() + pause
-                if pause == RETRY_S[-1]:
-                    # A dead entry would make every `adb` without -s say "more than one device".
-                    await self._adb("disconnect", LINKED)
+                # A dead entry would make every `adb` without -s say "more than one device".
+                await self._adb("disconnect", LINKED)
                 return pause
         self._misses, self._wake_at, self._wake_gap = 0, 0.0, WAKE_FIRST_S
         if not self._awake_app:
@@ -120,12 +132,17 @@ class Keeper:
     async def _devices(self) -> dict[str, str]:
         return parse_devices(await self._adb("devices"))
 
-    async def _connect(self, name: str) -> bool:
+    async def _connect(self, name: str) -> str:
+        """Connect adb to `name`; the state it ends in, "device" when all is well."""
         await self._adb("disconnect", name)
         said = await self._adb("connect", name)
-        good = (await self._devices()).get(name) == "device"
-        log.info("connect %s: %s", name, "ok" if good else said)
-        return good
+        late = self._clock() + SETTLE_S
+        while (state := (await self._devices()).get(name, "")) in {"offline", "connecting"}:
+            if not self._relay.holding() or self._clock() >= late:
+                break
+            await asyncio.sleep(1)
+        log.info("connect %s: %s", name, "ok" if state == "device" else said)
+        return state
 
     async def _recover(self) -> bool:
         """Open adb's port again after a reboot, through wireless debugging; only works on home Wi-Fi.
@@ -153,7 +170,7 @@ class Keeper:
         server = await asyncio.start_server(partial(self._relay.from_adb, port=port), "127.0.0.1", 0)
         name = f"127.0.0.1:{server.sockets[0].getsockname()[1]}"
         try:
-            if not await self._connect(name):
+            if await self._connect(name) != "device":
                 return False
             await self._adb("-s", name, "tcpip", str(ADB_PORT))
             return True

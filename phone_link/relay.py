@@ -3,12 +3,12 @@
 No VPN and no cable: the phone (focus_owner's PhoneLink.kt) opens one control connection to Caddy, which
 hands the upgraded connection to this service on loopback. For each adb connection to ADB_PORT the relay
 asks the phone, over the control connection, to dial in once more and join that call to its own adbd.
+On mobile data both kinds of line break often: a call lives on in stream.py until the phone dials in again.
 """
 
 from __future__ import annotations
 
 import asyncio
-import contextlib
 import hashlib
 import hmac
 import itertools
@@ -16,12 +16,14 @@ import logging
 import time
 from collections.abc import Callable
 
+from phone_link.stream import QUIET_S, Stream
+
 UPGRADE = "phone-link"
+SWITCH = "101 Switching Protocols"
 MAX_SKEW_S = 300
 PING_S = 240
 ANSWER_S = 20
 WAKE_S = 60
-CHUNK = 65536
 REFUSED_LOG_S = 60
 
 log = logging.getLogger("phone_link")
@@ -57,12 +59,13 @@ class Gate:
         return ""
 
 
-async def pump(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-    """Copy one direction until it ends, then close the other side."""
-    with contextlib.suppress(OSError):
-        while data := await reader.read(CHUNK):
-            writer.write(data)
-            await writer.drain()
+def answer(writer: asyncio.StreamWriter, status: str, got: int | None = None) -> None:
+    """Take a dial-in (SWITCH; `got` is how much of its call came through so far) or turn it away."""
+    if status == SWITCH:
+        upgrade = f"Connection: Upgrade\r\nUpgrade: {UPGRADE}\r\n" + ("" if got is None else f"X-Got: {got}\r\n")
+        writer.write(f"HTTP/1.1 {status}\r\n{upgrade}\r\n".encode())
+        return
+    writer.write(f"HTTP/1.1 {status}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode())
     writer.close()
 
 
@@ -72,20 +75,29 @@ class Relay:
     def __init__(self, gate: Gate, changed: Callable[[], None] = lambda: None) -> None:
         self._gate = gate
         self._changed = changed
-        self._streams: set[asyncio.StreamWriter] = set()
-        self._ids = itertools.count(1)
-        self._waiting: dict[str, asyncio.Future] = {}
+        self._streams: dict[str, Stream] = {}
+        # From the clock, so that a call of the relay before this one never gets a call of this one.
+        self._ids = itertools.count(int(time.time() * 1000))
         self._control: asyncio.StreamWriter | None = None
+        self._run = ""
+        self._heard = 0.0
+        self._probing: asyncio.Task | None = None
         self._ports: asyncio.Future | None = None
         self._refused_at = float("-inf")
         self.up = asyncio.Event()
         self.links = 0
+        # The phone's last word on the port adb wants: nothing listens there.
+        self.shut = False
+
+    def holding(self) -> bool:
+        """Whether an adb connection is open, with or without a line to the phone right now."""
+        return bool(self._streams)
 
     async def from_phone(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         """Take one dial-in that Caddy passed on: `/link` is the control one, `/stream/<id>` a call."""
         try:
             head = (await asyncio.wait_for(reader.readuntil(b"\r\n\r\n"), ANSWER_S)).decode("latin-1")
-        except (TimeoutError, asyncio.IncompleteReadError, asyncio.LimitOverrunError):
+        except (TimeoutError, OSError, asyncio.IncompleteReadError, asyncio.LimitOverrunError):
             writer.close()
             return
         request, *lines = head.split("\r\n")
@@ -98,35 +110,44 @@ class Relay:
             if time.monotonic() - self._refused_at >= REFUSED_LOG_S:
                 self._refused_at = time.monotonic()
                 log.info("refused %s: %s", caller, ascii(refusal[:200]))
-            writer.write(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
-            writer.close()
-            return
-        writer.write(f"HTTP/1.1 101 Switching Protocols\r\nConnection: Upgrade\r\nUpgrade: {UPGRADE}\r\n\r\n".encode())
-        # Only now: an unsigned request must not use up a call that waits.
-        call = self._waiting.pop(path.removeprefix("/stream/"), None)
-        if path == "/link":
+            answer(writer, "404 Not Found")
+        elif path == "/link":
             log.info("phone: linked from %s", caller)
-            await self._hold(reader, writer)
-        elif call is not None and not call.done():
-            call.set_result((reader, writer))
+            answer(writer, SWITCH)
+            await self._hold(reader, writer, headers.get("x-run", ""))
+        elif stream := self._streams.get(path.removeprefix("/stream/")):
+            self.shut = False
+            got = headers.get("x-got", "")
+            answer(writer, SWITCH, stream.got)
+            await stream.carry(reader, writer, int(got) if got.isdecimal() else 0, raw=not got)
+            if not got and not stream.got:
+                self.shut = True  # An app before X-Got says it this way.
         else:
-            writer.close()
+            answer(writer, "410 Gone")
 
-    async def _hold(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+    async def _hold(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, run: str) -> None:
         """Keep the control connection; a newer one replaces it, two missed answers end it."""
         if self._control is not None:
             self._control.close()
-        self._drop_streams()
-        self._control = writer
+        if run != self._run or not run:
+            self._end_streams()  # The app started again: its half of each call is gone.
+        self._control, self._run = writer, run
+        self._heard = time.monotonic()
         self.links += 1
         self.up.set()
         self._changed()
         pinging = asyncio.create_task(self._ping(writer))
         try:
             while line := await asyncio.wait_for(reader.readline(), 2 * PING_S + ANSWER_S):
+                self._heard = time.monotonic()
                 word, *rest = line.decode("latin-1").split() or [""]
                 if word in {"ports", "away"} and self._ports is not None and not self._ports.done():
                     self._ports.set_result([int(p) for p in rest if p.isdecimal()] if word == "ports" else None)
+                elif word == "ping":
+                    writer.write(b"pong\n")
+                elif word == "refused" and (stream := self._streams.get("".join(rest))):
+                    self.shut = True
+                    stream.end()
         except (TimeoutError, OSError):
             pass
         finally:
@@ -136,30 +157,34 @@ class Relay:
                 self._control = None
                 self.up.clear()
                 log.info("phone: gone")
-                self._drop_streams()
+                if not run:
+                    self._end_streams()
                 self._changed()
 
-    def _drop_streams(self) -> None:
-        """End every joined call: a phone that changed networks says no goodbye, and adb would hang on it."""
-        for writer in self._streams:
-            writer.transport.abort()
+    def _end_streams(self) -> None:
+        for stream in self._streams.values():
+            stream.end()
 
     async def _ping(self, writer: asyncio.StreamWriter) -> None:
         while True:
             writer.write(b"ping\n")
             await asyncio.sleep(PING_S)
 
-    async def call(self, port: int) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
-        """Ask the phone to join a new stream to its own loopback `port`."""
+    def _open(self, name: str, port: int) -> None:
+        """Ask the phone to dial in for this call, and find out whether it still hears us."""
         if self._control is None:
-            raise ConnectionError("the phone is not linked")
-        name = str(next(self._ids))
-        answer = self._waiting[name] = asyncio.get_running_loop().create_future()
+            return
         self._control.write(f"open {name} {port}\n".encode())
-        try:
-            return await asyncio.wait_for(answer, ANSWER_S)
-        finally:
-            self._waiting.pop(name, None)
+        if self._probing is None or self._probing.done():
+            self._probing = asyncio.create_task(self._probe(self._control))
+
+    async def _probe(self, writer: asyncio.StreamWriter) -> None:
+        asked = time.monotonic()
+        writer.write(b"ping\n")
+        await asyncio.sleep(QUIET_S)
+        if self._control is writer and self._heard < asked:
+            log.info("phone: silent, its line is dead")
+            writer.transport.abort()
 
     async def wake(self) -> list[int] | None:
         """Have the phone switch wireless debugging on; its open ports, or None away from home."""
@@ -179,13 +204,13 @@ class Relay:
 
     async def from_adb(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, port: int = 5555) -> None:
         """Join one local adb connection to the phone."""
-        try:
-            far_reader, far_writer = await self.call(port)
-        except (ConnectionError, TimeoutError):
+        if self._control is None:
             writer.close()
             return
-        self._streams |= {writer, far_writer}
+        name = str(next(self._ids))
+        stream = self._streams[name] = Stream(reader, writer, lambda: self._open(name, port))
         try:
-            await asyncio.gather(pump(reader, far_writer), pump(far_reader, writer))
+            await stream.run()
         finally:
-            self._streams -= {writer, far_writer}
+            del self._streams[name]
+            self._changed()
