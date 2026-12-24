@@ -28,8 +28,17 @@ log = logging.getLogger("phone_link")
 Adb = Callable[..., Awaitable[str]]
 
 
+# Two commands at once would both start a missing adb server, and the slower one dumps core.
+one_adb = asyncio.Lock()
+
+
 async def run_adb(*args: str) -> str:
-    """Run one adb command; its output, or "" when it hangs."""
+    """Run one adb command at a time; its output, or "" when it hangs."""
+    async with one_adb:
+        return await _run_adb(*args)
+
+
+async def _run_adb(*args: str) -> str:
     process = await asyncio.create_subprocess_exec(
         "adb", *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
     )

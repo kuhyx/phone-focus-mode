@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import asyncio
+import os
 import time
 
-from phone_link.keeper import ADB_PORT, LINKED, RETRY_S, SERIAL, WAKE_FIRST_S, Keeper, parse_devices
+from phone_link.keeper import ADB_PORT, LINKED, RETRY_S, SERIAL, WAKE_FIRST_S, Keeper, parse_devices, run_adb
 from phone_link.key import REMOTE, share
 from phone_link.relay import MAX_SKEW_S, Gate, Relay, pump, signature
 
@@ -322,6 +323,18 @@ def test_kuhy_is_not_asked_again_and_again():
     clock.now += WAKE_FIRST_S * 1000
     assert asyncio.run(keeper.step()) is None
     assert adb.count("connect") == before
+
+
+def test_adb_commands_take_turns(tmp_path, monkeypatch):
+    fake = tmp_path / "adb"
+    fake.write_text(f"#!/bin/sh\nmkdir {tmp_path}/busy || exit\nsleep 0.1\nrmdir {tmp_path}/busy\necho $1\n")
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:{os.environ['PATH']}")
+
+    async def scenario():
+        return await asyncio.gather(run_adb("start-server"), run_adb("connect"))
+
+    assert asyncio.run(scenario()) == ["start-server", "connect"]
 
 
 class FakeStore(dict):
