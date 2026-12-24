@@ -103,15 +103,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      # `flutter-version: stable` was wrong: that field wants a VERSION and
-      # "stable" is a channel, so the action failed with "Unable to determine
-      # Flutter version for channel: stable version: stable" before running a
-      # single test. Inherited from focus-owner's original workflow, where it
-      # had never passed. The channel alone is what selects stable.
-      - uses: subosito/flutter-action@v2
+      # Mounted in about 2 s. The image has no Android artifacts; the Kotlin
+      # tests below run on the JVM and fetch what they need through Gradle.
+      - uses: kuhyx/utils/flutter-setup@flutter-setup-v2
         with:
-          channel: stable
-          cache: true
+          flutter-version: 3.50.4
+          working-directory: focus-owner
       - run: flutter pub get
       - run: flutter test
       # `flutter test` runs the Dart suites ONLY. The enforcement decision
