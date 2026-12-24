@@ -128,6 +128,21 @@ com.kuhy.untools
 # com.kuhy.vesktop_mobile: Cordling, kuhy's Discord client (kuhyx/vesktop-mobile).
 # kuhy 2026-12-23: allowed all day; the com.kuhy prefix covers the night.
 com.kuhy.vesktop_mobile
+# The phone versions of kuhy's browser tools and games (todo f53965b9): each runs from its own files, with no network
+# access. Built by kuhyx/utils site_app, or by Godot for the last two.
+com.kuhy.artgate_gen
+com.kuhy.awesome_mcp_explorer
+com.kuhy.cc_token_lens
+com.kuhy.draft_studio
+com.kuhy.gpu_mvs
+com.kuhy.js_cards
+com.kuhy.mangatl
+com.kuhy.random_jpg
+com.kuhy.sql_drills
+com.kuhy.system_maintenance
+com.kuhy.parody_factory_builder
+com.kuhy.d30_artillery_sim
+com.kuhy.fifteen_dollar_siege
 com.kuhy.wake_alarm_sync
 com.kuhy.workout_app
 # com.kuhy.workout_app.sandbox: the workout app's sandbox flavor -- its own
