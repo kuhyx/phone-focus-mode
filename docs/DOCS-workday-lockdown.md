@@ -30,7 +30,8 @@ The day `until` ends it.
 - `com.kuhy.phone` takes calls and texts.
   The list keeps `com.kuhy.camera` and `com.kuhy.recorder` too.
   It also keeps `com.kuhy.calculator` and `com.kuhy.files`.
-  `tests/test_policy_phone_suite.py` checks the five.
+  `com.kuhy.diagnostics` tests the phone's parts, so it stays too.
+  `tests/test_policy_phone_suite.py` checks the six.
 - **Obligations stay.** The lockdown targets distractions, not duties:
   RunnerUp (`org.runnerup`, `org.runnerup.free`) exports the TCX files
   screen-locker's workout verification reads, and punchme

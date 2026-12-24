@@ -124,6 +124,9 @@ com.kuhy.camera
 com.kuhy.recorder
 com.kuhy.calculator
 com.kuhy.files
+# com.kuhy.diagnostics: tests the phone's screen, sensors, sound, cameras and battery. kuhy 2026-12-24, asked whether it
+# should work in a lockdown: yes it should.
+com.kuhy.diagnostics
 dev.kuhy.todo
 # Kept on purpose: the lockdown targets distractions, not obligations.
 # RunnerUp exports the TCX that screen-locker's workout verification reads;

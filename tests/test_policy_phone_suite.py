@@ -1,8 +1,9 @@
-"""Gate: kuhy's own phone, camera, recorder, calculator and files stay visible in a workday lockdown.
+"""Gate: kuhy's own phone, camera, recorder, calculator, files and diagnostics work in a workday lockdown.
 
-kuhy, 2026-12-24, asked which of his foss-phone-suite apps should work then: "all of them". The phone app also takes
-his calls and texts ("yes it should"), so hiding it would leave a locked-down phone that cannot ring. The lockdown
-list ignores the com.kuhy prefix, so each app needs its exact name there. The clock is in test_policy_heliboard_clock.
+kuhy, 2026-12-24, asked which of his foss-phone-suite apps should work then: "all of them", and later that day about
+the diagnostics app: "yes it should". The phone app also takes his calls and texts ("yes it should"), so hiding it
+would leave a locked-down phone that cannot ring. The lockdown list ignores the com.kuhy prefix, so each app needs
+its exact name there. The clock is in test_policy_heliboard_clock.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 CONFIG = REPO_ROOT / "config.sh"
 
 
-@pytest.mark.parametrize("app", ["phone", "camera", "recorder", "calculator", "files"])
+@pytest.mark.parametrize("app", ["phone", "camera", "recorder", "calculator", "files", "diagnostics"])
 def test_phone_suite_app_is_always_allowed(tmp_path: pathlib.Path, app: str) -> None:
     """By day, in the curfew and in a workday lockdown."""
     secrets = tmp_path / "config_secrets.sh"

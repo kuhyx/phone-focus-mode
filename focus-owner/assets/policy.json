@@ -219,6 +219,7 @@
     "com.kuhy.camera",
     "com.kuhy.clock",
     "com.kuhy.daily_limits",
+    "com.kuhy.diagnostics",
     "com.kuhy.diet_guard_app",
     "com.kuhy.files",
     "com.kuhy.focus_owner",
