@@ -53,6 +53,12 @@ class PhoneLinkProtocolTest {
     }
 
     @Test
+    fun `a signed request says too that the login file did not do`() {
+        val request = PhoneLinkProtocol.request("h", "/link", "secret-pass", "1", "n", 313, "no file")
+        assertTrue(request.contains("X-Why: no file\r\nX-Sign: "))
+    }
+
+    @Test
     fun `waits longer after each miss, five minutes at most`() {
         assertEquals(listOf(5L, 10L, 20L), (0..2).map(PhoneLinkProtocol::backoffS))
         assertEquals(300L, PhoneLinkProtocol.backoffS(40))

@@ -51,8 +51,9 @@ internal class PhoneLink(private val context: Context) {
     /** When the usual network was last tried while the line runs on mobile data; null when it does not. */
     @Volatile private var fallbackMs: Long? = null
 
-    /** The password from [KeystoreLogin], when it was last asked, and why the login file did not do. */
+    /** The password from [KeystoreLogin], when it was last asked, and what the PC should know about it. */
     @Volatile private var kept: String? = null
+    @Volatile private var refused = false
     private var askedMs: Long? = null
 
     @Volatile private var why = ""
@@ -191,18 +192,21 @@ internal class PhoneLink(private val context: Context) {
     @Synchronized
     private fun secret(): String? {
         try {
-            PhoneLinkProtocol.passphrase(LOGIN.readText())?.let { return it }
+            PhoneLinkProtocol.passphrase(LOGIN.readText())?.let {
+                why = ""
+                return it
+            }
             why = "no sync password in the login file"
         } catch (e: IOException) {
             why = "${e.message}"
         }
-        kept?.let { return it }
         val now = SystemClock.elapsedRealtime()
-        if (askedMs.let { it == null || now - it > KEYSTORE_MS }) {
+        if ((kept == null || refused) && askedMs.let { it == null || now - it > KEYSTORE_MS }) {
             askedMs = now
+            refused = false
             kept = KeystoreLogin.read(context)
         }
-        why += "; Focuser is not signed in"
+        why += if (kept == null) "; Focuser has no password" else "; this is Focuser's own password"
         return kept
     }
 
@@ -215,8 +219,8 @@ internal class PhoneLink(private val context: Context) {
             tls.outputStream.write(PhoneLinkProtocol.request(HOST, path, secret, stamp, nonce, app, why).toByteArray())
             val answer = head(tls.inputStream)
             if (!answer.startsWith("HTTP/1.1 101 ")) {
-                kept = null // Perhaps the password changed.
-                throw IOException("${answer.lineSequence().first()} ${if (secret == null) why else ""}")
+                refused = true
+                throw IOException("${answer.lineSequence().first()} $why")
             }
             return tls
         } catch (e: Exception) {
@@ -325,8 +329,8 @@ internal class PhoneLink(private val context: Context) {
         /** How often a line on mobile data checks whether the usual network works again. */
         const val FALLBACK_MS = 300_000L
 
-        /** How often a phone with no login file starts an engine to look for its own login. */
-        const val KEYSTORE_MS = 1_800_000L
+        /** How often a phone whose own login is missing or refused starts an engine to read it again. */
+        const val KEYSTORE_MS = 300_000L
 
         /** How long the phone stays awake after adb traffic. */
         const val TRAFFIC_WAKE_MS = 30_000L

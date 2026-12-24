@@ -61,8 +61,9 @@ internal object PhoneLinkProtocol {
     }
 
     /**
-     * One dial-in. Without a [passphrase] the PC refuses it, but [why] reaches
-     * the PC's log: a phone that stays silent looks like a phone that is off.
+     * One dial-in. Without a [passphrase] the PC refuses it, but [why] (what
+     * is wrong with the login) reaches the PC's log: a phone that stays silent
+     * looks like a phone that is off.
      */
     fun request(
         host: String,
@@ -72,7 +73,7 @@ internal object PhoneLinkProtocol {
         nonce: String,
         app: Int = 0,
         why: String = "",
-    ): String = listOf(
+    ): String = listOfNotNull(
         "GET $path HTTP/1.1",
         "Host: $host",
         "Connection: Upgrade",
@@ -80,11 +81,8 @@ internal object PhoneLinkProtocol {
         "X-Stamp: $stamp",
         "X-Nonce: $nonce",
         "X-App: $app",
-        if (passphrase == null) {
-            "X-Why: ${why.replace(UNPRINTABLE, " ").take(200)}"
-        } else {
-            "X-Sign: ${signature(passphrase, path, stamp, nonce)}"
-        },
+        "X-Why: ${why.replace(UNPRINTABLE, " ").take(200)}".takeIf { why.isNotEmpty() },
+        passphrase?.let { "X-Sign: ${signature(it, path, stamp, nonce)}" },
     ).joinToString("\r\n", postfix = "\r\n\r\n")
 
     /** Seconds to wait before dial [failures] + 1: quick at first, at most five minutes. */

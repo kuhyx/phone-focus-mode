@@ -46,7 +46,8 @@ class Gate:
         stamp, nonce = headers.get("x-stamp", ""), headers.get("x-nonce", "")
         wanted = signature(self._passphrase, path, stamp, nonce)
         if not hmac.compare_digest(wanted.encode(), headers.get("x-sign", "").encode()):
-            return headers.get("x-why") or "wrong signature"
+            fault = "wrong signature" if "x-sign" in headers else "no signature"
+            return "; ".join(filter(None, [fault, headers.get("x-why")]))
         if not stamp.isdecimal() or abs(now - int(stamp)) > MAX_SKEW_S:
             return "its clock is off"
         self._seen = {n: t for n, t in self._seen.items() if now - t <= 2 * MAX_SKEW_S}

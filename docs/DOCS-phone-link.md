@@ -37,8 +37,9 @@ journalctl --user -u phone-link -n 20
 
 - `linked from` shows a good call.
 - `refused` shows a bad call and its cause.
-- `not signed in` means the app has no sync password.
-- You then give `Focuser` the `All files access` right.
+- `Focuser has no password` means that the app has no sync password.
+- `wrong signature` means that the app has a bad sync password.
+- You fix both when you give `Focuser` the `All files access` right.
 
 The phone shuts port 5555 each time it starts up.
 The app gets the port back when the phone joins the home `Wi-Fi`.

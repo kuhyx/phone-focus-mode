@@ -26,8 +26,9 @@ def test_gate_lets_a_fresh_signed_dial_in_through_once_and_says_why_not():
     good = signed("/link", now=now)
     assert gate.refusal("/stream/1", good, now) == "wrong signature"
     assert gate.refusal("/link", signed("/link", "other", now=now), now) == "wrong signature"
-    assert gate.refusal("/link", {}, now) == "wrong signature"
-    assert gate.refusal("/link", {"x-why": "no sync login"}, now) == "no sync login"
+    assert gate.refusal("/link", {}, now) == "no signature"
+    assert gate.refusal("/link", {"x-why": "no sync login"}, now) == "no signature; no sync login"
+    assert gate.refusal("/link", {**signed("/link", "other", now=now), "x-why": "own"}, now) == "wrong signature; own"
     assert gate.refusal("/link", good, now + MAX_SKEW_S + 1) == "its clock is off"
     assert gate.refusal("/link", good, now) == ""
     assert gate.refusal("/link", good, now + 1) == "used before"
