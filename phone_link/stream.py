@@ -75,9 +75,7 @@ class Stream:
         if self._line is not None:
             self._line.transport.abort()
 
-    async def carry(
-        self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, confirmed: int, *, raw: bool = False
-    ) -> None:
+    async def carry(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, confirmed: int) -> None:
         """Use this line until it breaks or a newer one comes; the phone has got `confirmed` bytes."""
         # No await before the old line is out: a late frame from it would come twice.
         self.cut()
@@ -90,8 +88,8 @@ class Stream:
             if confirmed < self._base:
                 raise ValueError("the phone lost what it had confirmed")
             self._confirm(confirmed)
-            sending = asyncio.create_task(self._send(writer, confirmed, raw))
-            await (self._receive_raw(reader) if raw else self._receive(reader, writer))
+            sending = asyncio.create_task(self._send(writer, confirmed))
+            await self._receive(reader, writer)
         except ValueError as fault:
             log.warning("adb: hung up, %s", fault)
             self._over.set()
@@ -104,7 +102,7 @@ class Stream:
             if self._line is writer:
                 self._line = None
                 self._lost = time.monotonic()
-                if self._ended or raw:
+                if self._ended:
                     self._over.set()
 
     async def _read_adb(self) -> None:
@@ -133,24 +131,19 @@ class Stream:
             self._inbox.task_done()
             self._work.set()
 
-    async def _send(self, writer: asyncio.StreamWriter, sent: int, raw: bool) -> None:
+    async def _send(self, writer: asyncio.StreamWriter, sent: int) -> None:
         confirmed, said_bye = -1, False
         with contextlib.suppress(OSError):
             while True:
                 self._work.clear()
-                if confirmed != self._given and not raw:
+                if confirmed != self._given:
                     confirmed = self._given
                     writer.write(frame(ACK, confirmed))
                 if data := self._piece(sent):
                     sent += len(data)
-                    writer.write(data if raw else frame(DATA, len(data), data))
-                    if raw:
-                        self._confirm(sent)
+                    writer.write(frame(DATA, len(data), data))
                 elif self._ended and not said_bye:
                     said_bye, self._since = True, time.monotonic()
-                    if raw:
-                        writer.close()
-                        return
                     writer.write(frame(BYE))
                 else:
                     await self._work.wait()
@@ -159,11 +152,6 @@ class Stream:
     def _piece(self, sent: int) -> bytes:
         start = sent - self._base
         return bytes(self._kept[start : start + FRAME])
-
-    async def _receive_raw(self, reader: asyncio.StreamReader) -> None:
-        while data := await reader.read(CHUNK):
-            self._take(data)
-        await self._inbox.join()
 
     async def _receive(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         while True:
@@ -175,7 +163,8 @@ class Stream:
                 return
             self._heard = time.monotonic()
             if kind == DATA:
-                self._take(data)
+                self.got += value
+                self._inbox.put_nowait(data)
             elif kind == ACK:
                 self._confirm(value)
             elif kind == PING:
@@ -185,10 +174,6 @@ class Stream:
                 await self._inbox.join()
                 self._over.set()
                 return
-
-    def _take(self, data: bytes) -> None:
-        self.got += len(data)
-        self._inbox.put_nowait(data)
 
     def _confirm(self, total: int) -> None:
         """Forget what the phone has: `total` bytes from the start of the call."""

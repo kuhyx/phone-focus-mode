@@ -117,11 +117,8 @@ class Relay:
             await self._hold(reader, writer, headers.get("x-run", ""))
         elif stream := self._streams.get(path.removeprefix("/stream/")):
             self.shut = False
-            got = headers.get("x-got", "")
             answer(writer, SWITCH, stream.got)
-            await stream.carry(reader, writer, int(got) if got.isdecimal() else 0, raw=not got)
-            if not got and not stream.got:
-                self.shut = True  # An app before X-Got says it this way.
+            await stream.carry(reader, writer, int(headers.get("x-got", 0)))
         else:
             answer(writer, "410 Gone")
 
@@ -129,7 +126,7 @@ class Relay:
         """Keep the control connection; a newer one replaces it, two missed answers end it."""
         if self._control is not None:
             self._control.close()
-        if run != self._run or not run:
+        if run != self._run:
             self._end_streams()  # The app started again: its half of each call is gone.
         self._control, self._run = writer, run
         self._heard = time.monotonic()
@@ -157,8 +154,6 @@ class Relay:
                 self._control = None
                 self.up.clear()
                 log.info("phone: gone")
-                if not run:
-                    self._end_streams()
                 self._changed()
 
     def _end_streams(self) -> None:
