@@ -1,28 +1,22 @@
 package com.kuhy.focus_owner
 
-import android.app.admin.DevicePolicyManager
-import android.content.ComponentName
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.net.VpnService
 import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import java.io.IOException
-import java.io.InputStream
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.security.SecureRandom
-import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
-import javax.net.ssl.SSLSocket
-import javax.net.ssl.SSLSocketFactory
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Lets kuhy's PC reach this phone's adb with no cable and no VPN, on any
@@ -31,12 +25,19 @@ import javax.net.ssl.SSLSocketFactory
  * in once more and joins that call to its own adbd on loopback. The PC's half
  * is `phone_link/relay.py`; adb still checks the PC's own key.
  *
+ * Made for mobile data, where lines break and go silent all the time: an adb
+ * connection is a [LinkStream], which moves to a new line and loses nothing.
+ * The streams follow the control line, always over the same network.
+ *
  * Runs inside [HomeWatchService], whose foreground service keeps the process
  * alive. Android closes a socket when its network goes, so a read error is the
- * signal to dial again; [tick] covers a line that died without one.
+ * signal to dial again; TCP keepalive, a network change and [tick] cover a line
+ * that died without one.
  */
 internal class PhoneLink(private val context: Context) {
     private val workers = Executors.newCachedThreadPool()
+    private val dialer = PhoneLinkDialer(context, workers)
+    private val wireless = WirelessAdb(context)
     private val nudges = LinkedBlockingQueue<Unit>(1)
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val awake = context.getSystemService(PowerManager::class.java)
@@ -44,275 +45,204 @@ internal class PhoneLink(private val context: Context) {
         .apply { setReferenceCounted(false) }
 
     @Volatile private var running = true
-    @Volatile private var control: Socket? = null
+    @Volatile private var control: PhoneLinkDialer.Line? = null
     @Volatile private var heardMs = 0L
+
+    /** The PC drops every call of another run: their streams died with it. */
+    private val run = dialer.nonce()
+    private val streams = ConcurrentHashMap<String, LinkStream>()
+    private val probing = AtomicBoolean()
 
     /** When the usual network was last tried while the line runs on mobile data; null when it does not. */
     @Volatile private var fallbackMs: Long? = null
 
-    /** The link's key, when it was last asked for, and whether the PC refused it. */
-    @Volatile private var found: LinkKey? = null
-    @Volatile private var refused = false
-    private var askedMs = 0L
-
-    private val app = runCatching {
-        context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode.toInt()
-    }.getOrDefault(0)
+    @Volatile private var awakeMs = 0L
 
     private val networks = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) {
-            nudges.offer(Unit)
-        }
+        override fun onAvailable(network: Network) = networkChanged()
+
+        override fun onLost(network: Network) = networkChanged()
     }
 
     fun start() {
-        runCatching { connectivity.registerDefaultNetworkCallback(networks) }
+        // Any real network: the default one is this app's own VPN, which stays when the one under it changes.
+        val real = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET).build()
+        runCatching { connectivity.registerNetworkCallback(real, networks) }
         workers.execute(::keepLinked)
     }
 
     fun stop() {
         running = false
         runCatching { connectivity.unregisterNetworkCallback(networks) }
-        runCatching { control?.close() }
+        control?.cut()
+        streams.values.forEach(LinkStream::end)
         nudges.offer(Unit)
         workers.shutdown()
     }
 
-    /** From the minute alarm: a silent line is closed, a waiting dial starts now. */
+    /** From the minute alarm: a silent line is tested, a waiting dial starts now. */
     fun tick() {
         val line = control
         if (line == null) {
             nudges.offer(Unit)
         } else if (SystemClock.elapsedRealtime() - heardMs > SILENT_MS) {
-            workers.execute { runCatching { line.close() } }
+            probe()
         } else {
-            workers.execute { leaveMobile(line) }
+            workers.execute { runCatching { leaveMobile(line) } }
         }
     }
 
-    /** Back from the mobile-data detour once the usual network reaches the PC, but not mid-transfer. */
-    private fun leaveMobile(line: Socket) {
+    private fun networkChanged() {
+        if (!running) return
+        nudges.offer(Unit)
+        // A younger dial is already on the new network.
+        dialer.dropOlderThan(SystemClock.elapsedRealtime() - FRESH_MS)
+        probe()
+    }
+
+    /** Asks the PC for a sign of life over the control line, and cuts that line when none comes. */
+    private fun probe() {
+        val line = control ?: return
+        if (!running || !probing.compareAndSet(false, true)) return
+        workers.execute {
+            try {
+                awake.acquire(TRAFFIC_WAKE_MS)
+                val askedMs = SystemClock.elapsedRealtime()
+                line.say("ping")
+                while (heardMs < askedMs && control === line) {
+                    if (SystemClock.elapsedRealtime() - askedMs > PROBE_MS) {
+                        Log.i(TAG, "phone link: the line is silent")
+                        line.cut()
+                        break
+                    }
+                    Thread.sleep(PROBE_MS / 40)
+                }
+            } catch (_: Exception) {
+                line.cut()
+            } finally {
+                probing.set(false)
+            }
+        }
+    }
+
+    /** Back from the mobile-data detour once the usual network reaches the PC; the streams move along. */
+    private fun leaveMobile(line: PhoneLinkDialer.Line) {
         val now = SystemClock.elapsedRealtime()
-        if (now - (fallbackMs ?: return) < FALLBACK_MS || awake.isHeld) return
+        if (now - (fallbackMs ?: return) < FALLBACK_MS) return
         fallbackMs = now
-        if (runCatching { connect(null).close() }.isSuccess) runCatching { line.close() }
+        if (runCatching { dialer.connect(null).cut() }.isSuccess) line.cut()
     }
 
     private fun keepLinked() {
-        var failures = 0
+        var misses = 0
         while (running) {
-            // Every second dial after a miss tries mobile data: some Wi-Fi blocks the PC's
-            // address. 1 is the plain redial after a dropped line.
-            val held = if (failures > 0 && failures % 2 == 0) mobile() else null
+            // Every second dial after a miss tries mobile data: some Wi-Fi blocks the PC's address.
+            val held = if (misses > 0 && misses % 2 == 0) dialer.mobile() else null
+            var upMs: Long? = null
             try {
-                hold(held?.first) { failures = 0 }
+                hold(held?.first) { upMs = SystemClock.elapsedRealtime() }
             } catch (e: Exception) {
                 Log.i(TAG, "phone link: ${e.javaClass.simpleName}: ${e.message}")
             } finally {
                 held?.second?.let { runCatching { connectivity.unregisterNetworkCallback(it) } }
             }
-            if (running) nudges.poll(PhoneLinkProtocol.backoffS(failures++), TimeUnit.SECONDS)
+            misses = if (SystemClock.elapsedRealtime() - (upMs ?: Long.MAX_VALUE) >= STEADY_MS) 0 else misses + 1
+            val waitS = PhoneLinkProtocol.backoffS(misses, streams.isNotEmpty())
+            if (running && waitS > 0) nudges.poll(waitS, TimeUnit.SECONDS)
         }
     }
 
-    private fun hold(network: Network?, linked: () -> Unit) = dial("/link", network).use { line ->
-        line.soTimeout = 0
-        control = line
-        heardMs = SystemClock.elapsedRealtime()
-        fallbackMs = if (network == null) null else heardMs
-        linked()
-        Log.i(TAG, "phone link: up${if (network == null) "" else " over mobile data"}")
+    private fun hold(network: Network?, linked: () -> Unit) {
+        val line = dialer.dial("/link", network, "X-Run: $run")
         try {
-            val out = line.outputStream
-            for (text in line.inputStream.bufferedReader().lineSequence()) {
+            dialer.keepAlive(line.plain)
+            heardMs = SystemClock.elapsedRealtime()
+            fallbackMs = if (network == null) null else heardMs
+            linked()
+            control = line
+            Log.i(TAG, "phone link: up${if (network == null) "" else " over mobile data"}")
+            // What broke this line broke theirs too, even if they have not noticed.
+            streams.values.forEach(LinkStream::cut)
+            for (text in line.input.bufferedReader().lineSequence()) {
                 heardMs = SystemClock.elapsedRealtime()
                 when (val order = PhoneLinkProtocol.parse(text)) {
-                    LinkOrder.Ping -> out.write("pong\n".toByteArray())
-                    LinkOrder.Wake -> out.write("${wirelessAnswer()}\n".toByteArray())
-                    LinkOrder.Rest -> wireless(false)
-                    is LinkOrder.Open -> workers.execute { join(order, network) }
+                    LinkOrder.Ping -> line.say("pong")
+                    LinkOrder.Pong -> Unit
+                    // Takes seconds, and the line must still answer.
+                    LinkOrder.Wake -> workers.execute { runCatching { line.say(wireless.answer()) } }
+                    LinkOrder.Rest -> wireless.switch(false)
+                    is LinkOrder.Open -> open(order, line)
                     null -> Log.w(TAG, "phone link: order refused")
                 }
             }
         } finally {
             control = null
+            line.cut()
         }
     }
 
-    private fun join(order: LinkOrder.Open, network: Network?) {
+    /** Joins a new stream to adbd; one that is known already is tested, because the PC hears nothing on it. */
+    private fun open(order: LinkOrder.Open, line: PhoneLinkDialer.Line) {
+        val near = Socket()
+        val stream = LinkStream(near, onTraffic = ::stayAwake) { got -> dialStream(order.stream, got) }
+        streams.putIfAbsent(order.stream, stream)?.let { return it.probe() }
+        workers.execute {
+            try {
+                stayAwake()
+                val adbd = InetSocketAddress(InetAddress.getLoopbackAddress(), order.port)
+                if (runCatching { near.connect(adbd, ANSWER_MS) }.isSuccess) {
+                    stream.run()
+                } else {
+                    line.say("refused ${order.stream}")
+                }
+            } catch (e: Exception) {
+                Log.i(TAG, "phone link: stream ended: ${e.message}")
+            } finally {
+                streams.remove(order.stream)
+                runCatching { near.close() }
+            }
+        }
+    }
+
+    /** A line for one stream, over the network of the control line and only while there is one. */
+    private fun dialStream(stream: String, got: Long): LinkLine {
         awake.acquire(TRAFFIC_WAKE_MS)
+        val line = control ?: throw IOException("no control line")
         try {
-            dial("/stream/${order.stream}", network).use { far ->
-                Socket(InetAddress.getLoopbackAddress(), order.port).use { near ->
-                    far.soTimeout = 0
-                    val back = workers.submit { pump(near, far) }
-                    pump(far, near)
-                    back.get()
-                }
-            }
-        } catch (e: Exception) {
-            Log.i(TAG, "phone link: stream ended: ${e.message}")
+            return dialer.dial("/stream/$stream", line.network, "X-Got: $got")
+        } catch (e: LinkOver) {
+            throw e
+        } catch (e: IOException) {
+            probe()
+            throw e
         }
     }
 
-    /**
-     * One direction until it ends; closing both ends the other direction too.
-     * Only traffic keeps the phone awake: adb's connection stays open all day.
-     */
-    private fun pump(from: Socket, to: Socket) {
-        val buffer = ByteArray(BUFFER)
-        var awakeMs = 0L
-        try {
-            val out = to.getOutputStream()
-            while (true) {
-                val count = from.getInputStream().read(buffer)
-                if (count < 0) break
-                val now = SystemClock.elapsedRealtime()
-                if (now - awakeMs > TRAFFIC_WAKE_MS / 2) {
-                    awake.acquire(TRAFFIC_WAKE_MS)
-                    awakeMs = now
-                }
-                out.write(buffer, 0, count)
-            }
-        } catch (_: IOException) {
-            // The other direction closed it.
-        } finally {
-            runCatching { from.close() }
-            runCatching { to.close() }
-        }
-    }
-
-    /** The key from the last look, or from a new one when that is old and did not do. */
-    @Synchronized
-    private fun key(): LinkKey {
+    /** Only traffic keeps the phone awake: adb's connection stays open all day. */
+    private fun stayAwake() {
         val now = SystemClock.elapsedRealtime()
-        found?.let { if (now - askedMs < KEY_MS || (it.key != null && !refused)) return it }
-        askedMs = now
-        refused = false
-        return LinkKey.read(context).also { found = it }
-    }
-
-    private fun dial(path: String, network: Network?): SSLSocket {
-        val link = key()
-        val tls = connect(network)
-        try {
-            val nonce = ByteArray(16).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }
-            val stamp = (System.currentTimeMillis() / 1000).toString()
-            tls.outputStream.write(PhoneLinkProtocol.request(HOST, path, link.key, stamp, nonce, app, link.reason).toByteArray())
-            val answer = head(tls.inputStream)
-            if (!answer.startsWith("HTTP/1.1 101 ")) {
-                refused = true
-                throw IOException("${answer.lineSequence().first()} ${link.reason}")
-            }
-            return tls
-        } catch (e: Exception) {
-            runCatching { tls.close() }
-            throw e
+        if (now - awakeMs > TRAFFIC_WAKE_MS / 2) {
+            awakeMs = now
+            awake.acquire(TRAFFIC_WAKE_MS)
         }
     }
-
-    /** A checked TLS connection to the PC, over [network] or the usual one. */
-    private fun connect(network: Network?): SSLSocket {
-        val plain = Socket()
-        try {
-            if (network != null) {
-                // This app owns the DNS filter VPN, so it may step around it.
-                VpnService().protect(plain)
-                network.bindSocket(plain)
-            }
-            val address = network?.getByName(HOST) ?: InetAddress.getByName(HOST)
-            plain.connect(InetSocketAddress(address, 443), ANSWER_MS)
-            val tls = (SSLSocketFactory.getDefault() as SSLSocketFactory)
-                .createSocket(plain, HOST, 443, true) as SSLSocket
-            tls.sslParameters = tls.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
-            tls.soTimeout = ANSWER_MS
-            tls.startHandshake()
-            return tls
-        } catch (e: Exception) {
-            runCatching { plain.close() }
-            throw e
-        }
-    }
-
-    /** Byte by byte: what follows the headers already belongs to the stream. */
-    private fun head(input: InputStream): String {
-        val text = StringBuilder()
-        while (!text.endsWith("\r\n\r\n") && text.length < MAX_HEAD) {
-            val byte = input.read()
-            if (byte < 0) break
-            text.append(byte.toChar())
-        }
-        return text.toString()
-    }
-
-    private fun mobile(): Pair<Network, ConnectivityManager.NetworkCallback>? {
-        val found = LinkedBlockingQueue<Network>(1)
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                found.offer(network)
-            }
-        }
-        val wanted = NetworkRequest.Builder()
-            .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-        return runCatching {
-            connectivity.requestNetwork(wanted, callback)
-            val network = found.poll(ANSWER_MS.toLong(), TimeUnit.MILLISECONDS)
-            if (network == null) connectivity.unregisterNetworkCallback(callback)
-            network?.let { it to callback }
-        }.getOrNull()
-    }
-
-    /**
-     * After a reboot adb is off; the PC gets it back through wireless debugging.
-     * Only at home: Android asks kuhy to allow it on each Wi-Fi it does not know.
-     */
-    private fun wirelessAnswer(): String =
-        if (HomeWifi.isOnHomeWifi(context)) wirelessPorts().joinToString(" ", "ports ") else "away"
-
-    private fun wirelessPorts(): List<Int> {
-        if (!wireless(true)) return emptyList()
-        Thread.sleep(WIRELESS_START_MS)
-        val scan = Executors.newFixedThreadPool(SCANNERS)
-        try {
-            return PhoneLinkProtocol.WIRELESS_PORTS
-                .map { port -> scan.submit(Callable { port.takeIf(::answers) }) }
-                .mapNotNull { it.get() }
-        } finally {
-            scan.shutdown()
-        }
-    }
-
-    private fun answers(port: Int): Boolean = runCatching {
-        Socket().use { it.connect(InetSocketAddress(InetAddress.getLoopbackAddress(), port), 200) }
-    }.isSuccess
-
-    private fun wireless(on: Boolean): Boolean = runCatching {
-        context.getSystemService(DevicePolicyManager::class.java).setGlobalSetting(
-            ComponentName(context, FocusDeviceAdminReceiver::class.java),
-            "adb_wifi_enabled",
-            if (on) "1" else "0",
-        )
-    }.onFailure { Log.w(TAG, "phone link: wireless debugging refused", it) }.isSuccess
 
     private companion object {
         const val TAG = FocusDeviceAdminReceiver.TAG
-        const val HOST = "phone.kuhy.duckdns.org"
         const val ANSWER_MS = 15_000
-        const val BUFFER = 65_536
-        const val MAX_HEAD = 8_192
-        const val SCANNERS = 32
-        const val WIRELESS_START_MS = 3_000L
 
-        /** Two missed pings of relay.py (PING_S = 240) and some slack. */
-        const val SILENT_MS = 500_000L
+        /** A missed ping of relay.py (PING_S = 240) and some slack. */
+        const val SILENT_MS = 280_000L
+
+        /** How long the PC may take to answer when this phone asks. */
+        const val PROBE_MS = 10_000L
+
+        /** A dial or a line younger than this proves nothing about the network. */
+        const val FRESH_MS = 3_000L
+        const val STEADY_MS = 10_000L
 
         /** How often a line on mobile data checks whether the usual network works again. */
         const val FALLBACK_MS = 300_000L
-
-        /** How often a phone whose key is missing or refused starts an engine to look again. */
-        const val KEY_MS = 300_000L
 
         /** How long the phone stays awake after adb traffic. */
         const val TRAFFIC_WAKE_MS = 30_000L

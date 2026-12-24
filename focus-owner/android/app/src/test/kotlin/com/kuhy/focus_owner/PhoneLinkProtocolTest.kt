@@ -18,6 +18,7 @@ class PhoneLinkProtocolTest {
     @Test
     fun `reads the PC's orders`() {
         assertEquals(LinkOrder.Ping, PhoneLinkProtocol.parse("ping"))
+        assertEquals(LinkOrder.Pong, PhoneLinkProtocol.parse("pong"))
         assertEquals(LinkOrder.Wake, PhoneLinkProtocol.parse("wake"))
         assertEquals(LinkOrder.Rest, PhoneLinkProtocol.parse("rest"))
         assertEquals(LinkOrder.Open("7", 5555), PhoneLinkProtocol.parse("open 7 5555"))
@@ -52,8 +53,19 @@ class PhoneLinkProtocolTest {
     }
 
     @Test
-    fun `waits longer after each miss, five minutes at most`() {
-        assertEquals(listOf(5L, 10L, 20L), (0..2).map(PhoneLinkProtocol::backoffS))
+    fun `dials at once after a good line, then waits longer after each miss, five minutes at most`() {
+        assertEquals(listOf(0L, 1L, 2L, 5L, 10L, 20L, 40L), (0..6).map { PhoneLinkProtocol.backoffS(it) })
         assertEquals(300L, PhoneLinkProtocol.backoffS(40))
+    }
+
+    @Test
+    fun `waits five seconds at most while an adb command waits`() {
+        assertEquals(listOf(0L, 1L, 2L, 5L, 5L, 5L), (0..5).map { PhoneLinkProtocol.backoffS(it, waits = true) })
+    }
+
+    @Test
+    fun `reads how much the PC has got`() {
+        assertEquals(17L, PhoneLinkProtocol.got("HTTP/1.1 101 x\r\nUpgrade: phone-link\r\nX-Got: 17\r\n\r\n"))
+        assertNull(PhoneLinkProtocol.got("HTTP/1.1 101 x\r\n\r\n"))
     }
 }

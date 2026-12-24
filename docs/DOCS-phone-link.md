@@ -28,6 +28,18 @@ The PC keeps this key in Firebase, and the app gets it there.
 This part sends 404 to all other calls.
 The phone still checks the PC's `adb` key.
 
+## A poor network does not stop a command
+
+The phone may lose its network while a command runs.
+The app then calls the PC again.
+Both ends send the lost part again.
+The command goes on, and you do nothing.
+
+- The PC spots a dead line in 15 seconds.
+- The PC holds the command for 5 minutes, and then the command fails.
+- A new version of the app stops each command.
+- The log shows `carries on after` when the phone comes back.
+
 ## You check a lost phone
 
 You read the log first:

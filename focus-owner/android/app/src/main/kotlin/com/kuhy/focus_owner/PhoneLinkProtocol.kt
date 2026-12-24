@@ -8,6 +8,9 @@ internal sealed interface LinkOrder {
     /** Answer, so both ends know the line still works. */
     data object Ping : LinkOrder
 
+    /** The PC's answer to this phone's own ping: hearing it is all it is for. */
+    data object Pong : LinkOrder
+
     /** Dial in again as [stream] and join it to the phone's own loopback [port]. */
     data class Open(val stream: String, val port: Int) : LinkOrder
 
@@ -28,6 +31,7 @@ internal object PhoneLinkProtocol {
     /** Where Android puts wireless debugging; the port changes at each start. */
     val WIRELESS_PORTS = 30_000..50_000
 
+    private val BACKOFF_S = listOf(0L, 1L, 2L, 5L, 10L)
     private val STREAM = Regex("[0-9]{1,18}")
     private val UNPRINTABLE = Regex("[^ -~]+")
 
@@ -39,6 +43,7 @@ internal object PhoneLinkProtocol {
         val words = line.trim().split(" ")
         return when {
             words == listOf("ping") -> LinkOrder.Ping
+            words == listOf("pong") -> LinkOrder.Pong
             words == listOf("wake") -> LinkOrder.Wake
             words == listOf("rest") -> LinkOrder.Rest
             words.size == 3 && words[0] == "open" && STREAM.matches(words[1]) ->
@@ -56,7 +61,7 @@ internal object PhoneLinkProtocol {
     /**
      * One dial-in. Without a [secret] the PC refuses it, but [why] (what
      * is wrong with the key) reaches the PC's log: a phone that stays silent
-     * looks like a phone that is off.
+     * looks like a phone that is off. [more] is one header of the caller.
      */
     fun request(
         host: String,
@@ -66,6 +71,7 @@ internal object PhoneLinkProtocol {
         nonce: String,
         app: Int = 0,
         why: String = "",
+        more: String = "",
     ): String = listOfNotNull(
         "GET $path HTTP/1.1",
         "Host: $host",
@@ -74,12 +80,24 @@ internal object PhoneLinkProtocol {
         "X-Stamp: $stamp",
         "X-Nonce: $nonce",
         "X-App: $app",
+        more.takeIf { it.isNotEmpty() },
         "X-Why: ${why.replace(UNPRINTABLE, " ").take(200)}".takeIf { why.isNotEmpty() },
         secret?.let { "X-Sign: ${signature(it, path, stamp, nonce)}" },
     ).joinToString("\r\n", postfix = "\r\n\r\n")
 
-    /** Seconds to wait before dial [failures] + 1: quick at first, at most five minutes. */
-    fun backoffS(failures: Int): Long = minOf(300L, 5L shl failures.coerceIn(0, 6))
+    /**
+     * Seconds to wait before the next dial after [misses] in a row: none after
+     * a line that worked, at most five minutes, but five seconds while
+     * somebody's adb command [waits] for the line.
+     */
+    fun backoffS(misses: Int, waits: Boolean = false): Long {
+        val wait = BACKOFF_S.getOrElse(misses) { minOf(300L, 10L shl (misses - BACKOFF_S.size + 1).coerceAtMost(5)) }
+        return if (waits) minOf(wait, 5L) else wait
+    }
+
+    /** The bytes of a stream that the PC had when it answered with these headers. */
+    fun got(answer: String): Long? = answer.lineSequence()
+        .firstOrNull { it.startsWith("X-Got: ") }?.substringAfter(": ")?.trim()?.toLongOrNull()
 
     private fun hmac(key: ByteArray, data: ByteArray): ByteArray =
         Mac.getInstance("HmacSHA256").run {
