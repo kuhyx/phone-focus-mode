@@ -133,20 +133,9 @@ class _ShellState extends State<_Shell> {
                 Expanded(child: side),
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Container(
-                    width: 390,
-                    clipBehavior: Clip.antiAlias,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(32),
-                    ),
-                    foregroundDecoration: BoxDecoration(
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outline,
-                        width: 3,
-                      ),
-                      borderRadius: BorderRadius.circular(32),
-                    ),
-                    child: _phoneScreen(),
+                  child: AppCard(
+                    padding: EdgeInsets.zero,
+                    child: SizedBox(width: 390, child: _phoneScreen()),
                   ),
                 ),
               ],

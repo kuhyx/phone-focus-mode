@@ -26,7 +26,7 @@ class _ActionGrid extends StatelessWidget {
 
   final List<Widget> children;
 
-  static const double _tileHeight = AppButtonSize.normal;
+  static const double _tileHeight = AppButtonSize.touch;
 
   @override
   Widget build(BuildContext context) {
