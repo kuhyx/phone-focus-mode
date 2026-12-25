@@ -67,3 +67,12 @@ rootProject.allprojects { other ->
         pre.shouldRunAfter(app.tasks.named { it == "compileFlutterBuild$variant" })
     }
 }
+
+// `flutter build apk` runs assemble in every module, so each plugin also packed an AAR (annotations, lint jar, stripped
+// libraries) that no one uses: the app takes a plugin's classes and resources directly. Only the app assembles. The
+// Android plugin adds these dependencies late, so they go once every project is evaluated.
+gradle.projectsEvaluated {
+    rootProject.subprojects.findAll { it != app }.each { other ->
+        other.tasks.named { it ==~ /assemble(Debug|Profile|Release)/ }.configureEach { dependsOn = [] }
+    }
+}
