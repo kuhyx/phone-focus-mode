@@ -172,6 +172,8 @@ com.google.android.deskclock
 com.google.android.apps.maps
 # net.osmand: OsmAnd from Play, offline maps. kuhy 2026-12-23: allowed by day, like Google Maps.
 net.osmand
+# com.roblox.client: Roblox from Play, to test the games made on kuhy's PC. kuhy 2026-12-25: allowed by day.
+com.roblox.client
 # net.sourceforge.opencamera: Open Camera, to replace Pixel Camera. kuhy 2026-12-23: allowed by day.
 net.sourceforge.opencamera
 # com.oksigenia.oksigenia_sos: Oksigenia SOS, to replace Personal Safety. kuhy 2026-12-23: allowed day, night and in a lockdown.
