@@ -1,2 +1,11 @@
 # Repo-level holds. Adds to the fleet-wide list in ~/src/utils.
 exceptions:
+  - ecosystem: gittag
+    package: design_system
+    pinned: "0.7.6"
+    latest_known: "0.7.6"
+    reason: >-
+      pubspec.yaml overrides design_system to 0.7.6, the one shared look:
+      kuhy_credit 0.4.3 (the newest) still names design_system 0.7.4.
+      The override goes when kuhy_credit is released on 0.7.6.
+    blocked_by: transitive:kuhy_credit@0.4.3
