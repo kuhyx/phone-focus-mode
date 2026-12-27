@@ -77,7 +77,7 @@ The PC shows that it has the `adb` key.
 You put each step in its own quotes:
 
 ```bash
-~/.claude/scripts/phone_test.sh "info com.kuhy.phone" "launch com.kuhy.phone" "wait 3" "shot /tmp/a.jpg"
+~/.claude/scripts/phone_test.sh "info com.kuhy.phone" "dump exits com.kuhy.phone"
 ```
 
 - `info` shows the version, the network and the lock.
@@ -93,6 +93,8 @@ The rest need three grants from `adb`.
 The PC gives them when `adb` next works.
 The phone then keeps them.
 
+- The PC runs `info` and `dump` with no change on your screen.
+- The PC asks you first for all the rest.
 - You type your PIN on the phone first.
 - The test sees your own apps and the home screen.
 - The phone tells you while the PC looks at the screen.

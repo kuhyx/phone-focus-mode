@@ -27,6 +27,7 @@ def phone(key, monkeypatch):
     orders: list[str] = []
     door = socket.create_server(("127.0.0.1", 0))
     monkeypatch.setenv("PHONE_TEST_PORT", str(door.getsockname()[1]))
+    monkeypatch.setenv("PHONE_TEST_ON_HIS_SCREEN", "1")
 
     def serve() -> None:
         pc, _ = door.accept()
@@ -58,6 +59,14 @@ def test_runs_the_orders_and_stops_at_the_first_no(phone, tmp_path, capsys):
     assert phone == ["launch com.kuhy.phone", "shot", "tree"]
     assert shot.read_bytes() == b"\xff\xd8 a\npicture"
     assert "phone_test: tree: locked" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("order", ["launch com.kuhy.phone", "tap 1 2", "swipe 1 2 3 4", "type a", "key home", "shot a.jpg", "tree"])
+def test_leaves_his_screen_alone(phone, monkeypatch, capsys, order):
+    monkeypatch.delenv("PHONE_TEST_ON_HIS_SCREEN")
+    assert main(["info com.kuhy.phone", order]) == 1
+    assert phone == []  # Not even the orders before it: half a test helps nobody.
+    assert "his own screen" in capsys.readouterr().err
 
 
 def test_says_so_when_the_phone_does_not_take_the_key(phone, monkeypatch, capsys):

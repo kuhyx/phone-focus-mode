@@ -10,6 +10,9 @@
     tap X Y | swipe X Y X Y | type TEXT | key back|home|recents|notifications
     wait SECONDS             on this PC
 
+All but info, dump and wait happen on the screen kuhy is looking at, so they are refused. Test on a display of
+your own instead: phone_vd.sh, over adb. PHONE_TEST_ON_HIS_SCREEN=1 lifts this, only after he said yes to it.
+
 The phone's half is PhoneTest.kt. It lets in only who holds adb's own key, like adbd does.
 """
 
@@ -27,6 +30,7 @@ from pathlib import Path
 TEST_PORT = 8148
 ADB_KEY = Path.home() / ".android" / "adbkey"
 ANSWER_S = 60
+OFF_SCREEN = {"info", "dump", "wait"}
 
 
 class Refused(Exception):
@@ -99,6 +103,10 @@ def main(orders: list[str]) -> int:
     if not orders or orders[0] in {"-h", "--help"}:
         print(__doc__)
         return 0 if orders else 2
+    seen = [order for order in orders if order.partition(" ")[0] not in OFF_SCREEN]
+    if seen and os.environ.get("PHONE_TEST_ON_HIS_SCREEN") != "1":
+        print(f"phone_test: {seen[0]}: this takes over his own screen. Use phone_vd.sh (see --help)", file=sys.stderr)
+        return 1
     try:
         with Phone(int(os.environ.get("PHONE_TEST_PORT", TEST_PORT))) as phone:
             for order in orders:
