@@ -69,6 +69,15 @@ def test_leaves_his_screen_alone(phone, monkeypatch, capsys, order):
     assert "his own screen" in capsys.readouterr().err
 
 
+def test_the_hidden_screen_needs_no_yes(phone, monkeypatch, tmp_path):
+    monkeypatch.delenv("PHONE_TEST_ON_HIS_SCREEN")
+    shot = tmp_path / "a shot b.jpg"
+    app = "hidden com.kuhy.phone"
+    assert main([f"{app} start", f"{app} shot {shot}", f"{app} type a shot b", f"{app} stop"]) == 0
+    assert phone == [f"{app} start", f"{app} shot", f"{app} type a shot b", f"{app} stop"]
+    assert shot.read_bytes() == b"\xff\xd8 a\npicture"
+
+
 def test_says_so_when_the_phone_does_not_take_the_key(phone, monkeypatch, capsys):
     monkeypatch.setattr(phone_test, "sign", lambda *_: "AAAA")
     assert main(["info com.kuhy.phone"]) == 1

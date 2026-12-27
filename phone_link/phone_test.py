@@ -9,9 +9,16 @@
     shot FILE.jpg            a picture of the screen
     tap X Y | swipe X Y X Y | type TEXT | key back|home|recents|notifications
     wait SECONDS             on this PC
+    hidden APP start|back|stop
+    hidden APP shot FILE.jpg
+    hidden APP tap X Y | swipe X Y X Y | type TEXT
 
-All but info, dump and wait happen on the screen kuhy is looking at, so they are refused. Test on a display of
-your own instead: phone_vd.sh, over adb. PHONE_TEST_ON_HIS_SCREEN=1 lifts this, only after he said yes to it.
+`hidden` is the way to test: the app draws itself on a display nobody sees, also while the phone is locked or he
+uses it. It shows his real data but only reads: a call, a message or a change is refused. It stays open for
+10 minutes after the last order; `start` again loads new data.
+
+launch, tree, shot, tap, swipe, type and key without `hidden` happen on the screen kuhy is looking at, so they are
+refused. PHONE_TEST_ON_HIS_SCREEN=1 lifts this, only after he said yes to it.
 
 The phone's half is PhoneTest.kt. It lets in only who holds adb's own key, like adbd does.
 """
@@ -21,6 +28,7 @@ from __future__ import annotations
 import base64
 import contextlib
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -30,7 +38,7 @@ from pathlib import Path
 TEST_PORT = 8148
 ADB_KEY = Path.home() / ".android" / "adbkey"
 ANSWER_S = 60
-OFF_SCREEN = {"info", "dump", "wait"}
+OFF_SCREEN = {"info", "dump", "wait", "hidden"}
 
 
 class Refused(Exception):
@@ -92,9 +100,9 @@ def carry_out(phone: Phone, order: str) -> str:
     if word == "wait":
         time.sleep(float(rest))
         return ""
-    if word == "shot" and rest:
-        size = Path(rest).write_bytes(phone.ask("shot"))
-        return f"{rest}: {size} bytes"
+    if shot := re.fullmatch(r"((?:hidden \S+ )?shot) (.+)", order):
+        size = Path(shot[2]).write_bytes(phone.ask(shot[1]))
+        return f"{shot[2]}: {size} bytes"
     return phone.ask(order).decode(errors="replace").rstrip()
 
 
@@ -105,7 +113,7 @@ def main(orders: list[str]) -> int:
         return 0 if orders else 2
     seen = [order for order in orders if order.partition(" ")[0] not in OFF_SCREEN]
     if seen and os.environ.get("PHONE_TEST_ON_HIS_SCREEN") != "1":
-        print(f"phone_test: {seen[0]}: this takes over his own screen. Use phone_vd.sh (see --help)", file=sys.stderr)
+        print(f"phone_test: {seen[0]}: this takes over his own screen. Use hidden APP ... (see --help)", file=sys.stderr)
         return 1
     try:
         with Phone(int(os.environ.get("PHONE_TEST_PORT", TEST_PORT))) as phone:

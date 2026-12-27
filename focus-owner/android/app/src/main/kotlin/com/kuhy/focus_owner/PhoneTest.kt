@@ -64,6 +64,7 @@ internal class PhoneTest(private val context: Context, private val workers: Exec
             PhoneTestScreen.on(context).stroke(order.x, order.y, order.toX, order.toY, SWIPE_MS).toByteArray()
         is TestOrder.Key -> PhoneTestScreen.on(context).key(order.name).toByteArray()
         is TestOrder.Type -> PhoneTestScreen.on(context).type(order.text).toByteArray()
+        is TestOrder.Hidden -> PhoneTestHidden.ask(context, order)
     }
 
     private fun info(app: String): String {

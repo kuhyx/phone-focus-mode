@@ -26,6 +26,9 @@ internal sealed interface TestOrder {
     data class Key(val name: String) : TestOrder
 
     data class Type(val text: String) : TestOrder
+
+    /** One order for [app] on its own hidden screen, passed on as it is: see [PhoneTestHidden]. */
+    data class Hidden(val app: String, val word: String, val rest: String) : TestOrder
 }
 
 /**
@@ -42,6 +45,9 @@ internal object PhoneTestProtocol {
         "com.android.permissioncontroller",
     )
     private const val FAR = 5_000
+
+    /** How many numbers each order for the hidden screen takes; `type` takes text. */
+    private val HIDDEN = mapOf("start" to 0, "stop" to 0, "shot" to 0, "back" to 0, "tap" to 2, "swipe" to 4)
     private const val CRASH_LINE = "========================================"
     private val APP = Regex("com\\.kuhy(\\.[a-z][a-z0-9_]*)+")
 
@@ -70,6 +76,7 @@ internal object PhoneTestProtocol {
     /** One line from the PC, or null for anything unknown or not allowed. */
     fun parse(line: String): TestOrder? {
         if (line.startsWith("type ")) return TestOrder.Type(line.removePrefix("type "))
+        if (line.startsWith("hidden ")) return hidden(line.removePrefix("hidden "))
         val words = line.trim().split(" ")
         val spots = words.drop(1).mapNotNull { word -> word.toIntOrNull()?.takeIf { it in 0..FAR } }
         val app = words.last().takeIf { it.matches(APP) }
@@ -84,6 +91,18 @@ internal object PhoneTestProtocol {
             "swipe" to 5 -> spots.takeIf { it.size == 4 }?.let { (x, y, toX, toY) -> TestOrder.Swipe(x, y, toX, toY) }
             else -> null
         }
+    }
+
+    private fun hidden(line: String): TestOrder.Hidden? {
+        val words = line.split(" ", limit = 3)
+        val order = TestOrder.Hidden(words[0], words.getOrElse(1) { "" }, words.getOrElse(2) { "" })
+        val numbers = if (order.rest.isEmpty()) emptyList() else order.rest.split(" ").map { it.toIntOrNull() ?: -1 }
+        val fits = if (order.word == "type") {
+            order.rest.isNotEmpty()
+        } else {
+            numbers.size == HIDDEN[order.word] && numbers.all { it in 0..FAR }
+        }
+        return order.takeIf { fits && order.app.matches(APP) }
     }
 
     private fun dump(what: String, app: String): TestOrder.Dump? = when (what) {

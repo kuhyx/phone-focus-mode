@@ -78,7 +78,20 @@ You put each step in its own quotes:
 
 ```bash
 ~/.claude/scripts/phone_test.sh "info com.kuhy.phone" "dump exits com.kuhy.phone"
+~/.claude/scripts/phone_test.sh "hidden com.kuhy.phone start" "wait 5" "hidden com.kuhy.phone shot /tmp/a.jpg"
 ```
+
+- `hidden` tests the app on a screen that you do not see.
+- This does not change your own screen.
+- The PC can do this while you lock the phone.
+- The app shows your real data on it.
+- The app cannot call, send or change a thing there.
+- `hidden APP start` starts it and `hidden APP stop` stops it.
+- You can use `shot`, `tap`, `swipe`, `type` and `back` with it.
+- An app must have the package `hidden_screen` for this.
+- `Phone` has it.
+
+You can also use these steps:
 
 - `info` shows the version, the network and the lock.
 - `launch` starts the app.
@@ -88,12 +101,12 @@ You put each step in its own quotes:
 - `dump` shows `package`, `notices`, `exits` or `crashes` of one app.
 - `--help` shows how you write each step.
 
-`info` and `launch` need no `adb`.
+`info`, `launch` and `hidden` need no `adb`.
 The rest need three grants from `adb`.
 The PC gives them when `adb` next works.
 The phone then keeps them.
 
-- The PC runs `info` and `dump` with no change on your screen.
+- The PC runs `info`, `dump` and `hidden` with no change on your screen.
 - The PC asks you first for all the rest.
 - You type your PIN on the phone first.
 - The test sees your own apps and the home screen.
