@@ -89,7 +89,8 @@ You put each step in its own quotes:
 - `hidden APP start` starts it and `hidden APP stop` stops it.
 - You can use `shot`, `tap`, `swipe`, `type` and `back` with it.
 - An app must have the package `hidden_screen` for this.
-- `Phone` has it.
+- `Phone`, `Calculator`, `Clock` and `Recorder` have it.
+- `Files`, `Camera` and `Diagnostics` do not have it.
 
 You can also use these steps:
 
