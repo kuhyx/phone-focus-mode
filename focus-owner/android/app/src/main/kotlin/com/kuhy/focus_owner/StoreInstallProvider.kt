@@ -131,14 +131,20 @@ class StoreInstallProvider : ContentProvider() {
         return info.packageName.takeIf { mayInstall(theirs, ours) && mayReplace(itself, it) }
     }
 
-    /** Runs one session to its end; null on success, else Android's reason. */
+    /**
+     * Runs one install to its end; null on success, else Android's reason.
+     *
+     * The APK's session is the only child of a parent session. For a lone session of the device owner Android
+     * posts "Updated by your admin" at each install (kuhy, 2026-12-27: "i dont want to see those notifications"),
+     * on a channel that cannot be turned off. It names the committed session's package there; a parent has none,
+     * so nothing is posted, and a child reports nothing itself.
+     */
     private fun commit(ctx: Context, file: File, pkg: String): String? {
         val installer = ctx.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        params.setAppPackageName(pkg)
-        params.setSize(file.length())
-        val id = installer.createSession(params)
-        val action = "${ctx.packageName}.STORE_INSTALL.$id"
+        val full = PackageInstaller.SessionParams.MODE_FULL_INSTALL
+        val parent = installer.createSession(PackageInstaller.SessionParams(full).apply { setMultiPackage() })
+        var child: Int? = null
+        val action = "${ctx.packageName}.STORE_INSTALL.$parent"
         val results = ArrayBlockingQueue<Intent>(4)
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
@@ -148,14 +154,22 @@ class StoreInstallProvider : ContentProvider() {
         ctx.registerReceiver(receiver, IntentFilter(action), Context.RECEIVER_NOT_EXPORTED)
         var done = false
         try {
+            val params = PackageInstaller.SessionParams(full)
+            params.setAppPackageName(pkg)
+            params.setSize(file.length())
+            val id = installer.createSession(params)
+            child = id
             installer.openSession(id).use { session ->
                 session.openWrite("base.apk", 0, file.length()).use { out ->
                     file.inputStream().use { it.copyTo(out) }
                     session.fsync(out)
                 }
+            }
+            installer.openSession(parent).use { session ->
+                session.addChildSessionId(id)
                 val intent = Intent(action).setPackage(ctx.packageName)
                 val flags = PendingIntent.FLAG_ONE_SHOT or PendingIntent.FLAG_MUTABLE
-                session.commit(PendingIntent.getBroadcast(ctx, id, intent, flags).intentSender)
+                session.commit(PendingIntent.getBroadcast(ctx, parent, intent, flags).intentSender)
             }
             val r = results.poll(TIMEOUT_S, TimeUnit.SECONDS) ?: return "Android did not answer"
             val status = r.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
@@ -163,7 +177,11 @@ class StoreInstallProvider : ContentProvider() {
             return if (done) null else r.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE) ?: "status $status"
         } finally {
             ctx.unregisterReceiver(receiver)
-            if (!done) runCatching { installer.abandonSession(id) }
+            if (!done) {
+                // The parent takes its child along; a child that never joined it goes by itself.
+                runCatching { installer.abandonSession(parent) }
+                child?.let { runCatching { installer.abandonSession(it) } }
+            }
         }
     }
 
