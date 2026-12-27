@@ -1,0 +1,118 @@
+"""Tests kuhy's apps on his phone while adb is shut: on mobile data, also after a restart.
+
+`python3 -m phone_link.phone_test ORDER...`, one quoted order per argument (see docs/DOCS-phone-link.md):
+
+    info APP                 version, time of the last update, network, locked or not
+    launch APP               start it
+    dump package|notices|exits|crashes APP
+    tree                     what the app on the screen says, with the middle of each part as x,y
+    shot FILE.jpg            a picture of the screen
+    tap X Y | swipe X Y X Y | type TEXT | key back|home|recents|notifications
+    wait SECONDS             on this PC
+
+The phone's half is PhoneTest.kt. It lets in only who holds adb's own key, like adbd does.
+"""
+
+from __future__ import annotations
+
+import base64
+import contextlib
+import os
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+TEST_PORT = 8148
+ADB_KEY = Path.home() / ".android" / "adbkey"
+ANSWER_S = 60
+
+
+class Refused(Exception):
+    """The phone's own words on why not."""
+
+
+def sign(nonce: str, key: Path = ADB_KEY) -> str:
+    """Prove that this PC holds the key adb uses, for this one call only."""
+    text = f"phone-test v1\n{nonce}".encode()
+    done = subprocess.run(["openssl", "dgst", "-sha256", "-sign", key], input=text, capture_output=True, check=True)
+    return base64.b64encode(done.stdout).decode()
+
+
+class Phone:
+    """One call to the phone; it takes any number of orders."""
+
+    def __init__(self, port: int = TEST_PORT, key: Path = ADB_KEY) -> None:
+        try:
+            self._socket = socket.create_connection(("127.0.0.1", port), ANSWER_S)
+        except ConnectionRefusedError:
+            raise Refused("phone-link.service does not listen: systemctl --user status phone-link") from None
+        self._file = self._socket.makefile("rb")
+        try:
+            greeting = self._file.readline().decode().split()
+        except (TimeoutError, ConnectionError):
+            greeting = []
+        if greeting[:1] != ["phone-test"]:
+            self.close()
+            raise Refused("the phone does not answer: it is off the link, or its Focuser app is older than this")
+        self._socket.sendall(f"{sign(greeting[1], key)}\n".encode())
+
+    def __enter__(self) -> Phone:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
+
+    def close(self) -> None:
+        self._file.close()
+        self._socket.close()
+
+    def ask(self, order: str) -> bytes:
+        """The phone's answer to one order; Refused when it says no."""
+        head = []
+        with contextlib.suppress(ConnectionError):
+            self._socket.sendall(f"{order}\n".encode())
+            head = self._file.readline().decode().split()
+        if len(head) != 2:
+            raise Refused("the phone hung up: it does not take this PC's adb key, or its app started again")
+        answer = self._file.read(int(head[1]))
+        if head[0] != "ok":
+            raise Refused(answer.decode(errors="replace"))
+        return answer
+
+
+def carry_out(phone: Phone, order: str) -> str:
+    """Do one order of the command line and say what came of it."""
+    word, _, rest = order.partition(" ")
+    if word == "wait":
+        time.sleep(float(rest))
+        return ""
+    if word == "shot" and rest:
+        size = Path(rest).write_bytes(phone.ask("shot"))
+        return f"{rest}: {size} bytes"
+    return phone.ask(order).decode(errors="replace").rstrip()
+
+
+def main(orders: list[str]) -> int:
+    """Run the orders until one fails; 1 then."""
+    if not orders or orders[0] in {"-h", "--help"}:
+        print(__doc__)
+        return 0 if orders else 2
+    try:
+        with Phone(int(os.environ.get("PHONE_TEST_PORT", TEST_PORT))) as phone:
+            for order in orders:
+                try:
+                    if said := carry_out(phone, order):
+                        print(said, flush=True)
+                except Refused as no:
+                    print(f"phone_test: {order}: {no}", file=sys.stderr)
+                    return 1
+    except (Refused, OSError) as no:
+        print(f"phone_test: {no}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

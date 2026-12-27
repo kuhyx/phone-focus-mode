@@ -9,6 +9,7 @@ import pytest
 
 from phone_link.keeper import (
     ADB_PORT,
+    GRANT,
     LINKED,
     RETRY_S,
     SERIAL,
@@ -58,6 +59,7 @@ class FakeAdb:
         self.wireless = True
         self.flakes = 0
         self.tcp_port = ""
+        self.grant = "granted"
         self.calls: list[tuple[str, ...]] = []
 
     async def __call__(self, *args: str) -> str:
@@ -72,6 +74,8 @@ class FakeAdb:
             self.devices[args[1]] = "device" if (self.open if args[1] == LINKED else self.wireless) else "offline"
         if args[2:] == ("tcpip", str(ADB_PORT)):
             self.open = True
+        if args[-1] == GRANT:
+            return self.grant
         return self.tcp_port if args[-1] == "service.adb.tcp.port" else ""
 
     def count(self, *start: str) -> int:
@@ -126,6 +130,28 @@ def test_a_cable_leaves_an_open_port_alone():
     adb.devices, adb.tcp_port = {SERIAL: "device"}, str(ADB_PORT)
     asyncio.run(keeper.step())
     assert adb.count("-s", SERIAL, "tcpip") == 0
+
+
+def test_grants_what_tests_without_adb_need_until_the_app_takes_it():
+    keeper, relay, adb, _ = make()
+    adb.open, adb.grant = True, "Exception occurred: has not requested permission"
+
+    async def scenario():
+        relay.link()
+        await keeper.step()
+        adb.grant = "granted"
+        for _ in range(3):
+            await keeper.step()
+
+    asyncio.run(scenario())
+    assert adb.count("-s", LINKED, "shell", GRANT) == 2
+
+
+def test_a_cable_can_grant_too():
+    keeper, _, adb, _ = make()
+    adb.devices, adb.tcp_port = {SERIAL: "device"}, str(ADB_PORT)
+    asyncio.run(keeper.step())
+    assert adb.count("-s", SERIAL, "shell", GRANT) == 1
 
 
 def test_a_lost_link_leaves_no_dead_device_behind_once_its_call_is_over():

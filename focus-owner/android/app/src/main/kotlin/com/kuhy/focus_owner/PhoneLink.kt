@@ -38,6 +38,7 @@ internal class PhoneLink(private val context: Context) {
     private val workers = Executors.newCachedThreadPool()
     private val dialer = PhoneLinkDialer(context, workers)
     private val wireless = WirelessAdb(context)
+    private val tests = PhoneTest(context, workers)
     private val nudges = LinkedBlockingQueue<Unit>(1)
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val awake = context.getSystemService(PowerManager::class.java)
@@ -181,7 +182,10 @@ internal class PhoneLink(private val context: Context) {
         }
     }
 
-    /** Joins a new stream to adbd; one that is known already is tested, because the PC hears nothing on it. */
+    /**
+     * Joins a new stream to adbd or to [PhoneTest]; one that is known already is tested, because the PC hears
+     * nothing on it.
+     */
     private fun open(order: LinkOrder.Open, line: PhoneLinkDialer.Line) {
         val near = Socket()
         val stream = LinkStream(near, onTraffic = ::stayAwake) { got -> dialStream(order.stream, got) }
@@ -189,8 +193,9 @@ internal class PhoneLink(private val context: Context) {
         workers.execute {
             try {
                 stayAwake()
-                val adbd = InetSocketAddress(InetAddress.getLoopbackAddress(), order.port)
-                if (runCatching { near.connect(adbd, ANSWER_MS) }.isSuccess) {
+                val port = if (order.port == PhoneLinkProtocol.TEST_PORT) tests.listen() else order.port
+                val door = InetSocketAddress(InetAddress.getLoopbackAddress(), port)
+                if (runCatching { near.connect(door, ANSWER_MS) }.isSuccess) {
                     stream.run()
                 } else {
                     line.say("refused ${order.stream}")

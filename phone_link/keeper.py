@@ -30,6 +30,9 @@ SETTLE_S = 30
 WIRELESS_TRIES = 4
 WAKE_FIRST_S = 300
 WAKE_LAST_S = 6 * 3600
+# What phone_test.py needs while adb is shut. Only adb can grant these; they outlive restarts and updates.
+GRANTS = "DUMP PACKAGE_USAGE_STATS WRITE_SECURE_SETTINGS"
+GRANT = f"for p in {GRANTS}; do pm grant {APP} android.permission.$p || exit; done; echo granted"
 
 log = logging.getLogger("phone_link")
 Adb = Callable[..., Awaitable[str]]
@@ -73,6 +76,7 @@ class Keeper:
         self._clock = clock
         self._cable_seen = False
         self._awake_app = False
+        self._granted = False
         self._link = 0
         self._misses = 0
         self._try_at = 0.0
@@ -123,7 +127,13 @@ class Keeper:
             # Doze would cut the app off the network while the phone lies still.
             await self._adb("-s", LINKED, "shell", "dumpsys", "deviceidle", "whitelist", f"+{APP}")
             self._awake_app = True
+        await self._grant(LINKED)
         return None
+
+    async def _grant(self, serial: str) -> None:
+        """Until it works once: a version of the app from before phone_test.py does not ask for these."""
+        if not self._granted:
+            self._granted = await self._adb("-s", serial, "shell", GRANT) == "granted"
 
     async def _cabled(self, devices: dict[str, str]) -> None:
         if LINKED in devices:
@@ -135,6 +145,8 @@ class Keeper:
         if await self._adb("-s", SERIAL, "shell", "getprop", "service.adb.tcp.port") != str(ADB_PORT):
             log.info("cable: opening adb's port for the link")
             await self._adb("-s", SERIAL, "tcpip", str(ADB_PORT))
+        else:
+            await self._grant(SERIAL)
 
     async def _devices(self) -> dict[str, str]:
         return parse_devices(await self._adb("devices"))

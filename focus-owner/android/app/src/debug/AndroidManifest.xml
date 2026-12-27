@@ -10,5 +10,9 @@
         <receiver
             android:name=".DebugLiftUninstallBlock"
             android:exported="false" />
+        <!-- AVD-only: opens PhoneTest's door without the link, whose PC end is kuhy's (root broadcast). -->
+        <receiver
+            android:name=".DebugPhoneTest"
+            android:exported="false" />
     </application>
 </manifest>

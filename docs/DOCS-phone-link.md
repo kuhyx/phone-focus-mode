@@ -68,6 +68,38 @@ Android does not give the port back on the SIM card.
 The phone asks you about `wireless debugging` on a new `Wi-Fi`.
 You tick `Always allow on this network` and tap `Allow`.
 
+## You test an app without `adb`
+
+You use this when a new start of the phone shuts `adb`.
+The `focus_owner` app still joins the link with the SIM card.
+It can test your own apps with no `adb`.
+The PC shows that it has the `adb` key.
+You put each step in its own quotes:
+
+```bash
+~/.claude/scripts/phone_test.sh "info com.kuhy.phone" "launch com.kuhy.phone" "wait 3" "shot /tmp/a.jpg"
+```
+
+- `info` shows the version, the network and the lock.
+- `launch` starts the app.
+- `tree` shows the text on the screen and where you can tap.
+- `shot` saves the screen as a file.
+- `tap`, `swipe`, `type` and `key` use the app.
+- `dump` shows `package`, `notices`, `exits` or `crashes` of one app.
+- `--help` shows how you write each step.
+
+`info` and `launch` need no `adb`.
+The rest need three grants from `adb`.
+The PC gives them when `adb` next works.
+The phone then keeps them.
+
+- You type your PIN on the phone first.
+- The test sees your own apps and the home screen.
+- The phone tells you while the PC looks at the screen.
+- The phone stops the screen test after 2 minutes with no step.
+- You use your bank app after that.
+- Android keeps the full `logcat` for `adb`.
+
 ## You ship both halves
 
 - `scripts/deploy_phone_link.sh` ships the PC half.
