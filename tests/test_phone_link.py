@@ -96,7 +96,7 @@ class Phone:
 
     def __init__(self, port: int, adbd: int, network: Network) -> None:
         self.port, self.adbd, self.network = port, adbd, network
-        self.wake, self.run = "ports 41000", "1"
+        self.wake, self.run, self.no = "ports 41000", "1", "refused"
         self.nonce = 0
         self.orders: list[str] = []
         self.jobs: list[asyncio.Task] = []
@@ -133,7 +133,7 @@ class Phone:
         try:
             near = await asyncio.open_connection("127.0.0.1", self.adbd)
         except OSError:
-            self.control.write(f"refused {name}\n".encode())
+            self.control.write(f"{self.no} {name}\n".encode())
             return
         stream = self.streams[name] = Stream(*near, lambda: self.start(self._carry(name)))
         await stream.run()
@@ -346,6 +346,18 @@ def test_a_shut_port_is_told_from_a_poor_network():
         assert relay.shut
         phone.adbd = adbd
         await open_call(relay, phone, adb_port)
+        assert not relay.shut
+
+    linked(scenario)
+
+
+def test_no_mobile_data_for_a_test_says_nothing_about_adb():
+    async def scenario(relay, phone, adb_port):
+        phone.adbd, phone.no = 1, "no-mobile"
+        await phone.link()
+        await relay.up.wait()
+        reader, _ = await asyncio.open_connection("127.0.0.1", adb_port)
+        assert await hung_up(reader, 1)
         assert not relay.shut
 
     linked(scenario)

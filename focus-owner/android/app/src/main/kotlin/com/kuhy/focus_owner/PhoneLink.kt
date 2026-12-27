@@ -27,7 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * Made for mobile data, where lines break and go silent all the time: an adb
  * connection is a [LinkStream], which moves to a new line and loses nothing.
- * The streams follow the control line, always over the same network.
+ * The streams follow the control line, over the same network; only a test that asks for mobile data keeps to that.
  *
  * Runs inside [HomeWatchService], whose foreground service keeps the process
  * alive. Android closes a socket when its network goes, so a read error is the
@@ -188,12 +188,16 @@ internal class PhoneLink(private val context: Context) {
      */
     private fun open(order: LinkOrder.Open, line: PhoneLinkDialer.Line) {
         val near = Socket()
-        val stream = LinkStream(near, onTraffic = ::stayAwake) { got -> dialStream(order.stream, got) }
+        var mobile: Pair<Network, ConnectivityManager.NetworkCallback>? = null
+        val stream = LinkStream(near, onTraffic = ::stayAwake) { got -> dialStream(order.stream, got, mobile?.first) }
         streams.putIfAbsent(order.stream, stream)?.let { return it.probe() }
         workers.execute {
             try {
                 stayAwake()
-                val port = if (order.port == PhoneLinkProtocol.TEST_PORT) tests.listen() else order.port
+                if (order.port == PhoneLinkProtocol.MOBILE_TEST_PORT) {
+                    mobile = dialer.mobile() ?: return@execute line.say("no-mobile ${order.stream}")
+                }
+                val port = if (PhoneLinkProtocol.isTest(order.port)) tests.listen() else order.port
                 val door = InetSocketAddress(InetAddress.getLoopbackAddress(), port)
                 if (runCatching { near.connect(door, ANSWER_MS) }.isSuccess) {
                     stream.run()
@@ -204,17 +208,18 @@ internal class PhoneLink(private val context: Context) {
                 Log.i(TAG, "phone link: stream ended: ${e.message}")
             } finally {
                 streams.remove(order.stream)
+                mobile?.second?.let { runCatching { connectivity.unregisterNetworkCallback(it) } }
                 runCatching { near.close() }
             }
         }
     }
 
-    /** A line for one stream, over the network of the control line and only while there is one. */
-    private fun dialStream(stream: String, got: Long): LinkLine {
+    /** A line for one stream, over [mobile] or the network of the control line, and only while there is one. */
+    private fun dialStream(stream: String, got: Long, mobile: Network?): LinkLine {
         awake.acquire(TRAFFIC_WAKE_MS)
         val line = control ?: throw IOException("no control line")
         try {
-            return dialer.dial("/stream/$stream", line.network, "X-Got: $got")
+            return dialer.dial("/stream/$stream", mobile ?: line.network, "X-Got: $got")
         } catch (e: LinkOver) {
             throw e
         } catch (e: IOException) {

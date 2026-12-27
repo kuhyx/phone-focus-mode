@@ -10,7 +10,7 @@ from functools import partial
 
 from phone_link.keeper import LINK_PORT, Keeper, run_adb
 from phone_link.key import KEY
-from phone_link.phone_test import TEST_PORT
+from phone_link.phone_test import MOBILE_TEST_PORT, TEST_PORT
 from phone_link.relay import Gate, Relay
 
 PHONE_PORT = 8147
@@ -42,7 +42,8 @@ async def main() -> None:
     keeper = Keeper(relay)
     await asyncio.start_server(relay.from_phone, "127.0.0.1", PHONE_PORT)
     await asyncio.start_server(relay.from_adb, "127.0.0.1", LINK_PORT)
-    await asyncio.start_server(partial(relay.from_adb, port=TEST_PORT), "127.0.0.1", TEST_PORT)
+    for port in (TEST_PORT, MOBILE_TEST_PORT):
+        await asyncio.start_server(partial(relay.from_adb, port=port), "127.0.0.1", port)
     watching = asyncio.create_task(watch_adb(changed))
     while not watching.done():
         changed.clear()

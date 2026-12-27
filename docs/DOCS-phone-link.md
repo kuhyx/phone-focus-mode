@@ -81,6 +81,9 @@ You put each step in its own quotes:
 ~/.claude/scripts/phone_test.sh "hidden com.kuhy.phone start" "wait 5" "hidden com.kuhy.phone shot /tmp/a.jpg"
 ```
 
+- You put `--mobile` first when the test must use the SIM card.
+- The phone keeps its `Wi-Fi` for all the rest.
+- The phone stops the test when the SIM card is off.
 - `hidden` tests the app on a screen that you do not see.
 - This does not change your own screen.
 - The PC can do this while you lock the phone.

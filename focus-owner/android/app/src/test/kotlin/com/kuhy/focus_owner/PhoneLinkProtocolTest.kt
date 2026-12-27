@@ -23,6 +23,9 @@ class PhoneLinkProtocolTest {
         assertEquals(LinkOrder.Rest, PhoneLinkProtocol.parse("rest"))
         assertEquals(LinkOrder.Open("7", 5555), PhoneLinkProtocol.parse("open 7 5555"))
         assertEquals(LinkOrder.Open("8", 43815), PhoneLinkProtocol.parse("open 8 43815"))
+        // The numbers are in phone_test.py too.
+        assertEquals(LinkOrder.Open("9", 8148), PhoneLinkProtocol.parse("open 9 8148"))
+        assertEquals(LinkOrder.Open("9", 8149), PhoneLinkProtocol.parse("open 9 8149"))
     }
 
     @Test

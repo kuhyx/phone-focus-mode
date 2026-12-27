@@ -31,6 +31,9 @@ internal object PhoneLinkProtocol {
     /** Not a port of the phone: it stands for [PhoneTest], which needs no adb. */
     const val TEST_PORT = 8148
 
+    /** The same as [TEST_PORT], but the call goes over mobile data, also while the phone is on Wi-Fi. */
+    const val MOBILE_TEST_PORT = 8149
+
     /** Where Android puts wireless debugging; the port changes at each start. */
     val WIRELESS_PORTS = 30_000..50_000
 
@@ -38,8 +41,11 @@ internal object PhoneLinkProtocol {
     private val STREAM = Regex("[0-9]{1,18}")
     private val UNPRINTABLE = Regex("[^ -~]+")
 
-    /** Only adb's own ports and [TEST_PORT]: the link must not open the rest of the phone. */
-    fun allowsPort(port: Int): Boolean = port == ADB_PORT || port == TEST_PORT || port in WIRELESS_PORTS
+    /** Whether [port] stands for [PhoneTest]. */
+    fun isTest(port: Int): Boolean = port == TEST_PORT || port == MOBILE_TEST_PORT
+
+    /** Only adb's own ports and the test ones: the link must not open the rest of the phone. */
+    fun allowsPort(port: Int): Boolean = port == ADB_PORT || isTest(port) || port in WIRELESS_PORTS
 
     /** One line from the PC, or null for anything unknown or not allowed. */
     fun parse(line: String): LinkOrder? {

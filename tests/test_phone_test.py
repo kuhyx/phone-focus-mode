@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import os
 import socket
 import subprocess
 import threading
@@ -82,6 +83,16 @@ def test_says_so_when_the_phone_does_not_take_the_key(phone, monkeypatch, capsys
     monkeypatch.setattr(phone_test, "sign", lambda *_: "AAAA")
     assert main(["info com.kuhy.phone"]) == 1
     assert "does not take this PC's adb key" in capsys.readouterr().err
+
+
+def test_mobile_data_has_a_port_of_its_own(phone, monkeypatch):
+    door = int(os.environ["PHONE_TEST_PORT"])
+    monkeypatch.delenv("PHONE_TEST_PORT")
+    monkeypatch.setattr(phone_test, "TEST_PORT", 1)
+    monkeypatch.setattr(phone_test, "MOBILE_TEST_PORT", door)
+    assert main(["info com.kuhy.phone"]) == 1
+    assert main(["--mobile", "info com.kuhy.phone"]) == 0
+    assert phone == ["info com.kuhy.phone"]
 
 
 def test_says_so_when_the_phone_is_not_there(monkeypatch, capsys):

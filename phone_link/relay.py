@@ -143,8 +143,8 @@ class Relay:
                     self._ports.set_result([int(p) for p in rest if p.isdecimal()] if word == "ports" else None)
                 elif word == "ping":
                     writer.write(b"pong\n")
-                elif word == "refused" and (stream := self._streams.get("".join(rest))):
-                    self.shut = True
+                elif word in {"refused", "no-mobile"} and (stream := self._streams.get("".join(rest))):
+                    self.shut = self.shut or word == "refused"
                     stream.end()
         except (TimeoutError, OSError):
             pass
