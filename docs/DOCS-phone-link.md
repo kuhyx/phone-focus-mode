@@ -88,9 +88,11 @@ You put each step in its own quotes:
 - The app cannot call, send or change a thing there.
 - `hidden APP start` starts it and `hidden APP stop` stops it.
 - You can use `shot`, `tap`, `swipe`, `type` and `back` with it.
+- You make a long press with a `swipe` that ends where it starts.
 - An app must have the package `hidden_screen` for this.
-- `Phone`, `Calculator`, `Clock` and `Recorder` have it.
-- `Files`, `Camera` and `Diagnostics` do not have it.
+- Each app of the phone suite has it.
+- `Camera` shows a fake image there and keeps the lens off.
+- `Diagnostics` makes no sound there and does not shake the phone.
 
 You can also use these steps:
 

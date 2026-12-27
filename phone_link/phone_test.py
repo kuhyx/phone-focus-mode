@@ -15,7 +15,7 @@
 
 `hidden` is the way to test: the app draws itself on a display nobody sees, also while the phone is locked or he
 uses it. It shows his real data but only reads: a call, a message or a change is refused. It stays open for
-10 minutes after the last order; `start` again loads new data.
+10 minutes after the last order; `start` again loads new data. A swipe that ends where it starts is a long press.
 
 launch, tree, shot, tap, swipe, type and key without `hidden` happen on the screen kuhy is looking at, so they are
 refused. PHONE_TEST_ON_HIS_SCREEN=1 lifts this, only after he said yes to it.
