@@ -123,6 +123,8 @@ com.kuhy.sufler
 com.kuhy.todo_implementer
 com.kuhy.tutor
 com.kuhy.umbrella
+# com.kuhy.universal_todo: Tasks, all his apps' things to do in one list, read only (kuhyx/universal-todo-lock).
+com.kuhy.universal_todo
 com.kuhy.untools
 # com.kuhy.vesktop_mobile: Cordling, kuhy's Discord client (kuhyx/vesktop-mobile).
 # kuhy 2026-12-23: allowed all day; the com.kuhy prefix covers the night.
