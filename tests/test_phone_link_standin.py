@@ -72,7 +72,8 @@ def test_an_empty_store_sends_nothing(tmp_path):
     assert phone.calls == [("shell", START)]
 
 
-# What the script calls on a phone. Files in $PHONE are its state: `answer` is what the app says, `role` that it is owner.
+# What the script calls on a phone. Files in $PHONE are its state: `answer` is what the app says, `role` that it is owner,
+# `refusals` how often Android still refuses the role after the last account is gone.
 FAKES = {
     "dumpsys": """case "$1" in
 activity) if [ -e "$PHONE/role" ]; then echo 'owner 1'; elif [ -e "$PHONE/app" ]; then cat "$PHONE/answer"; fi ;;
@@ -83,8 +84,11 @@ path) [ -e "$PHONE/app" ] && echo "package:$PHONE/app" ;;
 install) touch "$PHONE/app"; echo Success ;;
 suspend|unsuspend) echo "$1 $4" >>"$PHONE/calls" ;;
 esac; true""",
-    "dpm": """if [ "$(cat "$PHONE/accounts")" = 0 ]; then touch "$PHONE/role"; echo Success; else echo 'x.Exception: no'; fi""",
-    "sleep": """echo x >>"$PHONE/turns"; n=$(wc -l <"$PHONE/turns")
+    "dpm": """n=$(cat "$PHONE/refusals")
+if [ "$(cat "$PHONE/accounts")" != 0 ]; then echo 'x.Exception: no'
+elif [ "$n" -gt 0 ]; then echo $((n - 1)) >"$PHONE/refusals"; echo 'x.Exception: no'
+else touch "$PHONE/role"; echo Success; fi""",
+    "sleep": """echo "$1" >>"$PHONE/turns"; n=$(wc -l <"$PHONE/turns")
 [ ! -e "$PHONE/at$n" ] || . "$PHONE/at$n"
 [ "$n" -lt 9 ] || kill -9 $PPID""",
     "am": "",
@@ -103,14 +107,15 @@ def phone(tmp_path: Path) -> Path:
         (tools / name).chmod(0o755)
     (tmp_path / "app").write_text("the app")
     (tmp_path / "accounts").write_text("7")
+    (tmp_path / "refusals").write_text("0")
     (tmp_path / "answer").write_text("  owner 0\n  list 1\n  hide com.a\n  hide com.b\n  end\n")
     return tmp_path
 
 
-def run(phone: Path) -> list[str]:
+def run(phone: Path, **more: str) -> list[str]:
     """Run the loop until the role is back or nine turns are over; what it did to apps, in order."""
     shell = shutil.which("mksh") or shutil.which("bash") or "sh"
-    env = {"PATH": f"{phone}/bin:{os.environ['PATH']}", "PHONE": str(phone), "STANDIN_DIR": str(phone / "dir")}
+    env = {"PATH": f"{phone}/bin:{os.environ['PATH']}", "PHONE": str(phone), "STANDIN_DIR": str(phone / "dir"), **more}
     subprocess.run([shell, str(SCRIPT), "run"], env=env, timeout=30, check=False)
     calls = phone / "calls"
     return calls.read_text().splitlines() if calls.exists() else []
@@ -144,6 +149,21 @@ def test_once_the_last_account_is_gone_the_app_takes_over(phone):
     assert run(phone) == ["suspend com.a", "suspend com.b", "unsuspend com.a", "unsuspend com.b"]
     assert (phone / "role").exists()
     assert held(phone) == []
+
+
+def test_it_asks_again_soon_while_android_has_not_noticed_that_the_last_account_is_gone(phone):
+    (phone / "at2").write_text("""echo 0 >"$PHONE/accounts"; echo 1 >"$PHONE/refusals" """)
+    run(phone)
+    assert (phone / "role").exists()
+    assert held(phone) == []
+
+
+def test_a_role_that_stays_refused_does_not_keep_the_phone_busy(phone):
+    (phone / "accounts").write_text("0")
+    (phone / "refusals").write_text("99")
+    run(phone, STANDIN_SOON_TURNS="4")
+    assert (phone / "turns").read_text().split() == ["2"] * 4 + ["20"] * 5
+    assert (phone / "dir/log").read_text().count("role, 0 accounts") == 1
 
 
 def test_it_frees_nothing_that_it_did_not_block_itself(phone):

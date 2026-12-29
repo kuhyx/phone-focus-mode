@@ -22,7 +22,8 @@ LOCK=$DIR/lock
 APK=$DIR/app.apk
 EVERY_S=20
 SOON_S=2           # While he removes his accounts, the lock must follow the last one at once.
-SOON_TURNS=300
+SOON_TURNS=${STANDIN_SOON_TURNS:-300}
+SOON_TRY=3         # Android refuses for up to 80 s more after the last account is gone, so ask it often until then.
 AGAIN_TURNS=15     # A reinstalled app is no longer suspended, so all are done again now and then.
 HEAL_FIRST_S=15
 HEAL_LAST_S=900
@@ -96,13 +97,14 @@ let_go() {
 
 take_role() {
 	dpm_said=$(dpm set-device-owner --user 0 $ADMIN 2>&1 | grep -E -m1 "^Success|Exception:" | cut -c1-200)
-	log "role, $1 accounts: $dpm_said"
+	[ "$1 $dpm_said" = "$last_said" ] || log "role, $1 accounts: $dpm_said"
+	last_said="$1 $dpm_said"
 	case "$dpm_said" in Success*) return 0 ;; esac
 	return 1
 }
 
 run() {
-	tried=none soon=0 turn=0 heal_s=$HEAL_FIRST_S
+	tried=none waited=0 soon=0 turn=0 heal_s=$HEAL_FIRST_S
 	grants
 	keep_copy
 	pass
@@ -118,16 +120,22 @@ run() {
 			;;
 		esac
 		left=$(accounts)
+		try=0
 		if [ "$left" != "$tried" ]; then
-			[ "$tried" = none ] || soon=$SOON_TURNS
+			try=1 waited=0
+			# He is removing accounts, or had just removed the last one when this script started.
+			if [ "$tried" != none ] || [ "$left" = 0 ]; then soon=$SOON_TURNS; fi
 			tried=$left
-			if take_role "$left"; then
-				pass
-				continue
-			fi
+		elif [ "$left" = 0 ]; then
+			# Refused without an account: Android has not noticed yet, or a second user is in the way.
+			waited=$((waited + 1))
+			if [ $soon -gt 0 ]; then often=$SOON_TRY; else often=$AGAIN_TURNS; fi
+			[ $((waited % often)) = 0 ] && try=1
 		fi
-		# Refused without an account: something else is in the way, such as a second user.
-		if [ "$left" = 0 ] && [ $((turn % AGAIN_TURNS)) = 0 ]; then tried=again; fi
+		if [ $try = 1 ] && take_role "$left"; then
+			pass
+			continue
+		fi
 		case "$said" in
 		*"list 1"*end)
 			heal_s=$HEAL_FIRST_S
