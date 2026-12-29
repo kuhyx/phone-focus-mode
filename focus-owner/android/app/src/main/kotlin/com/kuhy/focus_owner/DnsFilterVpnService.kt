@@ -36,6 +36,7 @@ class DnsFilterVpnService : VpnService() {
     private var pool: ThreadPoolExecutor? = null
     private var upstream: UnderlyingDns? = null
     private var exemptUids = emptySet<Int>()
+    private var accessibility: AccessibilityWatch? = null
 
     /** An app that was not there when the tunnel started is not exempt from it yet. */
     private val installs = object : BroadcastReceiver() {
@@ -57,6 +58,9 @@ class DnsFilterVpnService : VpnService() {
         super.onCreate()
         val filter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
         registerReceiver(installs, filter, Context.RECEIVER_NOT_EXPORTED)
+        // A fault in the watch must not take the filter down; the regular pass still does the same.
+        accessibility = runCatching { AccessibilityWatch(applicationContext, DevicePolicyBridge(applicationContext).appGuard) }
+            .onFailure { Log.e(TAG, "no accessibility watch", it) }.getOrNull()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -189,6 +193,7 @@ class DnsFilterVpnService : VpnService() {
 
     override fun onDestroy() {
         unregisterReceiver(installs)
+        accessibility?.stop()
         shutDown()
         super.onDestroy()
     }

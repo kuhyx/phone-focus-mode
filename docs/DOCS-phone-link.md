@@ -122,7 +122,7 @@ Android lets an app read the screen with an `accessibility service`.
 The `focus_owner` app stops each `accessibility service`.
 
 - You cannot turn one on in `Settings`.
-- The app shuts one off when `adb` turns it on.
+- The app shuts one off at once when `adb` turns it on.
 - Android keeps its own.
 - `EnforcementAppGuard.kt` has the code for this.
 
