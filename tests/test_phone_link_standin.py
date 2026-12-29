@@ -93,7 +93,7 @@ else touch "$PHONE/role"; echo Success; fi""",
 [ "$n" -lt 9 ] || kill -9 $PPID""",
     "am": "",
     "appops": "",
-    "cmd": "",
+    "cmd": """[ "$1" != notification ] || { shift $(($# - 1)); echo "$1" >>"$PHONE/told"; }""",
     "cksum": "echo same",
 }
 
@@ -156,6 +156,20 @@ def test_it_asks_again_soon_while_android_has_not_noticed_that_the_last_account_
     run(phone)
     assert (phone / "role").exists()
     assert held(phone) == []
+
+
+def test_he_is_told_when_to_wait_and_when_to_add_his_accounts_again(phone):
+    (phone / "at2").write_text("""echo 0 >"$PHONE/accounts"; echo 9 >"$PHONE/refusals" """)
+    (phone / "at3").write_text("""echo 1 >"$PHONE/accounts" """)
+    (phone / "at4").write_text("""echo 0 >"$PHONE/accounts"; echo 0 >"$PHONE/refusals" """)
+    run(phone)
+    told = (phone / "told").read_text().splitlines()
+    assert [line.split()[0] for line in told] == ["No", "Too", "No", "The"]
+
+
+def test_nobody_is_told_anything_while_the_accounts_stay(phone):
+    run(phone)
+    assert not (phone / "told").exists()
 
 
 def test_a_role_that_stays_refused_does_not_keep_the_phone_busy(phone):

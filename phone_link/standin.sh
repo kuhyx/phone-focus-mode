@@ -30,6 +30,9 @@ HEAL_LAST_S=900
 
 log() { echo "$(date '+%m-%d %H:%M:%S') $*" >>"$DIR/log"; }
 
+# One notification, replaced by the next: he sees when to wait and when he may add his accounts again.
+tell() { cmd notification post -S bigtext -t Focuser focus_standin "$1" >/dev/null 2>&1; }
+
 ask() { dumpsys activity service $APP/.HomeWatchService 2>/dev/null | sed 's/^ *//; s/\r$//'; }
 
 accounts() { dumpsys account 2>/dev/null | sed -n 's/^ *Accounts: \([0-9]*\).*/\1/p' | awk '{ n += $1 } END { print n + 0 }'; }
@@ -125,6 +128,11 @@ run() {
 			try=1 waited=0
 			# He is removing accounts, or had just removed the last one when this script started.
 			if [ "$tried" != none ] || [ "$left" = 0 ]; then soon=$SOON_TURNS; fi
+			if [ "$left" = 0 ]; then
+				tell "No account left. Wait about a minute, do not add one yet."
+			elif [ "$tried" = 0 ]; then
+				tell "Too early: an account is back before the lock. Remove it again."
+			fi
 			tried=$left
 		elif [ "$left" = 0 ]; then
 			# Refused without an account: Android has not noticed yet, or a second user is in the way.
@@ -133,6 +141,7 @@ run() {
 			[ $((waited % often)) = 0 ] && try=1
 		fi
 		if [ $try = 1 ] && take_role "$left"; then
+			tell "The lock is back. You can add your accounts now."
 			pass
 			continue
 		fi

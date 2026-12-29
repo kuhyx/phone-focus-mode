@@ -228,7 +228,7 @@ The phone runs the script `phone_link/standin.sh` in its place.
 - The script puts the app back when you take it off.
 - The script asks Android for the role when you drop an `Account`.
 - Android gives the role back about a minute after you drop the last `Account`.
-- You add an `Account` again only after the app shows the `Device owner` tick.
+- The phone tells you when you can add an `Account` again.
 - The app then hides the apps, and the script frees them and stops.
 
 The PC starts the script each time it finds the phone.
