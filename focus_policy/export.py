@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 from typing import TYPE_CHECKING, Any
 
+from focus_policy.banned import BANNED_PACKAGES
 from focus_policy.packages import (
     ALWAYS_BLOCKED_PACKAGES,
     ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES,
@@ -39,6 +40,7 @@ __all__ = [
     "ALWAYS_BLOCKED_PACKAGES",
     "ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES",
     "ALWAYS_ON_VPN_PACKAGE",
+    "BANNED_PACKAGES",
     "BLOCKABLE_SYSTEM_PACKAGES",
     "CAMERA_FALLBACK_PACKAGE",
     "CAMERA_PACKAGE",
@@ -127,6 +129,13 @@ def policy_to_dict(policy: FocusPolicy) -> dict[str, Any]:
             pkg
             for pkg in (ALWAYS_BLOCKED_PACKAGES | ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES)
             - {ENFORCER_PACKAGE}
+            if not policy.is_allowed(pkg)
+        ),
+        # Uninstalled as soon as they are on the phone (banned.py). Prefixes, so
+        # the Kotlin side also checks each installed app against the allowlist.
+        "banned_packages": sorted(
+            pkg
+            for pkg in BANNED_PACKAGES - {ENFORCER_PACKAGE}
             if not policy.is_allowed(pkg)
         ),
         # Absent from an older asset, so the Kotlin loader reads a missing key

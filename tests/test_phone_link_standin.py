@@ -81,6 +81,7 @@ account) echo "  Accounts: $(cat "$PHONE/accounts")" ;;
 esac""",
     "pm": """case "$1" in
 path) [ -e "$PHONE/app" ] && echo "package:$PHONE/app" ;;
+uninstall) echo "uninstall $2" >>"$PHONE/calls"; sed -i "/remove $2/d" "$PHONE/answer"; echo Success ;;
 install) touch "$PHONE/app"; echo Success ;;
 list) [ ! -e "$PHONE/no_list" ] || exit 1; sed 's/^/package:/' "$PHONE/is_off" ;;
 suspend|unsuspend) echo "$1 $4" >>"$PHONE/calls" ;;
@@ -205,6 +206,13 @@ def test_a_role_that_stays_refused_does_not_keep_the_phone_busy(phone):
     run(phone, STANDIN_SOON_TURNS="4")
     assert (phone / "turns").read_text().split() == ["2"] * 4 + ["20"] * 5
     assert (phone / "dir/log").read_text().count("role, 0 accounts") == 1
+
+
+@pytest.mark.parametrize("listed", ["0", "1"])
+def test_a_banned_app_is_uninstalled_once_even_before_the_first_pass(phone, listed):
+    (phone / "answer").write_text(f"owner 0\nlist {listed}\nremove com.food\nend\n")
+    assert run(phone) == ["uninstall com.food"]
+    assert "uninstall com.food: Success" in (phone / "dir/log").read_text()
 
 
 def test_it_frees_nothing_that_it_did_not_block_itself(phone):

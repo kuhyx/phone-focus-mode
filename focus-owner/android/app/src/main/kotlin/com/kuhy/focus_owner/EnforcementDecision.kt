@@ -116,7 +116,7 @@ data class EnforcementDecision(
             // Restricted to packages actually present, so the sets stay a
             // description of this device rather than of the policy.
             val alwaysBlocked = inputs.installedPackages
-                .intersect(policy.alwaysBlockedPackages)
+                .filterTo(mutableSetOf()) { it in policy.alwaysBlockedPackages || policy.isBanned(it) }
                 .filterNot { policy.isProtected(it) }
                 .toSet()
 

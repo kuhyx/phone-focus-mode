@@ -72,6 +72,11 @@ data class FocusPolicy(
      */
     val alwaysBlockedPackages: Set<String> = emptySet(),
     /**
+     * Apps that are uninstalled as soon as they are on the phone ([BannedApps]).
+     * Prefixes on whole labels; ask [isBanned], which never names an allowed app.
+     */
+    val bannedPackages: Set<String> = emptySet(),
+    /**
      * Package pinned as the always-on VPN, or null when none is configured.
      *
      * The exporter emits this only when the package is also protected from
@@ -162,6 +167,10 @@ data class FocusPolicy(
         val prefixes = if (duringCurfew) nightAllowedPrefixes else allowedPrefixes
         return matchesPrefix(packageName, prefixes)
     }
+
+    /** Whether a package must be uninstalled; an app that may run is never banned, whatever the list says. */
+    fun isBanned(packageName: String): Boolean =
+        matchesPrefix(packageName, bannedPackages) && !isAllowed(packageName, AllowlistTier.DAY)
 
     /** The cameras that may answer other apps' requests, the preferred one first. */
     val cameraPackages: List<String> get() = listOfNotNull(cameraPackage, cameraFallbackPackage)

@@ -25,6 +25,7 @@ EVERY_S=20
 SOON_S=2           # While he removes his accounts, the lock must follow the last one at once.
 SOON_TURNS=${STANDIN_SOON_TURNS:-300}
 SOON_TRY=3         # Android refuses for up to 80 s more after the last account is gone, so ask it often until then.
+WAKE_TAG=FocusBanned # The app logs this when a banned app is installed (BannedApps.kt).
 AGAIN_TURNS=15     # A reinstalled app is no longer suspended, so all are done again now and then.
 HEAL_FIRST_S=15
 HEAL_LAST_S=900
@@ -100,6 +101,22 @@ free() {
 	done
 }
 
+# Uninstalls the banned apps that the app found, see BannedApps.kt.
+remove_banned() {
+	echo "$1" | sed -n 's/^remove //p' | while read -r app; do
+		log "uninstall $app: $(pm uninstall "$app" 2>&1 </dev/null | tail -1)"
+		[ -s "$OFF" ] && grep -vxF "$app" "$OFF" >"$OFF.new"
+		[ -e "$OFF.new" ] && mv "$OFF.new" "$OFF"
+	done
+}
+
+# Waits for the next turn, but not longer than until a banned app is installed. $1 = when the app was asked last.
+# Only the app's own lines: to read all of the phone's log takes five times the CPU.
+rest() {
+	timeout $EVERY_S logcat --pid="$(pidof $APP)" -T "$1" -m 1 -s $WAKE_TAG >/dev/null 2>&1
+	case $? in 0 | 124) ;; *) sleep $EVERY_S ;; esac
+}
+
 # Brings the phone to $WANT. $1 = all: block also what should be blocked already.
 sync() {
 	touch "$HELD"
@@ -141,6 +158,7 @@ run() {
 	while :; do
 		# The PC pushed a newer script: go on as that one. exec closes the lock, so it can take it again.
 		[ "$(cksum <"$0")" = "$me" ] || exec sh "$0" run
+		asked=$(date '+%m-%d %H:%M:%S.000')
 		said=$(ask)
 		case "$said" in
 		*"owner 1"*)
@@ -148,6 +166,7 @@ run() {
 			return
 			;;
 		esac
+		remove_banned "$said"
 		left=$(accounts)
 		try=0
 		if [ "$left" != "$tried" ]; then
@@ -194,7 +213,7 @@ run() {
 		if [ $soon -gt 0 ]; then
 			soon=$((soon - 1))
 			sleep $SOON_S
-		else sleep $EVERY_S; fi
+		else rest "$asked"; fi
 	done
 }
 

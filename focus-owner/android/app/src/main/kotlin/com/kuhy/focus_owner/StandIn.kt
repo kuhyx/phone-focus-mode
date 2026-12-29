@@ -56,14 +56,14 @@ internal object StandInList {
 
     /**
      * The lines the shell reads. `owner 1` tells it to let go; `list 0` that no pass has decided yet, so it must keep
-     * what it holds and not take the missing lines for "nothing to hide". `end` proves that nothing was cut off.
+     * what it holds and not take the missing lines for "nothing to hide". `remove` names an app to uninstall ([BannedApps]). `end` proves that nothing was cut off.
      */
-    fun lines(owner: Boolean, hide: Set<String>?): List<String> =
+    fun lines(owner: Boolean, hide: Set<String>?, remove: List<String> = emptyList()): List<String> =
         listOf("owner ${if (owner) 1 else 0}", "list ${if (hide == null) 0 else 1}") +
-            hide.orEmpty().sorted().map { "hide $it" } + "end"
+            hide.orEmpty().sorted().map { "hide $it" } + remove.map { "remove $it" } + "end"
 
     fun lines(context: Context): List<String> =
-        lines(DevicePolicyBridge(context).isDeviceOwner(), saved(context))
+        lines(DevicePolicyBridge(context).isDeviceOwner(), saved(context), BannedApps.installed(context))
 
     private fun saved(context: Context): Set<String>? = prefs(context).getStringSet(KEY, null)
 

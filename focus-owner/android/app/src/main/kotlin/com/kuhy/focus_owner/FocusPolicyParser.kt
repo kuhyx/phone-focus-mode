@@ -40,6 +40,7 @@ internal object FocusPolicyParser {
             workoutUnblockDomains = json.stringSet("workout_unblock_domains"),
             blockableSystemPackages = json.optionalStringSet("blockable_system_packages"),
             alwaysBlockedPackages = json.optionalStringSet("always_blocked_packages"),
+            bannedPackages = json.optionalStringSet("banned_packages"),
             // Empty string means "not configured", which is what the
             // exporter writes when the provider is not sweep-protected.
             alwaysOnVpnPackage = json.optString("always_on_vpn_package")

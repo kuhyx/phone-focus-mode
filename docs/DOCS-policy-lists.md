@@ -229,7 +229,24 @@ That list also has `com.kuhy.app_store` and `com.kuhy.personal_finance`.
 A guest `Wi-Fi` can block them, so they then use `LTE`.
 `Android` lets an app do that only if it is not in a `VPN`.
 
-## Why the food-delivery apps are hidden everywhere
+## The phone drops each food app at once
+
+The phone takes a food app off as soon as `Play` puts it on.
+`kuhy` made this rule on `2026-12-29`.
+On that day `Play` put `Uber Eats` on the phone.
+The block came four minutes late, so he used the app.
+
+- `focus_policy/banned.py` holds the list.
+- One line in it bans all apps of one brand or one app shop.
+- The list can't ban an app that the day list lets in.
+- `BannedApps.kt` checks each new app, and each pass checks all apps.
+- With the role, `BannedApps.kt` hides the app and takes it off.
+- With no role, `phone_link/standin.sh` takes it off.
+- The log tag `FocusBanned` wakes that script at once.
+- The list bans `Uber` too, since that app sells `Uber Eats`.
+- The list leaves out `Kuchnia Vikinga`, since `kuhy` let it in on `2026-12-24`.
+
+### The old block just hid them
 
 Added 2026-09-18 to `ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES`, next to Uber:
 `com.yourdelivery.pyszne` (Pyszne.pl), `com.glovo`, `com.wolt.android`,

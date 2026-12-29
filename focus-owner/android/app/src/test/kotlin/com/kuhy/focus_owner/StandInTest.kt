@@ -15,6 +15,14 @@ class StandInTest {
     }
 
     @Test
+    fun `a banned app is named for the shell before the list is closed`() {
+        assertEquals(
+            listOf("owner 0", "list 1", "hide a.b", "remove a.b", "end"),
+            StandInList.lines(owner = false, hide = setOf("a.b"), remove = listOf("a.b")),
+        )
+    }
+
+    @Test
     fun `no pass yet is not the same as nothing to hide`() {
         assertEquals(listOf("owner 0", "list 0", "end"), StandInList.lines(owner = false, hide = null))
         assertEquals(listOf("owner 0", "list 1", "end"), StandInList.lines(owner = false, hide = emptySet()))

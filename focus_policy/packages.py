@@ -107,6 +107,9 @@ ALWAYS_BLOCKED_PACKAGES = frozenset(
 # ids were each checked against play.google.com/store/apps/details?id=<pkg>
 # before landing here: a mistyped id is a silent no-op that looks identical
 # to a working block. Pyszne.pl is com.yourdelivery.pyszne, not com.pyszne.*.
+#
+# Since 2026-12-29 food delivery is also uninstalled on sight (banned.py). It
+# stays here too: hidden until it is gone.
 ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES = frozenset(
     {
         "com.bolt.deliveryclient",

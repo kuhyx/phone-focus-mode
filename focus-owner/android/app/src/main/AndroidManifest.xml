@@ -15,6 +15,8 @@
          once, or: adb shell appops set com.kuhy.focus_owner
          MANAGE_EXTERNAL_STORAGE allow. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <!-- BannedApps: uninstalls food delivery apps. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- VpnRouteHealer: is a VPN network up, and the network-change watch. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- PhoneLink: mobile data when a Wi-Fi blocks the PC, and no sleep mid-transfer. -->

@@ -19,8 +19,8 @@
 # in a comment: both break the list silently.
 export DNS_BLOCK_DOMAINS="
 # --- Food delivery: mirrors the PC list in hosts-blocker/custom_entries.hosts.
-# The apps themselves are hidden everywhere by ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES
-# in focus_policy/export.py; this is the browser path.
+# The apps themselves are uninstalled on sight (focus_policy/banned.py); this is
+# the browser path.
 pyszne.pl
 glovoapp.com
 glovo.com
@@ -32,6 +32,29 @@ ubereats.com
 ubereats.pl
 deliveroo.com
 foodpanda.com
+# Added 2026-12-29 with the ban of the apps (focus_policy/banned.py).
+foodango.pl
+mamyito.pl
+dominospizza.pl
+pizzahut.pl
+kfc.pl
+burgerking.pl
+dagrasso.pl
+pasibus.pl
+upmenu.com
+restaumatic.com
+takeaway.com
+lieferando.de
+just-eat.com
+just-eat.co.uk
+thuisbezorgd.nl
+doordash.com
+grubhub.com
+foodora.com
+foodora.se
+talabat.com
+zomato.com
+goflink.com
 # --- Quick commerce and meal boxes (added 2026-12-20): kuhy paid Jush about
 # 6.3k PLN in 2026 through the phone browser, the latest order on 2026-12-20,
 # and the PC hosts list already blocks it. Kuchnia Vikinga (3.6k) was listed

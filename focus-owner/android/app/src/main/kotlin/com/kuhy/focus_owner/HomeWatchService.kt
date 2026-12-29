@@ -58,6 +58,8 @@ class HomeWatchService : Service() {
     private var started = false
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
+    private val banned by lazy { BannedApps(applicationContext) }
+
     private val listener = LocationListener { onFix(it) }
 
     private val passState = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -95,6 +97,7 @@ class HomeWatchService : Service() {
             watchWifi()
             refreshLocationRequest(null)
             link = PhoneLink(applicationContext).also { it.start() }
+            banned.watch()
             Log.i(FocusDeviceAdminReceiver.TAG, "home watch: started")
         }
         // Sticky: if the system kills it, it comes back without waiting for
@@ -108,6 +111,7 @@ class HomeWatchService : Service() {
 
     override fun onDestroy() {
         running = false
+        if (started) banned.stop()
         link?.stop()
         link = null
         runCatching { locationManager()?.removeUpdates(listener) }

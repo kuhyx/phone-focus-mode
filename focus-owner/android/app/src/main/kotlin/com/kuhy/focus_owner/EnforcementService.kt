@@ -136,6 +136,7 @@ class EnforcementService : Service() {
                 recordFailure(context, "policy unreadable - no decision made")
                 return
             }
+            BannedApps(context).sweep()
             val (added, dropped) = StandInList.save(context, decision.packagesToHide)
             if (!hasRole) {
                 // It still decides, and the shell stand-in carries it out. Not
