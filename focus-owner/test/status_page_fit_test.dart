@@ -77,6 +77,7 @@ Future<void> _pumpPhone(
               'isAdminActive': owner,
               'sdkInt': 36,
               'restrictionsApplied': false,
+              'blocks': owner ? 'HOLD' : 'OPEN',
             };
           case 'hasHomeLocation':
             return true;

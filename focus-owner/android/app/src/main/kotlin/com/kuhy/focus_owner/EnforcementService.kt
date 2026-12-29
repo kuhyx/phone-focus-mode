@@ -120,7 +120,7 @@ class EnforcementService : Service() {
             // NO_PERMISSION, reason LOCATION_UNKNOWN, everything hidden for a
             // full cadence. Cheap and idempotent, so it also stays in apply()
             // where it self-heals every pass.
-            bridge.grantLocationPermissions()
+            val granted = bridge.grantLocationPermissions()
             bridge.enableLocation()
 
             // One runner for both calls: it carries the acquired fix and the
@@ -136,14 +136,14 @@ class EnforcementService : Service() {
                 recordFailure(context, "policy unreadable - no decision made")
                 return
             }
-            StandInList.save(context, decision.packagesToHide)
+            val (added, dropped) = StandInList.save(context, decision.packagesToHide)
             if (!hasRole) {
-                // It still decides, and the shell stand-in carries it out; the
-                // record is what tells the screen that the role is missing.
+                // It still decides, and the shell stand-in carries it out. Not
+                // a failure: the screen asks StandInList.blocks if it worked.
                 Log.w(FocusDeviceAdminReceiver.TAG, "no role: ${decision.reason}, ${decision.packagesToHide.size} for the stand-in")
                 runner.remember(decision)
                 passWithoutRole(context, bridge)
-                recordFailure(context, "not device owner or profile owner")
+                runner.record(decision, granted, hid = added, restored = dropped)
                 return
             }
             runner.apply(decision, bridge)

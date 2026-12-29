@@ -7,6 +7,7 @@
 library;
 
 import 'package:design_system/design_system.dart';
+import 'package:focus_owner/device_policy.dart';
 import 'package:focus_owner/enforcement_record.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,6 +57,13 @@ Glyph reasonGlyph(EnforcementRecord r) {
     _ => const Glyph(Icons.help, AppPalette.warning),
   };
 }
+
+/// What the card shows instead of the pass while its blocks do not hold.
+Glyph? blocksGlyph(Blocks blocks) => switch (blocks) {
+  Blocks.hold => null,
+  Blocks.pending => const Glyph(Icons.hourglass_top, AppPalette.warning),
+  Blocks.open => const Glyph(Icons.gpp_bad, AppPalette.danger),
+};
 
 /// Why one package is hidden. Always-blocked stands out in danger colour.
 Glyph hideReasonGlyph(HideReason reason) => switch (reason) {

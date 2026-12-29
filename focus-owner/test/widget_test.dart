@@ -29,6 +29,7 @@ Map<String, Object?> _statusMap({bool isDeviceOwner = false}) => {
   'isAdminActive': isDeviceOwner,
   'sdkInt': 36,
   'restrictionsApplied': false,
+  'blocks': isDeviceOwner ? 'HOLD' : 'OPEN',
 };
 
 void main() {

@@ -2,8 +2,16 @@ package com.kuhy.focus_owner
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageManager
 import android.net.VpnService
 import android.util.Log
+
+/**
+ * Whether the apps on the hide list are really blocked. A pass without the role only plans, so this is asked from
+ * Android at the moment that the screen shows it.
+ */
+internal enum class Blocks { HOLD, PENDING, OPEN }
 
 /**
  * What a pass wants hidden while the app has no role to hide it. phone_link/standin.sh on the phone reads it from
@@ -11,9 +19,40 @@ import android.util.Log
  */
 internal object StandInList {
     private const val KEY = "stand_in_hide"
+    private const val KEY_CHANGED = "stand_in_changed"
 
-    fun save(context: Context, hide: Set<String>) =
-        prefs(context).edit().putStringSet(KEY, hide - context.packageName).apply()
+    /** The script asks for the list every 20 s and then blocks app by app. */
+    internal const val PENDING_MS = 60_000L
+
+    /** Returns what the list gained and lost. */
+    fun save(context: Context, hide: Set<String>): Pair<List<String>, List<String>> {
+        val wanted = hide - context.packageName
+        val before = saved(context)
+        val edit = prefs(context).edit().putStringSet(KEY, wanted)
+        if (wanted != before) edit.putLong(KEY_CHANGED, System.currentTimeMillis())
+        edit.apply()
+        return (wanted - before.orEmpty()).toList() to (before.orEmpty() - wanted).toList()
+    }
+
+    fun blocks(context: Context): Blocks {
+        val changedAgoMs = System.currentTimeMillis() - prefs(context).getLong(KEY_CHANGED, 0)
+        return blocks(saved(context), changedAgoMs) { isOpen(context.packageManager, it) }
+    }
+
+    internal fun blocks(hide: Set<String>?, changedAgoMs: Long, isOpen: (String) -> Boolean): Blocks = when {
+        hide == null -> Blocks.OPEN
+        hide.none(isOpen) -> Blocks.HOLD
+        changedAgoMs in 0 until PENDING_MS -> Blocks.PENDING
+        else -> Blocks.OPEN
+    }
+
+    /** Suspended, switched off and hidden apps do not start; Android reports a hidden one as not installed. */
+    private fun isOpen(packages: PackageManager, app: String): Boolean = try {
+        val info = packages.getApplicationInfo(app, 0)
+        info.enabled && info.flags and ApplicationInfo.FLAG_SUSPENDED == 0
+    } catch (_: PackageManager.NameNotFoundException) {
+        false
+    }
 
     /**
      * The lines the shell reads. `owner 1` tells it to let go; `list 0` that no pass has decided yet, so it must keep
@@ -24,7 +63,9 @@ internal object StandInList {
             hide.orEmpty().sorted().map { "hide $it" } + "end"
 
     fun lines(context: Context): List<String> =
-        lines(DevicePolicyBridge(context).isDeviceOwner(), prefs(context).getStringSet(KEY, null))
+        lines(DevicePolicyBridge(context).isDeviceOwner(), saved(context))
+
+    private fun saved(context: Context): Set<String>? = prefs(context).getStringSet(KEY, null)
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(EnforcementRunner.PREFS_NAME, Context.MODE_PRIVATE)

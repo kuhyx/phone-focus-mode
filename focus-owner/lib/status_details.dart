@@ -83,7 +83,10 @@ Future<void> _showDetailsSheet(
             _Row(
               icon: Icons.admin_panel_settings,
               semanticLabel: 'Device owner',
-              value: _flag(status.isDeviceOwner, falseIsBad: true),
+              value: _flag(
+                status.isDeviceOwner,
+                falseIsBad: status.blocks == Blocks.open,
+              ),
             ),
             _Row(
               icon: Icons.verified_user,

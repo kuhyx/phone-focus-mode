@@ -14,11 +14,28 @@ class _StatusPageState extends State<StatusPage> {
   bool _hasHome = false;
   List<EnforcementRecord> _log = const [];
 
+  /// The app stays in memory for days, so opening it again must look again.
+  late final AppLifecycleListener _lifecycle;
+
+  /// Set while the phone is still blocking apps: then the answer changes soon.
+  Timer? _recheck;
+
   @override
   void initState() {
     super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _reread);
     unawaited(_refresh());
   }
+
+  @override
+  void dispose() {
+    _recheck?.cancel();
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// Reads the state again without taking the buttons away.
+  void _reread() => unawaited(Future.wait([_loadDeviceStatus(), _loadLog()]));
 
   Future<void> _refresh() async {
     setState(() => _busy = true);
@@ -59,6 +76,10 @@ class _StatusPageState extends State<StatusPage> {
         _hasHome = hasHome;
         _error = null;
       });
+      _recheck?.cancel();
+      if (status.blocks == Blocks.pending) {
+        _recheck = Timer(_kRefreshInterval * 5, _reread);
+      }
     } on PlatformException catch (e) {
       if (!mounted) return;
       setState(

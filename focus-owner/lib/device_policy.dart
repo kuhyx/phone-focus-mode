@@ -1,5 +1,16 @@
 import 'package:flutter/services.dart';
 
+/// Whether the apps that should be blocked really are, as Android says it.
+enum Blocks {
+  hold,
+
+  /// The list has just changed, and the phone is still working through it.
+  pending,
+
+  /// At least one app that should be blocked opens.
+  open,
+}
+
 /// Provisioning state reported by the native side.
 class DevicePolicyStatus {
   const DevicePolicyStatus({
@@ -8,6 +19,7 @@ class DevicePolicyStatus {
     required this.isAdminActive,
     required this.sdkInt,
     required this.restrictionsApplied,
+    required this.blocks,
   });
 
   /// Builds a status from the raw platform-channel map.
@@ -18,6 +30,12 @@ class DevicePolicyStatus {
       isAdminActive: map['isAdminActive']! as bool,
       sdkInt: map['sdkInt']! as int,
       restrictionsApplied: map['restrictionsApplied']! as bool,
+      // Anything unknown is open: the screen must not claim a block.
+      blocks: switch (map['blocks']) {
+        'HOLD' => Blocks.hold,
+        'PENDING' => Blocks.pending,
+        _ => Blocks.open,
+      },
     );
   }
 
@@ -25,6 +43,10 @@ class DevicePolicyStatus {
   final bool isDeviceOwner;
   final bool isAdminActive;
   final int sdkInt;
+
+  /// Read live: without the role, a script on the phone does the blocking, so
+  /// a pass alone does not prove it.
+  final Blocks blocks;
 
   /// Whether any user restriction is currently enforced.
   ///

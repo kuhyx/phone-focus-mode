@@ -86,6 +86,24 @@ void main() {
     _expectNoWords(tester, 'main, empty');
   });
 
+  for (final blocks in ['HOLD', 'PENDING', 'OPEN']) {
+    testWidgets('no role, blocks $blocks', (tester) async {
+      await _pumpPage(tester, {
+        'status': {..._status(owner: false), 'blocks': blocks},
+        'hasHomeLocation': true,
+        'readEnforcementLog': [
+          jsonEncode({
+            'ts': DateTime.now().millisecondsSinceEpoch,
+            'reason': 'AT_HOME',
+            'home_configured': true,
+          }),
+        ],
+      });
+      _expectNoWords(tester, 'main, no role, $blocks');
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('not provisioned, failed pass (live shot state)', (tester) async {
     await _pumpPage(tester, {
       'status': _status(owner: false),

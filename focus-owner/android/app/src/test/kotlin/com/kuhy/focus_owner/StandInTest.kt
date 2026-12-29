@@ -21,6 +21,28 @@ class StandInTest {
     }
 
     @Test
+    fun `every listed app blocked is a hold, whenever the list changed`() {
+        assertEquals(Blocks.HOLD, StandInList.blocks(setOf("a.b", "c.d"), 0) { false })
+        assertEquals(Blocks.HOLD, StandInList.blocks(setOf("a.b"), Long.MAX_VALUE) { false })
+        assertEquals(Blocks.HOLD, StandInList.blocks(emptySet(), Long.MAX_VALUE) { true })
+    }
+
+    @Test
+    fun `one open app is pending while the script may still get to it, then open`() {
+        val open = { app: String -> app == "a.b" }
+        val hide = setOf("a.b", "c.d")
+        assertEquals(Blocks.PENDING, StandInList.blocks(hide, 0, open))
+        assertEquals(Blocks.PENDING, StandInList.blocks(hide, StandInList.PENDING_MS - 1, open))
+        assertEquals(Blocks.OPEN, StandInList.blocks(hide, StandInList.PENDING_MS, open))
+    }
+
+    @Test
+    fun `a clock set back does not keep an open app pending, and no list is no hold`() {
+        assertEquals(Blocks.OPEN, StandInList.blocks(setOf("a.b"), -1) { true })
+        assertEquals(Blocks.OPEN, StandInList.blocks(null, 0) { false })
+    }
+
+    @Test
     fun `with the role the shell is told to let go`() {
         assertEquals("owner 1", StandInList.lines(owner = true, hide = setOf("a.b")).first())
     }

@@ -156,22 +156,7 @@ class EnforcementRunner(private val context: Context) {
         if (radius != null && HomeWifi.shouldLearn(pass?.fix, decision.distanceM, radius)) {
             HomeWifi.learn(context)
         }
-        // Durable, in-app-readable record. Logcat is kept for live tailing but
-        // cannot be relied on: it rotates, and `run-as` is refused on this
-        // build, so logcat alone left the phone unable to explain itself.
-        EnforcementLog(context).append(
-            EnforcementLog.record(
-                timestampMs = System.currentTimeMillis(),
-                decision = decision,
-                fix = pass?.fix,
-                policy = pass?.policy ?: policy,
-                homeConfigured = pass?.homeConfigured ?: homeLocationStore.hasHomeLocation(),
-                permissions = granted,
-                hidDelta = hiddenNow,
-                restoredDelta = restoredNow,
-                onHomeWifi = pass?.onHomeWifi ?: false,
-            ),
-        )
+        record(decision, granted, hid = hiddenNow, restored = restoredNow, policy = policy)
         Log.i(
             FocusDeviceAdminReceiver.TAG,
             "applied ${decision.reason}: hid ${hiddenNow.size}, " +
@@ -185,6 +170,31 @@ class EnforcementRunner(private val context: Context) {
             onFailure = { app, error -> Log.w(FocusDeviceAdminReceiver.TAG, "$app did not start", error) },
         )
     }
+
+    /**
+     * Durable, in-app-readable record. Logcat is kept for live tailing but
+     * cannot be relied on: it rotates, and `run-as` is refused on this
+     * build, so logcat alone left the phone unable to explain itself.
+     */
+    internal fun record(
+        decision: EnforcementDecision,
+        permissions: Set<String>,
+        hid: List<String>,
+        restored: List<String>,
+        policy: FocusPolicy? = null,
+    ) = EnforcementLog(context).append(
+        EnforcementLog.record(
+            timestampMs = System.currentTimeMillis(),
+            decision = decision,
+            fix = pass?.fix,
+            policy = pass?.policy ?: policy,
+            homeConfigured = pass?.homeConfigured ?: homeLocationStore.hasHomeLocation(),
+            permissions = permissions,
+            hidDelta = hid,
+            restoredDelta = restored,
+            onHomeWifi = pass?.onHomeWifi ?: false,
+        ),
+    )
 
     /** What the next pass and the arrival watcher need to know of this one; also for a pass without the role. */
     internal fun remember(decision: EnforcementDecision) {

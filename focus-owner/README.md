@@ -231,6 +231,10 @@ The phone runs the script `phone_link/standin.sh` in its place.
 - The phone tells you when you can add an `Account` again.
 - The app then hides the apps, and the script frees them and stops.
 
+The app asks Android if the script blocks each app.
+The app shows a red shield when the script missed one.
+The app shows a sand glass while the script still works.
+
 The PC starts the script each time it finds the phone.
 The PC can use a lead or the phone link.
 A new start of the phone ends the script.

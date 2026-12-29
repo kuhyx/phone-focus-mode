@@ -60,6 +60,7 @@ Map<String, Object?> _status({required bool owner}) => {
   'isAdminActive': owner,
   'sdkInt': 36,
   'restrictionsApplied': false,
+  'blocks': owner ? 'HOLD' : 'OPEN',
 };
 
 Future<FocusPolicy> _policy() async => FocusPolicy.fromJson({

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:design_system/design_system.dart';
+import 'package:focus_owner/device_policy.dart';
 import 'package:focus_owner/enforcement_record.dart';
 import 'package:focus_owner/record_values.dart';
 import 'package:focus_owner/state_glyphs.dart';
@@ -22,6 +23,7 @@ class EnforcementStatusCard extends StatelessWidget {
   const EnforcementStatusCard({
     required this.record,
     required this.onOpenLog,
+    this.blocks = Blocks.hold,
     this.onRefreshLocation,
     super.key,
   });
@@ -29,6 +31,9 @@ class EnforcementStatusCard extends StatelessWidget {
   /// The latest pass, or null when none has been recorded yet.
   final EnforcementRecord? record;
   final VoidCallback onOpenLog;
+
+  /// Whether what the pass decided is really in force on the phone.
+  final Blocks blocks;
 
   /// Tapping a location row re-acquires a fix. Null renders the rows
   /// inert, both while a pass is already running and where there is no
@@ -51,6 +56,8 @@ class EnforcementStatusCard extends StatelessWidget {
       );
     }
     final stale = isStale(latest.timestamp, DateTime.now());
+    // A failed pass explains more than the open apps that come with it.
+    final unmet = latest.failure == null ? blocksGlyph(blocks) : null;
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -58,8 +65,12 @@ class EnforcementStatusCard extends StatelessWidget {
           Row(
             children: [
               GlyphIcon(
-                reasonGlyph(latest),
-                spoken: latest.explanation,
+                unmet ?? reasonGlyph(latest),
+                spoken: unmet == null
+                    ? latest.explanation
+                    : blocks == Blocks.pending
+                    ? 'The phone is blocking the apps now.'
+                    : 'An app that should be blocked is open.',
                 size: 40,
                 key: const Key('card-state'),
               ),

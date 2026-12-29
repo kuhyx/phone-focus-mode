@@ -145,5 +145,7 @@ class DevicePolicyBridge(private val context: Context) {
         "restrictionsApplied" to false,
         "uninstallBlocked" to isSelfUninstallBlocked(),
         "alwaysOnVpn" to (alwaysOnVpnPackage() ?: ""),
+        // With the role the app hides the apps itself, and its passes record that.
+        "blocks" to (if (isDeviceOwner()) Blocks.HOLD else StandInList.blocks(context)).name,
     )
 }

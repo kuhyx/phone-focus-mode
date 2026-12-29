@@ -17,6 +17,7 @@ class SimDevicePolicy extends DevicePolicy {
     isAdminActive: true,
     sdkInt: 36,
     restrictionsApplied: false,
+    blocks: Blocks.hold,
   );
 
   @override

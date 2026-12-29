@@ -53,6 +53,7 @@ class _StatusBody extends StatelessWidget {
         // question is answered.
         EnforcementStatusCard(
           record: EnforcementRecord.latestPass(log),
+          blocks: status.blocks,
           onOpenLog: onOpenLog ?? () {},
           onRefreshLocation: busy ? null : onRefreshLocation,
         ),
@@ -81,7 +82,10 @@ class _StatusBody extends StatelessWidget {
                       icon: Icons.admin_panel_settings,
                       semanticLabel: 'Device owner',
                       key: const Key('row-owner'),
-                      value: _flag(status.isDeviceOwner, falseIsBad: true),
+                      value: _flag(
+                        status.isDeviceOwner,
+                        falseIsBad: status.blocks == Blocks.open,
+                      ),
                     ),
                     if (policyError == null && policy != null)
                       _Row(
@@ -151,9 +155,11 @@ class _StatusBody extends StatelessWidget {
                 child: OutlinedButton(
                   key: const Key('open-accounts'),
                   onPressed: onOpenAccounts,
-                  child: const Icon(
+                  child: Icon(
                     Icons.no_accounts,
-                    color: AppPalette.danger,
+                    color: status.blocks == Blocks.open
+                        ? AppPalette.danger
+                        : null,
                     semanticLabel:
                         'Remove every account; the lock then returns by itself',
                   ),
@@ -162,7 +168,8 @@ class _StatusBody extends StatelessWidget {
           ],
         ),
         // "Not provisioned, nothing is enforced" was a sentence here; the
-        // owner row's danger-coloured cross above now says it.
+        // card's state and the owner row's danger-coloured cross now say it.
+        // Without the role but with every app blocked, neither is red.
       ],
     );
   }
