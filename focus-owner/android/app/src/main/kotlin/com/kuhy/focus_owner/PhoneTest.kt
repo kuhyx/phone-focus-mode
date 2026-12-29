@@ -2,6 +2,8 @@ package com.kuhy.focus_owner
 
 import android.Manifest
 import android.app.KeyguardManager
+import android.app.usage.UsageEvents
+import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -59,6 +61,7 @@ internal class PhoneTest(private val context: Context, private val workers: Exec
         is TestOrder.Info -> info(order.app).toByteArray()
         is TestOrder.Launch -> launch(order.app).toByteArray()
         is TestOrder.Dump -> dump(order).toByteArray()
+        is TestOrder.Usage -> usage(order.since).toByteArray()
         is TestOrder.Hidden -> PhoneTestHidden.ask(context, order)
     }
 
@@ -99,9 +102,28 @@ internal class PhoneTest(private val context: Context, private val workers: Exec
         return "started $app"
     }
 
-    private fun dump(order: TestOrder.Dump): String {
+    /** Lines `time kind package`, kinds as in [USAGE_KINDS]. The last line, kind 0, is this phone's clock: all until then is here. */
+    private fun usage(since: Long): String {
+        checkGrants()
+        val now = System.currentTimeMillis()
+        val events = context.getSystemService(UsageStatsManager::class.java).queryEvents(since, now)
+            ?: error("not unlocked since its start: Android keeps its log shut until then")
+        val event = UsageEvents.Event()
+        return buildString {
+            while (events.getNextEvent(event)) {
+                if (event.eventType in USAGE_KINDS) append("${event.timeStamp} ${event.eventType} ${event.packageName}\n")
+            }
+            append("$now ${UsageEvents.Event.NONE} android\n")
+        }
+    }
+
+    private fun checkGrants() {
         val missing = missing()
         check(missing.isEmpty()) { "adb must still grant: ${missing.joinToString()}" }
+    }
+
+    private fun dump(order: TestOrder.Dump): String {
+        checkGrants()
         val dumpsys = ProcessBuilder(listOf("/system/bin/dumpsys", "-t", "20") + order.args)
             .redirectErrorStream(true).start()
         val text = dumpsys.inputStream.bufferedReader().use { it.readText() }
@@ -112,6 +134,15 @@ internal class PhoneTest(private val context: Context, private val workers: Exec
         private const val TAG = FocusDeviceAdminReceiver.TAG
         private const val COME_MS = 15_000
         private const val IDLE_MS = 600_000
+        private val USAGE_KINDS = setOf(
+            UsageEvents.Event.ACTIVITY_RESUMED, // 1
+            UsageEvents.Event.ACTIVITY_PAUSED, // 2
+            UsageEvents.Event.SCREEN_INTERACTIVE, // 15
+            UsageEvents.Event.SCREEN_NON_INTERACTIVE, // 16
+            UsageEvents.Event.KEYGUARD_HIDDEN, // 18
+            UsageEvents.Event.DEVICE_SHUTDOWN, // 26
+            UsageEvents.Event.DEVICE_STARTUP, // 27
+        )
         const val LOCKED = "the phone is locked or its screen is off: kuhy must unlock it"
 
         fun usable(context: Context): Boolean =

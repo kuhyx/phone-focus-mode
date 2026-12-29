@@ -15,6 +15,9 @@ internal sealed interface TestOrder {
     /** One `dumpsys` call; [about] keeps only that app's crashes, because dropbox itself cannot. */
     data class Dump(val args: List<String>, val about: String? = null) : TestOrder
 
+    /** Android's own log of app switches, screen and lock since [since] (ms): names and times, nothing from a screen. */
+    data class Usage(val since: Long) : TestOrder
+
     /** One order for [app] on its own hidden screen, passed on as it is: see [PhoneTestHidden]. */
     data class Hidden(val app: String, val word: String, val rest: String) : TestOrder
 }
@@ -59,6 +62,7 @@ internal object PhoneTestProtocol {
         return when (words[0] to words.size) {
             "info" to 2 -> app?.let(TestOrder::Info)
             "launch" to 2 -> app?.let(TestOrder::Launch)
+            "usage" to 2 -> words[1].toLongOrNull()?.takeIf { it >= 0 }?.let(TestOrder::Usage)
             "dump" to 3 -> app?.let { dump(words[1], it) }
             else -> null
         }

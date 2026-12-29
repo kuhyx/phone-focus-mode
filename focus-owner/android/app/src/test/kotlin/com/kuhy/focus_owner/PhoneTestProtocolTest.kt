@@ -41,6 +41,7 @@ class PhoneTestProtocolTest {
             "dump exits com.kuhy.phone" to TestOrder.Dump(listOf("activity", "exit-info", "com.kuhy.phone")),
             "dump crashes com.kuhy.phone" to
                 TestOrder.Dump(listOf("dropbox", "--print", "data_app_crash"), "com.kuhy.phone"),
+            "usage 1798555402000" to TestOrder.Usage(1798555402000),
             "hidden com.kuhy.phone start" to TestOrder.Hidden("com.kuhy.phone", "start", ""),
             "hidden com.kuhy.phone tap 10 20" to TestOrder.Hidden("com.kuhy.phone", "tap", "10 20"),
             "hidden com.kuhy.phone swipe 1 2 3 4" to TestOrder.Hidden("com.kuhy.phone", "swipe", "1 2 3 4"),
@@ -54,6 +55,7 @@ class PhoneTestProtocolTest {
         val lines = listOf(
             "", "sh id", "info com.bank.app", "launch com.kuhy", "launch com.kuhy.a;id", "launch", "dump notices",
             "dump account com.kuhy.phone", "dump notices com.bank.app",
+            "usage", "usage -1", "usage x", "usage 1 2", "usage com.kuhy.phone",
             // His own screen: nothing sees or steers it.
             "shot", "tree", "key back", "tap 1 2", "swipe 1 2 3 4", "type x",
             "hidden", "hidden com.kuhy.phone", "hidden com.bank.app start", "hidden com.kuhy.phone start now",
