@@ -225,6 +225,10 @@ hidden at home in the same way, but it stays outside the DNS filter (kuhy,
 2026-12-24, "yes it should"). The list of exempt apps is `FILTER_EXEMPT` in focus-owner's
 `FilterExemptions.kt`. Browsers and every other app stay filtered.
 
+That list also has `com.kuhy.app_store` and `com.kuhy.personal_finance`.
+A guest `Wi-Fi` can block them, so they then use `LTE`.
+`Android` lets an app do that only if it is not in a `VPN`.
+
 ## Why the food-delivery apps are hidden everywhere
 
 Added 2026-09-18 to `ALWAYS_BLOCKED_THIRD_PARTY_PACKAGES`, next to Uber:

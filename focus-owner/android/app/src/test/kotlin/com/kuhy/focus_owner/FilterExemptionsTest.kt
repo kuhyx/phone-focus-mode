@@ -17,9 +17,14 @@ class FilterExemptionsTest {
     ) = reviveMessengers(packages.toList(), start) { app, error -> done += "$app failed: ${error.message}" }
 
     @Test
-    fun onlyTheStoreAndHisTwoMessengersAreExempt() {
+    fun onlyTheStoreFinanseAndHisTwoMessengersAreExempt() {
         assertEquals(
-            listOf("com.kuhy.app_store", "io.itch.kuhyx.messenger", "io.itch.kuhyx.unified"),
+            listOf(
+                "com.kuhy.app_store",
+                "com.kuhy.personal_finance",
+                "io.itch.kuhyx.messenger",
+                "io.itch.kuhyx.unified",
+            ),
             FILTER_EXEMPT,
         )
     }

@@ -23,8 +23,13 @@ internal fun messengerService(app: String) = "$app.MessengerService"
  *
  * [UNIFIED], kuhy, 2026-12-24 ("yes it should"): it replaces [MESSENGER], with
  * the same Messenger code and the same need for these two hosts.
+ *
+ * Finanse, his app for bills and taxes, kuhy, 2026-12-29 ("yes"): for the
+ * store's reason, to reach his PC over mobile data from a Wi-Fi that keeps it
+ * out. Its pages for the bills are locked to their own sites, the web view of
+ * its firm's side is not.
  */
-internal val FILTER_EXEMPT = listOf("com.kuhy.app_store", MESSENGER, UNIFIED)
+internal val FILTER_EXEMPT = listOf("com.kuhy.app_store", "com.kuhy.personal_finance", MESSENGER, UNIFIED)
 
 /**
  * Whether the filter has to exempt [app], which Android just reported as
