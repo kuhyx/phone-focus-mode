@@ -15,18 +15,6 @@ internal sealed interface TestOrder {
     /** One `dumpsys` call; [about] keeps only that app's crashes, because dropbox itself cannot. */
     data class Dump(val args: List<String>, val about: String? = null) : TestOrder
 
-    data object Shot : TestOrder
-
-    data object Tree : TestOrder
-
-    data class Tap(val x: Int, val y: Int) : TestOrder
-
-    data class Swipe(val x: Int, val y: Int, val toX: Int, val toY: Int) : TestOrder
-
-    data class Key(val name: String) : TestOrder
-
-    data class Type(val text: String) : TestOrder
-
     /** One order for [app] on its own hidden screen, passed on as it is: see [PhoneTestHidden]. */
     data class Hidden(val app: String, val word: String, val rest: String) : TestOrder
 }
@@ -36,14 +24,6 @@ internal sealed interface TestOrder {
  * adb checks the PC's own key, so this does too: the link key alone must not steer the phone.
  */
 internal object PhoneTestProtocol {
-    val KEYS = setOf("back", "home", "recents", "notifications")
-
-    /** What a test may see and touch: kuhy's own apps, what they open and the home screen. Never his bank or his chats. */
-    private val AROUND = setOf(
-        "com.android.systemui",
-        "com.google.android.permissioncontroller",
-        "com.android.permissioncontroller",
-    )
     private const val FAR = 5_000
 
     /** How many numbers each order for the hidden screen takes; `type` takes text. */
@@ -71,24 +51,15 @@ internal object PhoneTestProtocol {
         }
     }.getOrDefault(false)
 
-    fun mayShow(app: String, home: String?): Boolean = app.matches(APP) || app in AROUND || app == home
-
     /** One line from the PC, or null for anything unknown or not allowed. */
     fun parse(line: String): TestOrder? {
-        if (line.startsWith("type ")) return TestOrder.Type(line.removePrefix("type "))
         if (line.startsWith("hidden ")) return hidden(line.removePrefix("hidden "))
         val words = line.trim().split(" ")
-        val spots = words.drop(1).mapNotNull { word -> word.toIntOrNull()?.takeIf { it in 0..FAR } }
         val app = words.last().takeIf { it.matches(APP) }
         return when (words[0] to words.size) {
-            "shot" to 1 -> TestOrder.Shot
-            "tree" to 1 -> TestOrder.Tree
             "info" to 2 -> app?.let(TestOrder::Info)
             "launch" to 2 -> app?.let(TestOrder::Launch)
             "dump" to 3 -> app?.let { dump(words[1], it) }
-            "key" to 2 -> words[1].takeIf { it in KEYS }?.let(TestOrder::Key)
-            "tap" to 3 -> spots.takeIf { it.size == 2 }?.let { (x, y) -> TestOrder.Tap(x, y) }
-            "swipe" to 5 -> spots.takeIf { it.size == 4 }?.let { (x, y, toX, toY) -> TestOrder.Swipe(x, y, toX, toY) }
             else -> null
         }
     }

@@ -100,26 +100,31 @@ You put each step in its own quotes:
 You can also use these steps:
 
 - `info` shows the version, the network and the lock.
-- `launch` starts the app.
-- `tree` shows the text on the screen and where you can tap.
-- `shot` saves the screen as a file.
-- `tap`, `swipe`, `type` and `key` use the app.
+- `launch` starts the app on your own screen.
 - `dump` shows `package`, `notices`, `exits` or `crashes` of one app.
 - `--help` shows how you write each step.
 
 `info`, `launch` and `hidden` need no `adb`.
-The rest need three grants from `adb`.
+`dump` needs grants from `adb`.
 The PC gives them when `adb` next works.
 The phone then keeps them.
 
 - The PC runs `info`, `dump` and `hidden` with no change on your screen.
-- The PC asks you first for all the rest.
-- You type your PIN on the phone first.
-- The test sees your own apps and the home screen.
-- The phone tells you while the PC looks at the screen.
-- The phone stops the screen test after 2 minutes with no step.
-- You use your bank app after that.
+- The PC asks you first for `launch`.
+- You type your PIN on the phone first for `launch`.
+- The PC cannot see your own screen and cannot tap on it.
 - Android keeps the full `logcat` for `adb`.
+
+## No app reads your screen
+
+A bank can block its app when a new app reads the screen.
+Android lets an app read the screen with an `accessibility service`.
+The `focus_owner` app stops each `accessibility service`.
+
+- You cannot turn one on in `Settings`.
+- The app shuts one off when `adb` turns it on.
+- Android keeps its own.
+- `EnforcementAppGuard.kt` has the code for this.
 
 ## You ship both halves
 

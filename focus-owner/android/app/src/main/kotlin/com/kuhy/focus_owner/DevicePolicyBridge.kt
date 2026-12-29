@@ -43,7 +43,7 @@ class DevicePolicyBridge(private val context: Context) {
 
     /** Enforcement-app protection; see [pinEnforcementApps]. */
     internal val appGuard: AppGuard =
-        DevicePolicyAppGuard(dpm, admin, isDeviceOwner = ::isDeviceOwner)
+        DevicePolicyAppGuard(context, dpm, admin, isDeviceOwner = ::isDeviceOwner)
 
     /** Default camera for other apps' requests; see [pinCamera]. */
     internal val cameraDefaults: CameraDefaults =

@@ -20,7 +20,7 @@
     <!-- PhoneLink: mobile data when a Wi-Fi blocks the PC, and no sleep mid-transfer. -->
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- PhoneTest: its dumps and the switch of its screen part. Android gives these three through adb only;
+    <!-- PhoneTest: its dumps. EnforcementAppGuard: accessibility services go off. Android gives these three through adb only;
          phone_link/keeper.py grants them, and they outlive restarts and updates. -->
     <uses-permission android:name="android.permission.DUMP" />
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
@@ -146,19 +146,6 @@
             android:exported="false"
             android:foregroundServiceType="location" />
 
-        <!-- The screen part of PhoneTest: off, except while the PC tests one of kuhy's apps. -->
-        <service
-            android:name=".PhoneTestScreen"
-            android:exported="false"
-            android:label="Focuser phone test"
-            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter>
-                <action android:name="android.accessibilityservice.AccessibilityService" />
-            </intent-filter>
-            <meta-data
-                android:name="android.accessibilityservice"
-                android:resource="@xml/phone_test" />
-        </service>
         <receiver
             android:name=".EnforcementAlarmReceiver"
             android:exported="false" />

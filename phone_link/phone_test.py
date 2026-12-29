@@ -5,9 +5,6 @@
     info APP                 version, time of the last update, network, locked or not
     launch APP               start it
     dump package|notices|exits|crashes APP
-    tree                     what the app on the screen says, with the middle of each part as x,y
-    shot FILE.jpg            a picture of the screen
-    tap X Y | swipe X Y X Y | type TEXT | key back|home|recents|notifications
     wait SECONDS             on this PC
     hidden APP start|back|stop
     hidden APP shot FILE.jpg
@@ -20,8 +17,8 @@ uses it. It shows his real data but only reads: a call, a message or a change is
 `--mobile` sends this test over mobile data, also while the phone is on Wi-Fi, and fails when there is none. So nobody
 has to wait until he leaves the house. His Wi-Fi stays as it is; one picture costs about 0.1 MB.
 
-launch, tree, shot, tap, swipe, type and key without `hidden` happen on the screen kuhy is looking at, so they are
-refused. PHONE_TEST_ON_HIS_SCREEN=1 lifts this, only after he said yes to it.
+launch happens on the screen kuhy is looking at, so it is refused. PHONE_TEST_ON_HIS_SCREEN=1 lifts this, only after he
+said yes to it. Nothing here reads or taps that screen: it takes an accessibility service, and his bank blocks over one.
 
 The phone's half is PhoneTest.kt. It lets in only who holds adb's own key, like adbd does.
 """
@@ -104,7 +101,7 @@ def carry_out(phone: Phone, order: str) -> str:
     if word == "wait":
         time.sleep(float(rest))
         return ""
-    if shot := re.fullmatch(r"((?:hidden \S+ )?shot) (.+)", order):
+    if shot := re.fullmatch(r"(hidden \S+ shot) (.+)", order):
         size = Path(shot[2]).write_bytes(phone.ask(shot[1]))
         return f"{shot[2]}: {size} bytes"
     return phone.ask(order).decode(errors="replace").rstrip()
@@ -118,6 +115,9 @@ def main(orders: list[str]) -> int:
         print(__doc__)
         return 0 if orders else 2
     seen = [order for order in orders if order.partition(" ")[0] not in OFF_SCREEN]
+    if gone := [order for order in seen if not order.startswith("launch ")]:
+        print(f"phone_test: {gone[0]}: no such order. Use hidden APP ... (see --help)", file=sys.stderr)
+        return 2
     if seen and os.environ.get("PHONE_TEST_ON_HIS_SCREEN") != "1":
         print(f"phone_test: {seen[0]}: this takes over his own screen. Use hidden APP ... (see --help)", file=sys.stderr)
         return 1

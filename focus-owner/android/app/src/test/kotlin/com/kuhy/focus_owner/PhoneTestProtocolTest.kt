@@ -41,12 +41,6 @@ class PhoneTestProtocolTest {
             "dump exits com.kuhy.phone" to TestOrder.Dump(listOf("activity", "exit-info", "com.kuhy.phone")),
             "dump crashes com.kuhy.phone" to
                 TestOrder.Dump(listOf("dropbox", "--print", "data_app_crash"), "com.kuhy.phone"),
-            "shot" to TestOrder.Shot,
-            "tree" to TestOrder.Tree,
-            "tap 10 20" to TestOrder.Tap(10, 20),
-            "swipe 1 2 3 4" to TestOrder.Swipe(1, 2, 3, 4),
-            "key back" to TestOrder.Key("back"),
-            "type two  words" to TestOrder.Type("two  words"),
             "hidden com.kuhy.phone start" to TestOrder.Hidden("com.kuhy.phone", "start", ""),
             "hidden com.kuhy.phone tap 10 20" to TestOrder.Hidden("com.kuhy.phone", "tap", "10 20"),
             "hidden com.kuhy.phone swipe 1 2 3 4" to TestOrder.Hidden("com.kuhy.phone", "swipe", "1 2 3 4"),
@@ -59,23 +53,14 @@ class PhoneTestProtocolTest {
     fun `refuses other apps, other dumps and broken lines`() {
         val lines = listOf(
             "", "sh id", "info com.bank.app", "launch com.kuhy", "launch com.kuhy.a;id", "launch", "dump notices",
-            "dump account com.kuhy.phone", "dump notices com.bank.app", "key power", "tap 1", "tap a b", "tap -1 2",
-            "tap 1 9999", "swipe 1 2 3", "swipe 1 2 3 x", "shot now",
+            "dump account com.kuhy.phone", "dump notices com.bank.app",
+            // His own screen: nothing sees or steers it.
+            "shot", "tree", "key back", "tap 1 2", "swipe 1 2 3 4", "type x",
             "hidden", "hidden com.kuhy.phone", "hidden com.bank.app start", "hidden com.kuhy.phone start now",
             "hidden com.kuhy.phone tap 1", "hidden com.kuhy.phone tap 1 x", "hidden com.kuhy.phone tap 1 9999",
             "hidden com.kuhy.phone type", "hidden com.kuhy.phone key home",
         )
         for (line in lines) assertNull(line, PhoneTestProtocol.parse(line))
-    }
-
-    @Test
-    fun `shows kuhy's own apps, what they open and the home screen`() {
-        for (app in listOf("com.kuhy.phone", "com.android.systemui", "org.home")) {
-            assertTrue(app, PhoneTestProtocol.mayShow(app, "org.home"))
-        }
-        for (app in listOf("com.whatsapp", "com.android.settings", "com.kuhyx.fake", "")) {
-            assertFalse(app, PhoneTestProtocol.mayShow(app, null))
-        }
     }
 
     @Test

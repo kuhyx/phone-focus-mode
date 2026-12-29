@@ -1,8 +1,10 @@
 package com.kuhy.focus_owner
 
+import android.Manifest
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
@@ -57,13 +59,6 @@ internal class PhoneTest(private val context: Context, private val workers: Exec
         is TestOrder.Info -> info(order.app).toByteArray()
         is TestOrder.Launch -> launch(order.app).toByteArray()
         is TestOrder.Dump -> dump(order).toByteArray()
-        TestOrder.Shot -> PhoneTestScreen.on(context).shot()
-        TestOrder.Tree -> PhoneTestScreen.on(context).tree().toByteArray()
-        is TestOrder.Tap -> PhoneTestScreen.on(context).stroke(order.x, order.y).toByteArray()
-        is TestOrder.Swipe ->
-            PhoneTestScreen.on(context).stroke(order.x, order.y, order.toX, order.toY, SWIPE_MS).toByteArray()
-        is TestOrder.Key -> PhoneTestScreen.on(context).key(order.name).toByteArray()
-        is TestOrder.Type -> PhoneTestScreen.on(context).type(order.text).toByteArray()
         is TestOrder.Hidden -> PhoneTestHidden.ask(context, order)
     }
 
@@ -71,13 +66,18 @@ internal class PhoneTest(private val context: Context, private val workers: Exec
         val found = runCatching { context.packageManager.getPackageInfo(app, 0) }.getOrElse { error("$app: not installed") }
         val updated = Instant.ofEpochMilli(found.lastUpdateTime).atZone(ZoneId.systemDefault())
             .toLocalDateTime().truncatedTo(ChronoUnit.SECONDS)
-        val missing = PhoneTestScreen.missing(context)
+        val missing = missing()
         return listOf(
             "$app ${found.versionName}+${found.longVersionCode}, updated $updated",
             "Android ${Build.VERSION.RELEASE}, ${network()}, ${if (usable(context)) "unlocked" else "locked or screen off"}",
-            if (missing.isEmpty()) "dumps and screen: ready" else "adb must still grant: ${missing.joinToString()}",
+            if (missing.isEmpty()) "dumps: ready" else "adb must still grant: ${missing.joinToString()}",
         ).joinToString("\n")
     }
+
+    /** What only adb can give this app, once; it stays through restarts and updates. */
+    private fun missing(): List<String> = listOf(Manifest.permission.DUMP, Manifest.permission.PACKAGE_USAGE_STATS)
+        .filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        .map { it.substringAfterLast('.') }
 
     private fun network(): String {
         val connectivity = context.getSystemService(ConnectivityManager::class.java)
@@ -100,7 +100,7 @@ internal class PhoneTest(private val context: Context, private val workers: Exec
     }
 
     private fun dump(order: TestOrder.Dump): String {
-        val missing = PhoneTestScreen.missing(context)
+        val missing = missing()
         check(missing.isEmpty()) { "adb must still grant: ${missing.joinToString()}" }
         val dumpsys = ProcessBuilder(listOf("/system/bin/dumpsys", "-t", "20") + order.args)
             .redirectErrorStream(true).start()
@@ -112,7 +112,6 @@ internal class PhoneTest(private val context: Context, private val workers: Exec
         private const val TAG = FocusDeviceAdminReceiver.TAG
         private const val COME_MS = 15_000
         private const val IDLE_MS = 600_000
-        private const val SWIPE_MS = 300L
         const val LOCKED = "the phone is locked or its screen is off: kuhy must unlock it"
 
         fun usable(context: Context): Boolean =

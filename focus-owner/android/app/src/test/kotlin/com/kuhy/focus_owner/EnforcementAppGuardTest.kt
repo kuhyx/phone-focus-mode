@@ -25,6 +25,13 @@ class EnforcementAppGuardTest {
             return true
         }
 
+        var accessibilityDenied = false
+
+        override fun denyAccessibility(): Boolean {
+            accessibilityDenied = true
+            return true
+        }
+
         override fun pinNotifications(packageName: String): Boolean {
             pinned += packageName
             return true
@@ -121,5 +128,21 @@ class EnforcementAppGuardTest {
         assertTrue(pinEnforcementApps(null, guard).isEmpty())
         assertEquals(null, guard.lockTask)
         assertEquals(null, guard.userControlDisabled)
+    }
+
+    @Test
+    fun `every pass keeps apps from reading the screen`() {
+        val guard = FakeGuard(suspended = emptySet())
+        pinEnforcementApps(policy(""), guard)
+        assertTrue(guard.accessibilityDenied)
+    }
+
+    @Test
+    fun `only services of system apps stay on`() {
+        val system = setOf("com.google.android.marvin.talkback")::contains
+        val talkBack = "com.google.android.marvin.talkback/.TalkBackService"
+        assertEquals(talkBack, allowedServices("com.kuhy.watcher/.Eyes:$talkBack:com.other/com.other.Eyes", system))
+        assertEquals("", allowedServices("com.kuhy.watcher/.Eyes", system))
+        assertEquals("", allowedServices("", system))
     }
 }

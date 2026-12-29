@@ -38,8 +38,9 @@ def phone(key, monkeypatch):
                 return
             for line in lines:
                 orders.append(line.decode().rstrip("\n"))
-                answer = b"locked" if orders[-1] == "tree" else b"\xff\xd8 a\npicture"
-                pc.sendall(b"%s %d\n%s" % (b"no" if orders[-1] == "tree" else b"ok", len(answer), answer))
+                no = orders[-1].startswith("dump")
+                answer = b"not granted" if no else b"\xff\xd8 a\npicture"
+                pc.sendall(b"%s %d\n%s" % (b"no" if no else b"ok", len(answer), answer))
 
     threading.Thread(target=serve, daemon=True).start()
     yield orders
@@ -56,16 +57,23 @@ def test_signs_what_the_phone_checks(key, tmp_path):
 
 def test_runs_the_orders_and_stops_at_the_first_no(phone, tmp_path, capsys):
     shot = tmp_path / "a.jpg"
-    assert main(["launch com.kuhy.phone", "wait 0", f"shot {shot}", "tree", "tap 1 2"]) == 1
-    assert phone == ["launch com.kuhy.phone", "shot", "tree"]
+    app = "com.kuhy.phone"
+    assert main([f"launch {app}", "wait 0", f"hidden {app} shot {shot}", f"dump exits {app}", f"info {app}"]) == 1
+    assert phone == [f"launch {app}", f"hidden {app} shot", f"dump exits {app}"]
     assert shot.read_bytes() == b"\xff\xd8 a\npicture"
-    assert "phone_test: tree: locked" in capsys.readouterr().err
+    assert "phone_test: dump exits com.kuhy.phone: not granted" in capsys.readouterr().err
 
 
-@pytest.mark.parametrize("order", ["launch com.kuhy.phone", "tap 1 2", "swipe 1 2 3 4", "type a", "key home", "shot a.jpg", "tree"])
-def test_leaves_his_screen_alone(phone, monkeypatch, capsys, order):
+@pytest.mark.parametrize("order", ["tap 1 2", "swipe 1 2 3 4", "type a", "key home", "shot a.jpg", "tree"])
+def test_never_reads_or_taps_his_screen(phone, capsys, order):
+    assert main(["info com.kuhy.phone", order]) == 2  # Also with his yes, which the fixture gives.
+    assert phone == []
+    assert "no such order" in capsys.readouterr().err
+
+
+def test_leaves_his_screen_alone(phone, monkeypatch, capsys):
     monkeypatch.delenv("PHONE_TEST_ON_HIS_SCREEN")
-    assert main(["info com.kuhy.phone", order]) == 1
+    assert main(["info com.kuhy.phone", "launch com.kuhy.phone"]) == 1
     assert phone == []  # Not even the orders before it: half a test helps nobody.
     assert "his own screen" in capsys.readouterr().err
 

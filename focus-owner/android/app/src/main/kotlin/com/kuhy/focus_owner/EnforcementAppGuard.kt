@@ -3,8 +3,11 @@ package com.kuhy.focus_owner
 import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
+import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 
 /**
@@ -23,6 +26,9 @@ internal interface AppGuard {
 
     /** Pins the notification permission (and full-screen intent, where allowed) to granted. */
     fun pinNotifications(packageName: String): Boolean
+
+    /** No app may read or steer the screen through an accessibility service; Android's own still may. */
+    fun denyAccessibility(): Boolean
 
     fun isSuspended(packageName: String): Boolean
 
@@ -51,6 +57,7 @@ internal fun pinEnforcementApps(
     val pinned = (policy.userControlDisabledPackages - hiding).sorted()
     guard.setUserControlDisabled(pinned)
     guard.allowLockTask(policy.lockTaskPackages.sorted())
+    guard.denyAccessibility()
     for (pkg in policy.permissionPinnedPackages.sorted()) guard.pinNotifications(pkg)
     val suspended = pinned.filter(guard::isSuspended)
     if (suspended.isEmpty()) return emptyList()
@@ -58,8 +65,17 @@ internal fun pinEnforcementApps(
     return suspended - failed.toSet()
 }
 
+/**
+ * The accessibility services in [enabled] (Android's own list, split by ":") that may stay on: those of system apps.
+ *
+ * Added 2026-12-29: kuhy's bank blocked its app on this phone, most likely over one that read the screen.
+ */
+internal fun allowedServices(enabled: String, isSystem: (String) -> Boolean): String =
+    enabled.split(":").filter { it.isNotEmpty() && isSystem(it.substringBefore("/")) }.joinToString(":")
+
 /** [AppGuard] over [DevicePolicyManager]; every call is a no-op unless device owner. */
 internal class DevicePolicyAppGuard(
+    private val context: Context,
     private val dpm: DevicePolicyManager,
     private val admin: ComponentName,
     private val isDeviceOwner: () -> Boolean,
@@ -98,6 +114,35 @@ internal class DevicePolicyAppGuard(
             false
         }
     }
+
+    /**
+     * The policy greys the switch out in Settings. adb and an app with WRITE_SECURE_SETTINGS write past it, so what is
+     * on by then goes off here, first: Android refuses the policy while a service it forbids is on.
+     */
+    override fun denyAccessibility(): Boolean {
+        if (!isDeviceOwner()) return false
+        return runCatching {
+            val key = Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+            val enabled = Settings.Secure.getString(context.contentResolver, key).orEmpty()
+            val allowed = allowedServices(enabled, ::isSystem)
+            if (allowed != enabled) {
+                Settings.Secure.putString(context.contentResolver, key, allowed)
+                Log.w(FocusDeviceAdminReceiver.TAG, "accessibility: '$enabled' cut to '$allowed'")
+            }
+            // Null means that every app may; an empty list leaves Android's own.
+            dpm.getPermittedAccessibilityServices(admin)?.isEmpty() == true ||
+                dpm.setPermittedAccessibilityServices(admin, emptyList()).also {
+                    Log.i(FocusDeviceAdminReceiver.TAG, "accessibility for system apps only -> $it")
+                }
+        }.getOrElse { error ->
+            Log.e(FocusDeviceAdminReceiver.TAG, "denyAccessibility failed", error)
+            false
+        }
+    }
+
+    private fun isSystem(packageName: String): Boolean = runCatching {
+        context.packageManager.getApplicationInfo(packageName, 0).flags and ApplicationInfo.FLAG_SYSTEM != 0
+    }.getOrDefault(false)
 
     override fun pinNotifications(packageName: String): Boolean {
         if (!isDeviceOwner()) return false
