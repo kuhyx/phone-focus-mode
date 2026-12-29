@@ -3,7 +3,8 @@ Description=Run phone focus mode auto sync periodically
 
 [Timer]
 OnBootSec=5min
-OnUnitActiveSec=30min
+# On the half hour, with the other jobs that ask the phone: one wake of its radio for all.
+OnCalendar=*:0/30
 Persistent=true
 
 [Install]
