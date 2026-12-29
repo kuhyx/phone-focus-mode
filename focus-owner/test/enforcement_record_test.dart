@@ -91,8 +91,7 @@ void main() {
     test('a wrong-typed field is skipped, not thrown', () {
       // Valid JSON, wrong type. Catching only FormatException let this throw
       // TypeError all the way out of _refresh(), which left the page stuck
-      // busy and DISABLED the release-device-owner button -- the one control
-      // that has to work when everything else has gone wrong.
+      // busy and disabled every button on it.
       final records = EnforcementRecord.parseLines([
         '{"v":1,"ts":123,"reason":42}',
         jsonEncode(_doc()),

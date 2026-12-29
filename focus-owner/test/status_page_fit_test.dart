@@ -125,7 +125,6 @@ void main() {
         Key('run-enforcement'),
         Key('set-home'),
         Key('lock-vpn'),
-        Key('release-owner'),
       ]) {
         final finder = find.byKey(key);
         expect(finder.hitTestable(), findsOneWidget, reason: '$key');

@@ -11,7 +11,6 @@ class _StatusBody extends StatelessWidget {
     required this.focusPolicy,
     required this.policyError,
     required this.busy,
-    required this.onRelease,
     required this.onRunNow,
     required this.onSetHome,
     required this.onLockVpn,
@@ -25,7 +24,6 @@ class _StatusBody extends StatelessWidget {
   final FocusPolicy? focusPolicy;
   final String? policyError;
   final bool busy;
-  final Future<void> Function() onRelease;
   final Future<void> Function() onRunNow;
   final Future<void> Function() onSetHome;
   final Future<void> Function() onLockVpn;
@@ -139,18 +137,6 @@ class _StatusBody extends StatelessWidget {
                   child: const Icon(
                     Icons.vpn_lock,
                     semanticLabel: 'Lock VPN configuration',
-                  ),
-                ),
-              ),
-              Tooltip(
-                message: 'Release',
-                child: FilledButton(
-                  key: const Key('release-owner'),
-                  onPressed: busy ? null : onRelease,
-                  style: AppButton.filled(AppButtonTone.danger),
-                  child: const Icon(
-                    Icons.lock_open,
-                    semanticLabel: 'Release device owner',
                   ),
                 ),
               ),

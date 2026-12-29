@@ -8,7 +8,6 @@ class DevicePolicyStatus {
     required this.isAdminActive,
     required this.sdkInt,
     required this.restrictionsApplied,
-    this.hasAccounts = true,
   });
 
   /// Builds a status from the raw platform-channel map.
@@ -19,8 +18,6 @@ class DevicePolicyStatus {
       isAdminActive: map['isAdminActive']! as bool,
       sdkInt: map['sdkInt']! as int,
       restrictionsApplied: map['restrictionsApplied']! as bool,
-      // Absent from an older native side; default to the scarier reading.
-      hasAccounts: map['hasAccounts'] as bool? ?? true,
     );
   }
 
@@ -39,15 +36,11 @@ class DevicePolicyStatus {
   /// enforcement state is the hidden-app count in the latest
   /// [EnforcementRecord], which is what the status screen shows.
   final bool restrictionsApplied;
-
-  /// Whether any account exists, which decides if releasing is reversible.
-  ///
-  /// `dpm set-device-owner` refuses while accounts exist, so once one is
-  /// added, releasing can only be undone by a factory reset.
-  final bool hasAccounts;
 }
 
 /// Dart side of the device-policy platform channel.
+///
+/// It has no way to give up device ownership, on purpose: see the README.
 class DevicePolicy {
   const DevicePolicy([this.channel = _defaultChannel]);
 
@@ -95,16 +88,6 @@ class DevicePolicy {
       {'limit': limit},
     );
     return lines?.whereType<String>().toList() ?? const [];
-  }
-
-  /// Relinquishes device ownership without wiping the device.
-  ///
-  /// This is the escape hatch. It is deliberately reachable from the app's
-  /// main screen with no PC attached, because the situation it exists for is
-  /// one where ADB may already be disallowed.
-  Future<bool> releaseDeviceOwner() async {
-    final released = await channel.invokeMethod<bool>('releaseDeviceOwner');
-    return released ?? false;
   }
 
   /// Records the current location as home, enabling the geofence.

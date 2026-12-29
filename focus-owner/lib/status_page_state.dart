@@ -25,11 +25,10 @@ class _StatusPageState extends State<StatusPage> {
     try {
       await Future.wait([_loadDeviceStatus(), _loadPolicy(), _loadLog()]);
     } finally {
-      // In a finally because _busy gates the release-device-owner button. If
-      // any loader throws -- a malformed log record used to be enough -- the
-      // flag would stay true for the life of the process, and since _refresh
-      // runs from initState that means the escape hatch is dead on every
-      // launch. Diagnostics failing must never disable the way out.
+      // In a finally because _busy gates every button. If any loader throws
+      // -- a malformed log record used to be enough -- the flag would stay
+      // true for the life of the process, and since _refresh runs from
+      // initState the buttons would be dead on every launch.
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -37,8 +36,8 @@ class _StatusPageState extends State<StatusPage> {
   /// Reads the durable record of past passes.
   ///
   /// Failing to read it must not blank the rest of the screen: the log is
-  /// diagnostics, while the provisioning state above it is what the user needs
-  /// to reach the escape hatch.
+  /// diagnostics, while the provisioning state above it says whether anything
+  /// is enforced at all.
   Future<void> _loadLog() async {
     try {
       final lines = await widget.policy.readEnforcementLog();
@@ -188,29 +187,6 @@ class _StatusPageState extends State<StatusPage> {
     await _refresh();
   }
 
-  Future<void> _release() async {
-    final hasAccounts = _status?.hasAccounts ?? true;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => _releaseDialog(context, hasAccounts: hasAccounts),
-    );
-    if (confirmed != true) return;
-
-    setState(() => _busy = true);
-    final released = await widget.policy.releaseDeviceOwner();
-    if (!mounted) return;
-    setState(() => _busy = false);
-    _showSnack(
-      context,
-      action: Icons.lock_open,
-      ok: released,
-      spoken: released
-          ? 'Device owner released'
-          : 'Release failed - see logcat',
-    );
-    await _refresh();
-  }
-
   @override
   Widget build(BuildContext context) {
     final body = _statusPageBody(
@@ -219,7 +195,6 @@ class _StatusPageState extends State<StatusPage> {
       focusPolicy: _focusPolicy,
       policyError: _policyError,
       busy: _busy,
-      onRelease: _release,
       onRunNow: _runNow,
       onRefreshLocation: () => _runNow(freshFix: true),
       onSetHome: _setHome,
@@ -235,7 +210,7 @@ class _StatusPageState extends State<StatusPage> {
         onRefresh: () => _runNow(freshFix: true),
       ),
       // Laid out to fit one screen; scrolling is the safety net so the
-      // release button is never clipped on a small display or large font.
+      // last button is never clipped on a small display or large font.
       // SafeArea keeps the last action clear of the gesture/nav bar.
       body: SafeArea(
         top: false,

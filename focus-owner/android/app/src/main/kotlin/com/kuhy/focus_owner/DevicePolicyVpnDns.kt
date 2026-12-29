@@ -20,17 +20,6 @@ internal class DevicePolicyVpnDns(
 ) {
 
     /**
-     * The VPN provider whose uninstall this admin has blocked, if any.
-     *
-     * Read back from the system rather than remembered in the app, so the
-     * release path still finds it after a process restart -- an unremovable
-     * app left behind by a half-completed release is the failure worth
-     * avoiding here.
-     */
-    val alwaysOnVpnBlockedPackage: String?
-        get() = runCatching { dpm.getAlwaysOnVpnPackage(admin) }.getOrNull()
-
-    /**
      * Pins [vpnPackage] as the always-on VPN, the network-level block.
      *
      * This is the DPM call, not `settings put secure always_on_vpn_app` --
@@ -40,9 +29,8 @@ internal class DevicePolicyVpnDns(
      * [lockdown] drops every packet that is not going through the tunnel,
      * which is what closes "stop the VPN and browse freely". It is a real
      * hazard and not the default: if the VPN app breaks, the device has no
-     * connectivity until device ownership is released. That is survivable
-     * only because the release path is in the app itself and does not need
-     * the network -- verified on this device.
+     * connectivity until a fixed build is installed over a cable
+     * (`adb install -r`): the app has no release path.
      *
      * @return null on success, or a message describing why it failed.
      */

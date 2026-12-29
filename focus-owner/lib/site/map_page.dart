@@ -14,7 +14,6 @@ class MapPage extends StatelessWidget {
   final SimPhone phone;
 
   String get _verdict {
-    if (!phone.deviceOwner) return 'Released: nothing is hidden.';
     final n = phone.hiddenApps.length;
     return '$n of ${installedApps.length} apps hidden.';
   }

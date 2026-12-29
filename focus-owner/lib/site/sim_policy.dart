@@ -13,16 +13,14 @@ class SimDevicePolicy extends DevicePolicy {
   @override
   Future<DevicePolicyStatus> status() async => DevicePolicyStatus(
     packageName: 'com.kuhy.focus_owner',
-    isDeviceOwner: phone.deviceOwner,
-    isAdminActive: phone.deviceOwner,
+    isDeviceOwner: true,
+    isAdminActive: true,
     sdkInt: 36,
     restrictionsApplied: false,
-    hasAccounts: false,
   );
 
   @override
   Future<bool> runEnforcementNow({bool freshFix = false}) async {
-    if (!phone.deviceOwner) return false;
     phone.pass(fresh: freshFix);
     return true;
   }
@@ -33,12 +31,6 @@ class SimDevicePolicy extends DevicePolicy {
   @override
   Future<List<String>> readEnforcementLog({int limit = 200}) async =>
       phone.log.take(limit).toList();
-
-  @override
-  Future<bool> releaseDeviceOwner() async {
-    phone.release();
-    return true;
-  }
 
   @override
   Future<String?> setHomeToCurrentLocation() async {

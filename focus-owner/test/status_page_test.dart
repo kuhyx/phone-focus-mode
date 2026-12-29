@@ -70,9 +70,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('StatusPage', () {
-    testWidgets('hides the release button when not device owner', (
-      tester,
-    ) async {
+    testWidgets('says so when not device owner', (tester) async {
       final fake = _fakeChannel({'status': _statusMap()});
       await tester.pumpWidget(
         MaterialApp(
@@ -85,14 +83,13 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(KuhyCredit), findsOneWidget);
-      expect(find.byKey(const Key('release-owner')), findsNothing);
       // "Nothing is enforced" is the owner row's danger-coloured cross.
       final owner = _rowIcon(tester, 'row-owner');
       expect(owner.icon, Icons.cancel);
       expect(owner.color, AppPalette.danger);
     });
 
-    testWidgets('shows the release button when device owner', (tester) async {
+    testWidgets('has no way to release the device owner', (tester) async {
       final fake = _fakeChannel({'status': _statusMap(isDeviceOwner: true)});
       await tester.pumpWidget(
         MaterialApp(
@@ -104,7 +101,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const Key('release-owner')), findsOneWidget);
+      // It had one until 2026-12-29: a tap on the lock and one confirmation
+      // ended focus mode (kuhy: "no unlock method").
+      expect(find.byKey(const Key('set-home')), findsOneWidget);
+      expect(find.byKey(const Key('release-owner')), findsNothing);
+      expect(find.byIcon(Icons.lock_open), findsNothing);
+      expect(_spoken('elease'), findsNothing);
       // The old "none (inert build)" label was a leftover from before this app
       // enforced anything, and it stayed on screen for weeks while YouTube was
       // in fact being hidden. With no pass recorded the honest answer is that
@@ -167,38 +169,6 @@ void main() {
       expect(fence.color, AppPalette.accent);
       expect(_spoken('Update home to here'), findsOneWidget);
       expect(find.byIcon(Icons.edit_location_alt), findsOneWidget);
-    });
-
-    testWidgets('release is confirmed before it runs', (tester) async {
-      final fake = _fakeChannel({
-        'status': _statusMap(isDeviceOwner: true),
-        'releaseDeviceOwner': true,
-      });
-      await tester.pumpWidget(
-        MaterialApp(
-          home: StatusPage(
-            policy: DevicePolicy(fake.channel),
-            loadFocusPolicy: _stubPolicy,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('release-owner')),
-        100,
-      );
-      await tester.tap(find.byKey(const Key('release-owner')));
-      await tester.pumpAndSettle();
-      expect(find.byKey(const Key('release-dialog')), findsOneWidget);
-
-      // Cancelling must not call through to the platform.
-      await tester.tap(find.byKey(const Key('release-cancel')));
-      await tester.pumpAndSettle();
-      expect(
-        fake.calls.where((c) => c.method == 'releaseDeviceOwner'),
-        isEmpty,
-      );
     });
   });
 }

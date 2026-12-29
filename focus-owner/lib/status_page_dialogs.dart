@@ -13,7 +13,6 @@ Widget _statusPageBody({
   required FocusPolicy? focusPolicy,
   required String? policyError,
   required bool busy,
-  required Future<void> Function() onRelease,
   required Future<void> Function() onRunNow,
   required Future<void> Function() onSetHome,
   required Future<void> Function() onLockVpn,
@@ -39,7 +38,6 @@ Widget _statusPageBody({
       focusPolicy: focusPolicy,
       policyError: policyError,
       busy: busy,
-      onRelease: onRelease,
       onRunNow: onRunNow,
       onSetHome: onSetHome,
       onLockVpn: onLockVpn,
@@ -70,55 +68,6 @@ Widget _lockVpnDialog(BuildContext context) {
           key: const Key('vpn-confirm'),
           onPressed: () => Navigator.pop(context, true),
           child: const Icon(Icons.check, semanticLabel: 'Lock'),
-        ),
-      ),
-    ],
-  );
-}
-
-Widget _releaseDialog(BuildContext context, {required bool hasAccounts}) {
-  return AlertDialog(
-    key: const Key('release-dialog'),
-    title: const Icon(Icons.lock_open, size: 48),
-    // The price of releasing, as a picture. With accounts on the device,
-    // device owner only comes back after a factory reset (danger-coloured
-    // phone-erase glyph); without, it can be set again straight away (replay
-    // glyph). The full sentence is the spoken label.
-    content: hasAccounts
-        ? const Icon(
-            Icons.phonelink_erase,
-            key: Key('release-price-wipe'),
-            size: 40,
-            color: AppPalette.danger,
-            semanticLabel:
-                'Accounts exist, so device owner can never be set again '
-                'without a factory reset',
-          )
-        : const Icon(
-            Icons.replay,
-            key: Key('release-price-free'),
-            size: 40,
-            color: AppPalette.accent,
-            semanticLabel:
-                'No account exists yet, so device owner can be set again '
-                'without a wipe',
-          ),
-    actions: [
-      Tooltip(
-        message: 'Cancel',
-        child: TextButton(
-          key: const Key('release-cancel'),
-          onPressed: () => Navigator.pop(context, false),
-          child: const Icon(Icons.close, semanticLabel: 'Cancel'),
-        ),
-      ),
-      Tooltip(
-        message: 'Release',
-        child: FilledButton(
-          key: const Key('release-confirm'),
-          style: AppButton.filled(AppButtonTone.danger),
-          onPressed: () => Navigator.pop(context, true),
-          child: const Icon(Icons.check, semanticLabel: 'Release'),
         ),
       ),
     ],

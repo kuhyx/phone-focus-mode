@@ -190,17 +190,23 @@ exported, so it cannot be started from adb.
 > device owner strands ownership with no holder and a factory reset becomes the
 > only exit. `install -r` is safe and preserves the home location.
 
-## Why the escape hatch ships first
+## The app has no off switch
 
-`dpm remove-active-admin` does not work on a device owner. The only exit that
-avoids a factory reset is `DevicePolicyManager.clearDeviceOwnerApp()`, callable
-solely by this package on itself. So `releaseDeviceOwner()` is implemented,
-unit-tested, and reachable from the main screen with no PC attached.
+On 2026-12-29 one tap on the lock shut down focus mode.
+So the app lost that button, and it lost the code for it too.
+You must not add an off switch back.
+`NoReleasePathTest` finds each call to `clearDeviceOwnerApp()` and fails.
 
-Accounts now exist on the device, so `dpm set-device-owner` would refuse to run
-again: releasing is a one-way door until a wipe. The confirmation dialog says so
-in those terms. See
-`~/.claude/projects/-home-kuhy-testsAndMisc/memory/device-owner-not-root-banking-works.md`.
+You can stop focus mode in just two ways.
+
+- Your PC can put a new build on the phone with `install -r`.
+- A full wipe takes the app off the phone.
+
+A bad VPN can cut the phone off the net.
+Then you need a new build from the PC.
+
+Once the app has lost its role, `dpm set-device-owner` gives it back.
+But that call needs a phone with no `Account` on it.
 
 ## Known gap
 

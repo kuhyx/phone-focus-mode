@@ -21,7 +21,6 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "status" -> result.success(bridge.status())
-                    "releaseDeviceOwner" -> result.success(bridge.releaseDeviceOwner())
                     // Off the platform thread: setting home now waits for a
                     // genuinely fresh fix (up to ACQUIRE_TIMEOUT_MS), and
                     // blocking the main thread for that long is an ANR on the

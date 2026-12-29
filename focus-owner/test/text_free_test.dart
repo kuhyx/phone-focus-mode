@@ -125,7 +125,6 @@ void main() {
         ],
         'runEnforcementNow': false,
         'setVpnConfigBlocked': false,
-        'releaseDeviceOwner': false,
         'setHomeToCurrentLocation': 'no location fix available',
       });
       _expectNoWords(tester, 'main, $reason');
@@ -153,17 +152,6 @@ void main() {
         tester,
         find.byKey(const Key('vpn-confirm')),
         'vpn snack',
-      );
-
-      await _openAndCheck(
-        tester,
-        find.byKey(const Key('release-owner')),
-        'release dialog',
-      );
-      await _openAndCheck(
-        tester,
-        find.byKey(const Key('release-confirm')),
-        'release snack',
       );
 
       await _openAndCheck(
@@ -205,7 +193,7 @@ void main() {
         .toSet();
     expect(
       messages,
-      containsAll(<String>['Enforce', 'Home', 'VPN-lock', 'Release', 'Log']),
+      containsAll(<String>['Enforce', 'Home', 'VPN-lock', 'Log']),
     );
     for (final m in messages) {
       expect(m, matches(RegExp(r'^[A-Za-z-]{1,20}$')));

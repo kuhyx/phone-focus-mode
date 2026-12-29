@@ -79,7 +79,6 @@ class SimPhone extends ChangeNotifier {
 
   /// The hour the visitor picked, or null to follow the real clock.
   int? pickedMinutes;
-  bool deviceOwner = true;
   bool vpnLocked = false;
   bool _wasInside = true;
   Set<String> _hidden = {};
@@ -126,7 +125,6 @@ class SimPhone extends ChangeNotifier {
     homeWifi = false;
     lockdownThrough = null;
     pickedMinutes = null;
-    deviceOwner = true;
     vpnLocked = false;
     _wasInside = true;
     _hidden = {};
@@ -136,18 +134,8 @@ class SimPhone extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Gives up device ownership: every app comes back.
-  void release() {
-    deviceOwner = false;
-    vpnLocked = false;
-    _hidden = {};
-    save();
-    notifyListeners();
-  }
-
   /// Runs one enforcement pass and records it, as the phone does.
   void pass({DateTime? at, bool fresh = false}) {
-    if (!deviceOwner) return save();
     final time = at ?? _now();
     final policy = FocusPolicy.fromJson(config.toPolicy());
     final clock = at == null ? minutes : at.hour * 60 + at.minute;
@@ -264,7 +252,6 @@ class SimPhone extends ChangeNotifier {
       'wifi': homeWifi,
       'lockdown': lockdownThrough,
       'minutes': pickedMinutes,
-      'owner': deviceOwner,
       'vpn': vpnLocked,
       'inside': _wasInside,
       'hidden': _hidden.toList(),
@@ -285,7 +272,6 @@ class SimPhone extends ChangeNotifier {
       homeWifi = json['wifi']! as bool;
       lockdownThrough = json['lockdown'] as String?;
       pickedMinutes = json['minutes'] as int?;
-      deviceOwner = json['owner']! as bool;
       vpnLocked = json['vpn']! as bool;
       _wasInside = json['inside']! as bool;
       _hidden = (json['hidden']! as List<Object?>).cast<String>().toSet();

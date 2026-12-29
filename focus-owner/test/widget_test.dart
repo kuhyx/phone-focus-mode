@@ -65,23 +65,5 @@ void main() {
       expect(fake.calls.single.method, 'status');
       expect(status.isDeviceOwner, isFalse);
     });
-
-    test('releaseDeviceOwner() forwards the native result', () async {
-      final fake = _fakeChannel({'releaseDeviceOwner': true});
-      expect(await DevicePolicy(fake.channel).releaseDeviceOwner(), isTrue);
-      expect(fake.calls.single.method, 'releaseDeviceOwner');
-    });
-
-    test('releaseDeviceOwner() reports failure rather than throwing', () async {
-      // The button that calls this is the last resort before a factory reset,
-      // so a failure must surface in the UI, never as an unhandled error.
-      final fake = _fakeChannel({'releaseDeviceOwner': false});
-      expect(await DevicePolicy(fake.channel).releaseDeviceOwner(), isFalse);
-    });
-
-    test('releaseDeviceOwner() treats a null reply as failure', () async {
-      final fake = _fakeChannel({'releaseDeviceOwner': null});
-      expect(await DevicePolicy(fake.channel).releaseDeviceOwner(), isFalse);
-    });
   });
 }

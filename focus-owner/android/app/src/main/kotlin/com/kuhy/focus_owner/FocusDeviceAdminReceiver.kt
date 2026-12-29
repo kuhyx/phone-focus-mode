@@ -10,14 +10,11 @@ import android.util.Log
  *
  * Deliberately inert: it declares the component so the app *can* be provisioned
  * as device owner, but it applies no user restrictions and hides no packages.
- * Enforcement is added only after the removal path in [DevicePolicyBridge] has
- * been exercised on a real device.
  *
- * The ordering matters and is not stylistic. `dpm remove-active-admin` does not
- * work on a device owner, so the only exit that avoids a factory reset is
- * `clearDeviceOwnerApp()`, callable solely by this package on itself. An app
- * that locks the device down before proving it can let go leaves a soft-brick
- * recoverable only through fastboot — painful on a locked bootloader.
+ * Nothing in this app calls `clearDeviceOwnerApp()`, the one way out of device
+ * ownership without a factory reset, and nothing may (kuhy, 2026-12-29: "no
+ * unlock method"). It was a button behind one confirmation, and one tap ended
+ * focus mode. `NoReleasePathTest` keeps it out.
  */
 class FocusDeviceAdminReceiver : DeviceAdminReceiver() {
 

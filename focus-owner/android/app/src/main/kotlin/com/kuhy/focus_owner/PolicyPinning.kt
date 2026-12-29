@@ -124,7 +124,7 @@ internal fun applyVisibilitySweep(
         // The exporter injects this package into both allowlists, so the
         // decision layer should never propose it. Kept as a belt-and-braces
         // check because it guards the unrecoverable case: hiding the
-        // enforcer takes the escape hatch and the trigger with it, and a
+        // enforcer takes the status screen and the trigger with it, and a
         // policy asset rendered before that fix -- or hand-edited -- would
         // otherwise hide the app on the first enforcing pass.
         if (pkg == selfPackage) continue

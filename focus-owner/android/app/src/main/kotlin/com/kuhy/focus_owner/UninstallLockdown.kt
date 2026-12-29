@@ -12,9 +12,8 @@ import java.util.Locale
  *
  * Its own prefs file, apart from [WorkdayLockdown]: wake_alarm's lift action
  * clears that one, and a freshly reinstalled WakeAlarm could send it at once.
- * Nothing but focus-owner's own release flow ends this; after a release no
- * pass runs. No day cap either: the re-assertion on every pass while the app
- * is gone is the bound.
+ * Nothing in the app ends this early. No day cap either: the re-assertion on
+ * every pass while the app is gone is the bound.
  */
 object UninstallLockdown {
     const val PREFS = "uninstall_lockdown"

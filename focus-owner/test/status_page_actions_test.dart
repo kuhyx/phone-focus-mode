@@ -1,4 +1,4 @@
-// StatusPage release, enforcement and polling behaviour.
+// StatusPage enforcement and polling behaviour.
 
 // StatusPage widget behaviour.
 
@@ -10,27 +10,6 @@ import 'package:focus_owner/device_policy.dart';
 import 'package:focus_owner/main.dart';
 import 'package:focus_owner/policy.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// Builds a channel whose handler answers from [responses], recording calls.
-({MethodChannel channel, List<MethodCall> calls}) _fakeChannel(
-  Map<String, Object?> responses,
-) {
-  const channel = MethodChannel('test/device_policy');
-  final calls = <MethodCall>[];
-  // hasHomeLocation is read on every status refresh, so it is defaulted here
-  // rather than restated in each widget test. An explicit stub still wins,
-  // which is what the geofence-state tests rely on.
-  final stubs = {'hasHomeLocation': false, ...responses};
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(channel, (call) async {
-        calls.add(call);
-        if (!stubs.containsKey(call.method)) {
-          throw PlatformException(code: 'unimplemented', message: 'no stub');
-        }
-        return stubs[call.method];
-      });
-  return (channel: channel, calls: calls);
-}
 
 Map<String, Object?> _statusMap({bool isDeviceOwner = false}) => {
   'packageName': 'com.kuhy.focus_owner',
@@ -62,38 +41,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('StatusPage actions', () {
-    testWidgets('confirming release calls the platform', (tester) async {
-      final fake = _fakeChannel({
-        'status': _statusMap(isDeviceOwner: true),
-        'releaseDeviceOwner': true,
-      });
-      await tester.pumpWidget(
-        MaterialApp(
-          home: StatusPage(
-            policy: DevicePolicy(fake.channel),
-            loadFocusPolicy: _stubPolicy,
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      await tester.scrollUntilVisible(
-        find.byKey(const Key('release-owner')),
-        100,
-      );
-      await tester.tap(find.byKey(const Key('release-owner')));
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('release-confirm')));
-      await tester.pumpAndSettle();
-
-      expect(
-        fake.calls.where((c) => c.method == 'releaseDeviceOwner'),
-        hasLength(1),
-      );
-      expect(find.byKey(const Key('snack-ok')), findsOneWidget);
-      expect(find.byIcon(Icons.lock_open), findsWidgets);
-    });
-
     testWidgets('running enforcement waits for the new record', (tester) async {
       // The pass runs in a separate service process and now waits for a
       // location fix, so re-reading immediately returns the PREVIOUS record.

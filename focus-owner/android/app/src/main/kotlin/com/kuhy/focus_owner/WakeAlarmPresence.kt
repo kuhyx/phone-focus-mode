@@ -8,8 +8,7 @@ import android.content.pm.PackageManager
  * Whether WakeAlarm is gone from this phone (user 0).
  *
  * WakeAlarm is uninstall-blocked and user-control-disabled every pass, so
- * nothing legitimate removes it except focus-owner's own release flow, during
- * which no pass runs. A removal that gets through anyway is what
+ * nothing legitimate removes it. A removal that gets through anyway is what
  * [UninstallLockdown] punishes.
  *
  * The package name is a constant, not read from the policy asset, so a pass

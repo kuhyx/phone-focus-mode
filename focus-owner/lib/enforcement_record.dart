@@ -112,9 +112,7 @@ class EnforcementRecord {
         // `"reason": 42` from a future schema, or a half-overwritten record)
         // throw TypeError instead, and that escaped all the way out of
         // _refresh(), leaving the status page stuck busy -- which disables
-        // the release-device-owner button, whose entire purpose is to be
-        // reachable when everything else has gone wrong. One unreadable
-        // record must never cost the escape hatch.
+        // every button on it. One unreadable record must never do that.
       } catch (_) {
         continue;
       }
