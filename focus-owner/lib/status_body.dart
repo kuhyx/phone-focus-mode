@@ -78,15 +78,7 @@ class _StatusBody extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _Row(
-                      icon: Icons.admin_panel_settings,
-                      semanticLabel: 'Device owner',
-                      key: const Key('row-owner'),
-                      value: _flag(
-                        status.isDeviceOwner,
-                        falseIsBad: status.blocks == Blocks.open,
-                      ),
-                    ),
+                    _BlockerRow(status, key: const Key('row-owner')),
                     if (policyError == null && policy != null)
                       _Row(
                         icon: Icons.fence,
@@ -168,19 +160,11 @@ class _StatusBody extends StatelessWidget {
           ],
         ),
         // "Not provisioned, nothing is enforced" was a sentence here; the
-        // card's state and the owner row's danger-coloured cross now say it.
-        // Without the role but with every app blocked, neither is red.
+        // card's state and the blocker row's danger-coloured cross now say it.
       ],
     );
   }
 }
-
-/// Yes/no as a check or cross, spoken as the old word.
-Widget _flag(bool value, {bool falseIsBad = false}) => GlyphIcon(
-  boolGlyph(value, falseIsBad: falseIsBad),
-  spoken: value ? 'yes' : 'no',
-  size: 22,
-);
 
 /// Whether the geofence applies. A cross in danger colour means no home is
 /// set, so enforcement is permanent: the distinction must stay on screen.

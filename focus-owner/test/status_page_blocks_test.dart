@@ -28,7 +28,6 @@ Future<void> _pumpPage(WidgetTester tester) async {
       'status' => {
         'packageName': 'com.kuhy.focus_owner',
         'isDeviceOwner': false,
-        'isAdminActive': false,
         'sdkInt': 37,
         'restrictionsApplied': false,
         'blocks': _blocks,
@@ -101,11 +100,14 @@ void main() {
     expect(_state(tester).icon, Icons.home);
     expect(find.text('24'), findsOneWidget);
     expect(_red, findsNothing);
+    expect(find.byIcon(Icons.cancel), findsNothing);
     expect(find.byKey(const Key('open-accounts')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('details-toggle')));
     await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.terminal), findsNWidgets(2));
     expect(_red, findsNothing);
+    expect(find.byIcon(Icons.cancel), findsNothing);
   });
 
   testWidgets('an open app is red, whatever the pass decided', (tester) async {
@@ -114,6 +116,7 @@ void main() {
     expect(_state(tester).icon, Icons.gpp_bad);
     expect(_state(tester).color, AppPalette.danger);
     expect(_state(tester).semanticLabel, contains('is open'));
+    expect(find.byIcon(Icons.cancel), findsOneWidget);
   });
 
   testWidgets('a failed pass stays an error', (tester) async {
@@ -134,6 +137,7 @@ void main() {
     _blocks = 'PENDING';
     await _pumpPage(tester);
     expect(_state(tester).icon, Icons.hourglass_top);
+    expect(find.byIcon(Icons.hourglass_top), findsNWidgets(2));
     expect(_red, findsNothing);
 
     _blocks = 'HOLD';

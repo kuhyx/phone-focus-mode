@@ -29,7 +29,6 @@ import 'package:material_ui/material_ui.dart';
 Map<String, Object?> _statusMap() => {
   'packageName': 'com.kuhy.focus_owner',
   'isDeviceOwner': true,
-  'isAdminActive': true,
   'sdkInt': 36,
   'restrictionsApplied': false,
 };

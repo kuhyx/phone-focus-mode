@@ -92,9 +92,6 @@ class DevicePolicyBridge(private val context: Context) {
             .getOrDefault(false)
     }
 
-    /** Whether the admin component is active (a weaker state than ownership). */
-    fun isAdminActive(): Boolean = dpm.isAdminActive(admin)
-
     /** Blocks or unblocks uninstalling this app. See [DevicePolicyUninstallGuard.setSelfUninstallBlocked]. */
     fun setSelfUninstallBlocked(blocked: Boolean): Boolean =
         uninstallGuard.setSelfUninstallBlocked(blocked)
@@ -140,7 +137,6 @@ class DevicePolicyBridge(private val context: Context) {
     fun status(): Map<String, Any> = mapOf(
         "packageName" to context.packageName,
         "isDeviceOwner" to isDeviceOwner(),
-        "isAdminActive" to isAdminActive(),
         "sdkInt" to Build.VERSION.SDK_INT,
         "restrictionsApplied" to false,
         "uninstallBlocked" to isSelfUninstallBlocked(),

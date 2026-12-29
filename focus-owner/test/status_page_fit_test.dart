@@ -74,7 +74,6 @@ Future<void> _pumpPhone(
             return {
               'packageName': 'com.kuhy.focus_owner',
               'isDeviceOwner': owner,
-              'isAdminActive': owner,
               'sdkInt': 36,
               'restrictionsApplied': false,
               'blocks': owner ? 'HOLD' : 'OPEN',

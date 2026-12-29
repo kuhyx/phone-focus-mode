@@ -17,6 +17,7 @@ APP=com.kuhy.focus_owner
 ADMIN=$APP/.FocusDeviceAdminReceiver
 DIR=${STANDIN_DIR:-/data/local/tmp/focus_standin}
 HELD=$DIR/held     # The apps this script suspended: only those it may free.
+OFF=$DIR/off       # Those of them that it also switched off: only those it may switch on.
 WANT=$DIR/want
 LOCK=$DIR/lock
 APK=$DIR/app.apk
@@ -67,22 +68,47 @@ heal() {
 	pass
 }
 
-# suspend|unsuspend for the apps on stdin; one by one, since one that Android refuses must not stop the rest.
-each() {
+to_app() { pm "$1" --user 0 "$app" >/dev/null 2>&1 </dev/null; }
+
+# Blocks the apps on stdin, one by one, since one that Android refuses must not stop the rest. A suspended app is only
+# grey, so it is switched off too: that takes it out of the launcher. The suspension stays the lock, because Settings can
+# switch an app on again.
+block() {
+	pm list packages -d --user 0 >"$DIR/is_off" 2>/dev/null && known=1 || known=0
+	touch "$OFF"
 	while read -r app; do
-		[ -n "$app" ] && pm "$1" --user 0 "$app" >/dev/null 2>&1 </dev/null
+		[ -n "$app" ] || continue
+		to_app suspend
+		# Without that list, an app that he switched off himself would look like one of ours.
+		[ $known = 1 ] || continue
+		grep -qxF "package:$app" "$DIR/is_off" && continue
+		grep -qxF "$app" "$OFF" || echo "$app" >>"$OFF"
+		to_app disable-user
 	done
 }
 
-# Brings the phone to $WANT. $1 = all: suspend also what should be suspended already.
+# Frees the apps on stdin again.
+free() {
+	touch "$OFF"
+	while read -r app; do
+		[ -n "$app" ] || continue
+		to_app unsuspend
+		grep -qxF "$app" "$OFF" || continue
+		to_app enable || continue
+		grep -vxF "$app" "$OFF" >"$OFF.new"
+		mv "$OFF.new" "$OFF"
+	done
+}
+
+# Brings the phone to $WANT. $1 = all: block also what should be blocked already.
 sync() {
 	touch "$HELD"
 	comm -23 "$HELD" "$WANT" >"$DIR/free"
 	if [ "$1" = all ]; then cat "$WANT" >"$DIR/block"; else comm -13 "$HELD" "$WANT" >"$DIR/block"; fi
 	# Written first: if this dies half-way, the next one frees too much, never too little.
 	sort -u "$HELD" "$WANT" >"$HELD.new" && mv "$HELD.new" "$HELD"
-	each unsuspend <"$DIR/free"
-	each suspend <"$DIR/block"
+	free <"$DIR/free"
+	block <"$DIR/block"
 	cp "$WANT" "$HELD.new" && mv "$HELD.new" "$HELD"
 	[ -s "$DIR/free" ] && log "freed $(wc -l <"$DIR/free")"
 	[ "$1" = all ] || { [ -s "$DIR/block" ] && log "blocked $(wc -l <"$DIR/block")"; }
@@ -93,7 +119,7 @@ let_go() {
 	[ -s "$HELD" ] || return
 	pass
 	sleep "${STANDIN_PASS_S:-30}"
-	each unsuspend <"$HELD"
+	free <"$HELD"
 	log "the app has the role: freed $(wc -l <"$HELD")"
 	rm -f "$HELD"
 }

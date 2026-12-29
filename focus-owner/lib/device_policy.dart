@@ -16,7 +16,6 @@ class DevicePolicyStatus {
   const DevicePolicyStatus({
     required this.packageName,
     required this.isDeviceOwner,
-    required this.isAdminActive,
     required this.sdkInt,
     required this.restrictionsApplied,
     required this.blocks,
@@ -27,7 +26,6 @@ class DevicePolicyStatus {
     return DevicePolicyStatus(
       packageName: map['packageName']! as String,
       isDeviceOwner: map['isDeviceOwner']! as bool,
-      isAdminActive: map['isAdminActive']! as bool,
       sdkInt: map['sdkInt']! as int,
       restrictionsApplied: map['restrictionsApplied']! as bool,
       // Anything unknown is open: the screen must not claim a block.
@@ -41,7 +39,6 @@ class DevicePolicyStatus {
 
   final String packageName;
   final bool isDeviceOwner;
-  final bool isAdminActive;
   final int sdkInt;
 
   /// Read live: without the role, a script on the phone does the blocking, so

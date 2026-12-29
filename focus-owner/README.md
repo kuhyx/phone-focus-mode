@@ -225,6 +225,8 @@ The phone runs the script `phone_link/standin.sh` in its place.
 
 - The app still picks the apps to block, on each pass.
 - The script blocks them with `pm suspend` and frees them again.
+- The script also turns them off, so they leave the app list.
+- The script leaves an app off if you turned it off before.
 - The script puts the app back when you take it off.
 - The script asks Android for the role when you drop an `Account`.
 - Android gives the role back about a minute after you drop the last `Account`.

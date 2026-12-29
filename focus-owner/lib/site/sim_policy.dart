@@ -14,7 +14,6 @@ class SimDevicePolicy extends DevicePolicy {
   Future<DevicePolicyStatus> status() async => DevicePolicyStatus(
     packageName: 'com.kuhy.focus_owner',
     isDeviceOwner: true,
-    isAdminActive: true,
     sdkInt: 36,
     restrictionsApplied: false,
     blocks: Blocks.hold,

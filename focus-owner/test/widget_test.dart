@@ -26,7 +26,6 @@ import 'package:focus_owner/device_policy.dart';
 Map<String, Object?> _statusMap({bool isDeviceOwner = false}) => {
   'packageName': 'com.kuhy.focus_owner',
   'isDeviceOwner': isDeviceOwner,
-  'isAdminActive': isDeviceOwner,
   'sdkInt': 36,
   'restrictionsApplied': false,
   'blocks': isDeviceOwner ? 'HOLD' : 'OPEN',

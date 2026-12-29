@@ -57,7 +57,6 @@ MethodChannel _channel(Map<String, Object?> stubs) {
 Map<String, Object?> _status({required bool owner}) => {
   'packageName': 'com.kuhy.focus_owner',
   'isDeviceOwner': owner,
-  'isAdminActive': owner,
   'sdkInt': 36,
   'restrictionsApplied': false,
   'blocks': owner ? 'HOLD' : 'OPEN',

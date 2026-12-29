@@ -20,6 +20,40 @@ Widget _enforcingValue(List<EnforcementRecord> log) =>
       ),
     };
 
+/// Who blocks the apps, and whether that works: the app itself with the
+/// device-owner role, or the script on the phone without it.
+///
+/// A lost role alone is no cross: with every app blocked, that read as an
+/// error (kuhy, 2026-12-29). The accounts button is what still shows it.
+class _BlockerRow extends StatelessWidget {
+  const _BlockerRow(this.status, {super.key});
+
+  final DevicePolicyStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final owner = status.isDeviceOwner;
+    final blocks = owner ? Blocks.hold : status.blocks;
+    return _Row(
+      icon: owner ? Icons.admin_panel_settings : Icons.terminal,
+      semanticLabel: owner
+          ? 'Blocked by the app as device owner'
+          : 'Blocked by the script, without the device-owner role',
+      value: GlyphIcon(
+        blocks == Blocks.pending
+            ? blocksGlyph(blocks)!
+            : boolGlyph(blocks == Blocks.hold, falseIsBad: true),
+        spoken: switch (blocks) {
+          Blocks.hold => 'yes',
+          Blocks.pending => 'not all yet',
+          Blocks.open => 'no',
+        },
+        size: 22,
+      ),
+    );
+  }
+}
+
 /// Lays [children] out two per row, each pair a fixed-height row.
 class _ActionGrid extends StatelessWidget {
   const _ActionGrid({required this.children});
@@ -80,19 +114,7 @@ Future<void> _showDetailsSheet(
               // The package id is the app's identifier, not prose.
               value: _value(status.packageName),
             ),
-            _Row(
-              icon: Icons.admin_panel_settings,
-              semanticLabel: 'Device owner',
-              value: _flag(
-                status.isDeviceOwner,
-                falseIsBad: status.blocks == Blocks.open,
-              ),
-            ),
-            _Row(
-              icon: Icons.verified_user,
-              semanticLabel: 'Admin active',
-              value: _flag(status.isAdminActive),
-            ),
+            _BlockerRow(status),
             _Row(
               icon: Icons.android,
               semanticLabel: 'Android SDK',

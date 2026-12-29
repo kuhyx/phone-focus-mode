@@ -73,7 +73,7 @@ def test_an_empty_store_sends_nothing(tmp_path):
 
 
 # What the script calls on a phone. Files in $PHONE are its state: `answer` is what the app says, `role` that it is owner,
-# `refusals` how often Android still refuses the role after the last account is gone.
+# `refusals` how often Android still refuses the role after the last account is gone, `is_off` the apps switched off.
 FAKES = {
     "dumpsys": """case "$1" in
 activity) if [ -e "$PHONE/role" ]; then echo 'owner 1'; elif [ -e "$PHONE/app" ]; then cat "$PHONE/answer"; fi ;;
@@ -82,7 +82,10 @@ esac""",
     "pm": """case "$1" in
 path) [ -e "$PHONE/app" ] && echo "package:$PHONE/app" ;;
 install) touch "$PHONE/app"; echo Success ;;
+list) [ ! -e "$PHONE/no_list" ] || exit 1; sed 's/^/package:/' "$PHONE/is_off" ;;
 suspend|unsuspend) echo "$1 $4" >>"$PHONE/calls" ;;
+disable-user) echo "off $4" >>"$PHONE/calls"; echo "$4" >>"$PHONE/is_off" ;;
+enable) echo "on $4" >>"$PHONE/calls"; sed -i "/^$4\\$/d" "$PHONE/is_off" ;;
 esac; true""",
     "dpm": """n=$(cat "$PHONE/refusals")
 if [ "$(cat "$PHONE/accounts")" != 0 ]; then echo 'x.Exception: no'
@@ -108,6 +111,7 @@ def phone(tmp_path: Path) -> Path:
     (tmp_path / "app").write_text("the app")
     (tmp_path / "accounts").write_text("7")
     (tmp_path / "refusals").write_text("0")
+    (tmp_path / "is_off").touch()
     (tmp_path / "answer").write_text("  owner 0\n  list 1\n  hide com.a\n  hide com.b\n  end\n")
     return tmp_path
 
@@ -126,27 +130,50 @@ def held(phone: Path) -> list[str]:
     return path.read_text().split() if path.exists() else []
 
 
-def test_without_the_role_the_apps_are_blocked(phone):
-    assert run(phone) == ["suspend com.a", "suspend com.b"]
+BLOCKED = ["suspend com.a", "off com.a", "suspend com.b", "off com.b"]
+
+
+def test_without_the_role_the_apps_are_blocked_and_leave_the_launcher(phone):
+    assert run(phone) == BLOCKED
     assert held(phone) == ["com.a", "com.b"]
 
 
 def test_an_app_that_the_pass_allows_again_is_freed(phone):
     (phone / "at2").write_text(r"""printf 'owner 0\nlist 1\nhide com.b\nend\n' >"$PHONE/answer" """)
-    assert run(phone) == ["suspend com.a", "suspend com.b", "unsuspend com.a"]
+    assert run(phone) == [*BLOCKED, "unsuspend com.a", "on com.a"]
     assert held(phone) == ["com.b"]
+    assert (phone / "dir/off").read_text().split() == ["com.b"]
+
+
+def test_an_app_that_he_switched_off_himself_stays_off_when_it_is_freed(phone):
+    (phone / "is_off").write_text("com.a\n")
+    (phone / "at2").write_text(r"""printf 'owner 0\nlist 1\nhide com.b\nend\n' >"$PHONE/answer" """)
+    assert run(phone) == ["suspend com.a", "suspend com.b", "off com.b", "unsuspend com.a"]
+    assert (phone / "is_off").read_text().split() == ["com.a", "com.b"]
+
+
+def test_what_a_script_before_this_one_only_suspended_is_switched_off_too(phone):
+    (phone / "dir").mkdir()
+    (phone / "dir/held").write_text("com.a\ncom.b\n")
+    assert run(phone) == BLOCKED
+
+
+def test_without_the_list_of_apps_that_are_off_it_only_suspends(phone):
+    (phone / "no_list").touch()
+    assert run(phone) == ["suspend com.a", "suspend com.b"]
 
 
 @pytest.mark.parametrize("answer", ["owner 0\\nlist 0\\nend\\n", "owner 0\\nlist 1\\nhide com.b\\n", ""])
 def test_an_answer_without_a_list_or_cut_off_frees_nothing(phone, answer):
     (phone / "at2").write_text(f"""printf '{answer}' >"$PHONE/answer" """)
-    assert run(phone) == ["suspend com.a", "suspend com.b"]
+    assert run(phone) == BLOCKED
     assert held(phone) == ["com.a", "com.b"]
 
 
 def test_once_the_last_account_is_gone_the_app_takes_over(phone):
     (phone / "at2").write_text("""echo 0 >"$PHONE/accounts" """)
-    assert run(phone) == ["suspend com.a", "suspend com.b", "unsuspend com.a", "unsuspend com.b"]
+    assert run(phone) == [*BLOCKED, "unsuspend com.a", "on com.a", "unsuspend com.b", "on com.b"]
+    assert (phone / "is_off").read_text() == ""
     assert (phone / "role").exists()
     assert held(phone) == []
 

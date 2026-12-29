@@ -15,7 +15,7 @@ internal enum class Blocks { HOLD, PENDING, OPEN }
 
 /**
  * What a pass wants hidden while the app has no role to hide it. phone_link/standin.sh on the phone reads it from
- * `dumpsys activity service HomeWatchService` and suspends those apps, so a lost role no longer means that all is open.
+ * `dumpsys activity service HomeWatchService` and blocks those apps, so a lost role no longer means that all is open.
  */
 internal object StandInList {
     private const val KEY = "stand_in_hide"
