@@ -21,6 +21,9 @@ class FocusDeviceAdminReceiver : DeviceAdminReceiver() {
     override fun onEnabled(context: Context, intent: Intent) {
         super.onEnabled(context, intent)
         Log.i(TAG, "Device admin enabled")
+        // The role is back: enforce now, not at the next alarm or the next time he opens the app.
+        runCatching { EnforcementService.start(context.applicationContext) }
+            .onFailure { Log.w(TAG, "no pass on enable", it) }
     }
 
     override fun onDisabled(context: Context, intent: Intent) {

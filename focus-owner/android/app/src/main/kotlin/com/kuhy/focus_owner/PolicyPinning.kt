@@ -78,6 +78,8 @@ internal fun pinPolicyToDevice(
     // skips the VPN and Private DNS. Home Wi-Fi is filtered by the LAN
     // blocker, so this closes the one unfiltered route at home.
     bridge.setTetheringBlocked(decision.blocksTethering)
+
+    pinBypasses(bridge.appContext, bridge)
 }
 
 private const val OWN_PACKAGE = "com.kuhy.focus_owner"

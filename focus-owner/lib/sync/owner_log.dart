@@ -31,10 +31,7 @@ typedef AlarmTime = ({int hour, int minute});
 
 /// focus-owner's log holding [events] (newest first) and/or an
 /// [installCheckAt] marker.
-Log ownerLog({
-  List<Map<String, Object?>>? events,
-  DateTime? installCheckAt,
-}) {
+Log ownerLog({List<Map<String, Object?>>? events, DateTime? installCheckAt}) {
   final fields = <String, (Object?, Hlc)>{};
   final newest = events == null || events.isEmpty
       ? null

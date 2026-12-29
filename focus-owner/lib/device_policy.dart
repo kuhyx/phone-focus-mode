@@ -72,10 +72,6 @@ class DevicePolicy {
       }) ??
       false;
 
-  /// Cancels any pending scheduled evaluation.
-  Future<bool> cancelEnforcement() async =>
-      await channel.invokeMethod<bool>('cancelEnforcement') ?? false;
-
   /// Reads the durable enforcement log, newest first.
   ///
   /// This is the only way to see what the enforcer has been doing: logcat
@@ -91,6 +87,9 @@ class DevicePolicy {
   }
 
   /// Records the current location as home, enabling the geofence.
+  ///
+  /// Works once: a set home can be moved only from the PC, because a home set
+  /// in the wrong place switches focus mode off for ever.
   ///
   /// Returns null on success, or a message explaining the failure. Lives in
   /// the app rather than a script because `run-as` does not work on the
@@ -108,10 +107,15 @@ class DevicePolicy {
   /// Prevents the user from turning the always-on VPN off in Settings.
   ///
   /// Applied only after the VPN filter is confirmed working: pinning it over
-  /// a broken configuration would lock the broken state in.
-  Future<bool> setVpnConfigBlocked({required bool blocked}) async =>
-      await channel.invokeMethod<bool>('setVpnConfigBlocked', {
-        'blocked': blocked,
-      }) ??
-      false;
+  /// a broken configuration would lock the broken state in. One way only: the
+  /// screen has no call that loosens anything.
+  Future<bool> lockVpnConfig() async =>
+      await channel.invokeMethod<bool>('lockVpnConfig') ?? false;
+
+  /// Opens the phone's accounts screen.
+  ///
+  /// Android gives the device-owner role back only while no account is left;
+  /// once they are gone the stand-in on the phone takes the role by itself.
+  Future<bool> openAccounts() async =>
+      await channel.invokeMethod<bool>('openAccounts') ?? false;
 }

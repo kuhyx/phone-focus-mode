@@ -27,13 +27,15 @@ internal class HomeLocationStore(
      * that would let anyone with adb edit this app's state, which is the
      * bypass the whole design exists to close.
      *
-     * Deliberately not an exported intent or receiver: anything that can set
-     * home from outside the app can set it to somewhere else, and the geofence
-     * would then report AWAY forever with enforcement off.
+     * Anything that can set home can set it to somewhere else, and the
+     * geofence then reports AWAY forever with enforcement off. So the button
+     * sets it once, and only the PC moves it ([move], [AdbReceiver.MOVE_HOME]):
+     * the button was an off switch until 2026-12-29.
      *
      * @return null on success, or a message describing why it failed.
      */
-    fun setHomeToCurrentLocation(): String? {
+    fun setHomeToCurrentLocation(move: Boolean = false): String? {
+        if (!mayWriteHome(hasHome = hasHomeLocation(), move = move)) return "home is set; only the PC can move it"
         // Its own thresholds, so a retry actually requests a new fix rather
         // than being handed the same cached one it just rejected.
         val fix = acquireLocation(SET_HOME_MAX_AGE_MS, SET_HOME_MAX_ACCURACY_M)
@@ -114,3 +116,6 @@ internal class HomeLocationStore(
         const val SET_HOME_MAX_ACCURACY_M = 100.0
     }
 }
+
+/** An unreadable home file counts as none, or it could never be repaired on the phone. */
+internal fun mayWriteHome(hasHome: Boolean, move: Boolean): Boolean = move || !hasHome

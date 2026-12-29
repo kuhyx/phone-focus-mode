@@ -16,11 +16,7 @@ import 'package:focus_owner/sync/owner_log.dart';
 const publishChannelName = 'com.kuhy.focus_owner/publish';
 
 /// What one run did, for the `done` call.
-typedef PublishResult = ({
-  bool? pushed,
-  AlarmTime? alarm,
-  String? error,
-});
+typedef PublishResult = ({bool? pushed, AlarmTime? alarm, String? error});
 
 /// Every peer's raw `alarm.json` under the encrypted prefix.
 Future<Map<String, String>> readPeers(RemoteStore sealed) async {

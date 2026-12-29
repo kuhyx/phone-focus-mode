@@ -6,7 +6,11 @@ import 'package:focus_owner/sync/owner_log.dart';
 import 'package:focus_owner/sync/sync_emulator.dart';
 
 String _alarmLog(String node, int hour, int minute, DateTime at) {
-  final hlc = Hlc(wallTimeMs: at.millisecondsSinceEpoch, counter: 0, nodeId: node);
+  final hlc = Hlc(
+    wallTimeMs: at.millisecondsSinceEpoch,
+    counter: 0,
+    nodeId: node,
+  );
   return logToJson({
     'alarm': Record(
       id: 'alarm',
@@ -26,27 +30,35 @@ void main() {
     expect(ownerDeviceId, 'focus-owner');
   });
 
-  test('events ride on record alarm, field phone_events, stamped at the newest event', () {
-    final log = ownerLog(events: [bypass]);
-    final (value, hlc) = log['alarm']!.fields['phone_events']!;
-    expect(value, [bypass]);
-    expect(
-      hlc.wallTimeMs,
-      DateTime.parse('2026-11-24T07:30:05+01:00').millisecondsSinceEpoch,
-    );
-    expect(hlc.nodeId, ownerDeviceId);
-    final decoded = jsonDecode(logToJson(log)) as Map<String, Object?>;
-    expect(decoded.keys, contains('alarm'));
-  });
+  test(
+    'events ride on record alarm, field phone_events, stamped at the newest event',
+    () {
+      final log = ownerLog(events: [bypass]);
+      final (value, hlc) = log['alarm']!.fields['phone_events']!;
+      expect(value, [bypass]);
+      expect(
+        hlc.wallTimeMs,
+        DateTime.parse('2026-11-24T07:30:05+01:00').millisecondsSinceEpoch,
+      );
+      expect(hlc.nodeId, ownerDeviceId);
+      final decoded = jsonDecode(logToJson(log)) as Map<String, Object?>;
+      expect(decoded.keys, contains('alarm'));
+    },
+  );
 
-  test('a later event list replaces an older one on merge with the own file', () {
-    final older = ownerLog(events: [
-      {...bypass, 'at': '2026-11-23T03:00:00+01:00'},
-    ]);
-    final newer = ownerLog(events: [bypass]);
-    final merged = mergeLogs(older, newer);
-    expect(merged['alarm']!.fields['phone_events']!.$1, [bypass]);
-  });
+  test(
+    'a later event list replaces an older one on merge with the own file',
+    () {
+      final older = ownerLog(
+        events: [
+          {...bypass, 'at': '2026-11-23T03:00:00+01:00'},
+        ],
+      );
+      final newer = ownerLog(events: [bypass]);
+      final merged = mergeLogs(older, newer);
+      expect(merged['alarm']!.fields['phone_events']!.$1, [bypass]);
+    },
+  );
 
   test('install_check rides beside the events without touching them', () {
     final at = DateTime.utc(2026, 11, 23, 12);
@@ -65,10 +77,10 @@ void main() {
       ownerDeviceId: _alarmLog(ownerDeviceId, 5, 0, DateTime.utc(2026, 11, 22)),
       'garbled': '{not json',
     };
-    expect(
-      newestAlarm(logs, now: DateTime.utc(2026, 11, 23)),
-      (hour: 7, minute: 15),
-    );
+    expect(newestAlarm(logs, now: DateTime.utc(2026, 11, 23)), (
+      hour: 7,
+      minute: 15,
+    ));
   });
 
   test('an alarm stamped over 14 days ago counts as none, like the PC', () {

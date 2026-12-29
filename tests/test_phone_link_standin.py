@@ -1,0 +1,158 @@
+"""Focus mode's stand-in: the PC half (phone_link/standin.py) and the phone's script (standin.sh) in a fake phone."""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import os
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from phone_link.standin import ON_PHONE, SCRIPT, SPARE, START, stand_in
+
+APP = "com.kuhy.focus_owner"
+OURS = hashlib.md5(SCRIPT.read_bytes(), usedforsecurity=False).hexdigest()
+
+
+class FakePhone:
+    def __init__(self, script: str = "", *, app: bool = True) -> None:
+        self.script, self.app = script, app
+        self.calls: list[tuple[str, ...]] = []
+
+    async def __call__(self, *args: str) -> str:
+        assert args[:2] == ("-s", "phone")
+        self.calls.append(args[2:])
+        if args[2] == "push" and args[3] == str(SCRIPT):
+            self.script = OURS
+        if args[-1].endswith(START):
+            return f"{self.script}  {ON_PHONE}\n" + ("" if self.app else "no app")
+        return ""
+
+
+def test_a_script_that_is_up_to_date_is_only_started(tmp_path):
+    phone = FakePhone(OURS)
+    assert asyncio.run(stand_in(phone, "phone", tmp_path))
+    assert phone.calls == [("shell", START)]
+
+
+def test_an_old_or_missing_script_is_replaced_in_one_move(tmp_path):
+    phone = FakePhone("old")
+    assert asyncio.run(stand_in(phone, "phone", tmp_path))
+    assert phone.calls[1:] == [
+        ("push", str(SCRIPT), f"{ON_PHONE}.new"),
+        ("shell", f"mv {ON_PHONE}.new {ON_PHONE}; {START}"),
+    ]
+
+
+def test_a_phone_that_does_not_answer_is_a_miss(tmp_path):
+    async def silent(*_args: str) -> str:
+        return ""
+
+    assert not asyncio.run(stand_in(silent, "phone", tmp_path))
+
+
+def test_a_wiped_phone_gets_the_newest_app_from_the_store(tmp_path):
+    for age, name in ((2, "a-2.apk"), (9, "z-1.apk")):
+        (tmp_path / name).touch()
+        os.utime(tmp_path / name, (1000 - age, 1000 - age))
+    phone = FakePhone(OURS, app=False)
+    asyncio.run(stand_in(phone, "phone", tmp_path))
+    assert phone.calls[1:] == [
+        ("push", str(tmp_path / "a-2.apk"), f"{SPARE}.new"),
+        ("shell", f"mv {SPARE}.new {SPARE}"),
+    ]
+
+
+def test_an_empty_store_sends_nothing(tmp_path):
+    phone = FakePhone(OURS, app=False)
+    assert asyncio.run(stand_in(phone, "phone", tmp_path))
+    assert phone.calls == [("shell", START)]
+
+
+# What the script calls on a phone. Files in $PHONE are its state: `answer` is what the app says, `role` that it is owner.
+FAKES = {
+    "dumpsys": """case "$1" in
+activity) if [ -e "$PHONE/role" ]; then echo 'owner 1'; elif [ -e "$PHONE/app" ]; then cat "$PHONE/answer"; fi ;;
+account) echo "  Accounts: $(cat "$PHONE/accounts")" ;;
+esac""",
+    "pm": """case "$1" in
+path) [ -e "$PHONE/app" ] && echo "package:$PHONE/app" ;;
+install) touch "$PHONE/app"; echo Success ;;
+suspend|unsuspend) echo "$1 $4" >>"$PHONE/calls" ;;
+esac; true""",
+    "dpm": """if [ "$(cat "$PHONE/accounts")" = 0 ]; then touch "$PHONE/role"; echo Success; else echo 'x.Exception: no'; fi""",
+    "sleep": """echo x >>"$PHONE/turns"; n=$(wc -l <"$PHONE/turns")
+[ ! -e "$PHONE/at$n" ] || . "$PHONE/at$n"
+[ "$n" -lt 9 ] || kill -9 $PPID""",
+    "am": "",
+    "appops": "",
+    "cmd": "",
+    "cksum": "echo same",
+}
+
+
+@pytest.fixture
+def phone(tmp_path: Path) -> Path:
+    tools = tmp_path / "bin"
+    tools.mkdir()
+    for name, body in FAKES.items():
+        (tools / name).write_text(f"#!/bin/sh\n{body}\n")
+        (tools / name).chmod(0o755)
+    (tmp_path / "app").write_text("the app")
+    (tmp_path / "accounts").write_text("7")
+    (tmp_path / "answer").write_text("  owner 0\n  list 1\n  hide com.a\n  hide com.b\n  end\n")
+    return tmp_path
+
+
+def run(phone: Path) -> list[str]:
+    """Run the loop until the role is back or nine turns are over; what it did to apps, in order."""
+    shell = shutil.which("mksh") or shutil.which("bash") or "sh"
+    env = {"PATH": f"{phone}/bin:{os.environ['PATH']}", "PHONE": str(phone), "STANDIN_DIR": str(phone / "dir")}
+    subprocess.run([shell, str(SCRIPT), "run"], env=env, timeout=30, check=False)
+    calls = phone / "calls"
+    return calls.read_text().splitlines() if calls.exists() else []
+
+
+def held(phone: Path) -> list[str]:
+    path = phone / "dir/held"
+    return path.read_text().split() if path.exists() else []
+
+
+def test_without_the_role_the_apps_are_blocked(phone):
+    assert run(phone) == ["suspend com.a", "suspend com.b"]
+    assert held(phone) == ["com.a", "com.b"]
+
+
+def test_an_app_that_the_pass_allows_again_is_freed(phone):
+    (phone / "at2").write_text(r"""printf 'owner 0\nlist 1\nhide com.b\nend\n' >"$PHONE/answer" """)
+    assert run(phone) == ["suspend com.a", "suspend com.b", "unsuspend com.a"]
+    assert held(phone) == ["com.b"]
+
+
+@pytest.mark.parametrize("answer", ["owner 0\\nlist 0\\nend\\n", "owner 0\\nlist 1\\nhide com.b\\n", ""])
+def test_an_answer_without_a_list_or_cut_off_frees_nothing(phone, answer):
+    (phone / "at2").write_text(f"""printf '{answer}' >"$PHONE/answer" """)
+    assert run(phone) == ["suspend com.a", "suspend com.b"]
+    assert held(phone) == ["com.a", "com.b"]
+
+
+def test_once_the_last_account_is_gone_the_app_takes_over(phone):
+    (phone / "at2").write_text("""echo 0 >"$PHONE/accounts" """)
+    assert run(phone) == ["suspend com.a", "suspend com.b", "unsuspend com.a", "unsuspend com.b"]
+    assert (phone / "role").exists()
+    assert held(phone) == []
+
+
+def test_it_frees_nothing_that_it_did_not_block_itself(phone):
+    (phone / "role").touch()
+    assert run(phone) == []
+
+
+def test_a_removed_app_comes_back(phone):
+    (phone / "at2").write_text("""rm "$PHONE/app" """)
+    run(phone)
+    assert (phone / "app").exists()
+    assert "app gone: Success" in (phone / "dir/log").read_text()

@@ -14,6 +14,7 @@ class _StatusBody extends StatelessWidget {
     required this.onRunNow,
     required this.onSetHome,
     required this.onLockVpn,
+    required this.onOpenAccounts,
     required this.onRefreshLocation,
     required this.hasHome,
     this.log = const [],
@@ -27,6 +28,9 @@ class _StatusBody extends StatelessWidget {
   final Future<void> Function() onRunNow;
   final Future<void> Function() onSetHome;
   final Future<void> Function() onLockVpn;
+
+  /// Shown only without the role: the one thing that he has to do himself.
+  final Future<void> Function() onOpenAccounts;
 
   /// Re-acquires a location fix; the card's location rows tap into it.
   final Future<void> Function() onRefreshLocation;
@@ -114,21 +118,22 @@ class _StatusBody extends StatelessWidget {
                 ),
               ),
             ),
-            if (status.isDeviceOwner) ...[
+            // Only while no home is set: moving it is an off switch, so
+            // that takes the PC (AdbReceiver.MOVE_HOME).
+            if (!hasHome)
               Tooltip(
                 message: 'Home',
                 child: OutlinedButton(
                   key: const Key('set-home'),
                   onPressed: busy ? null : onSetHome,
-                  child: Icon(
-                    hasHome ? Icons.edit_location_alt : Icons.add_home,
-                    color: hasHome ? null : AppPalette.danger,
-                    semanticLabel: hasHome
-                        ? 'Update home to here'
-                        : 'Set home to current location',
+                  child: const Icon(
+                    Icons.add_home,
+                    color: AppPalette.danger,
+                    semanticLabel: 'Set home to current location',
                   ),
                 ),
               ),
+            if (status.isDeviceOwner)
               Tooltip(
                 message: 'VPN-lock',
                 child: OutlinedButton(
@@ -139,8 +144,21 @@ class _StatusBody extends StatelessWidget {
                     semanticLabel: 'Lock VPN configuration',
                   ),
                 ),
+              )
+            else
+              Tooltip(
+                message: 'Accounts',
+                child: OutlinedButton(
+                  key: const Key('open-accounts'),
+                  onPressed: onOpenAccounts,
+                  child: const Icon(
+                    Icons.no_accounts,
+                    color: AppPalette.danger,
+                    semanticLabel:
+                        'Remove every account; the lock then returns by itself',
+                  ),
+                ),
               ),
-            ],
           ],
         ),
         // "Not provisioned, nothing is enforced" was a sentence here; the

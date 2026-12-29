@@ -126,6 +126,15 @@ The `focus_owner` app stops each `accessibility service`.
 - Android keeps its own.
 - `EnforcementAppGuard.kt` has the code for this.
 
+## The PC keeps focus mode on
+
+The PC starts a script on the phone each time `adb` finds it.
+It starts it again each 15 minutes, in case Android stopped it.
+The script does nothing while `focus_owner` has the `Device Owner` role.
+It blocks the apps when that role is gone.
+`focus-owner/README.md` tells you how, in `The app has lost its role`.
+The PC runs `standin.py` and the phone runs `standin.sh`.
+
 ## You ship both halves
 
 - `scripts/deploy_phone_link.sh` ships the PC half.

@@ -149,12 +149,7 @@ class EnforcementRunner(private val context: Context) {
         // After the sweep: which camera can answer depends on what it hid.
         val cameraPins = pinCamera(policy, bridge.cameraDefaults)
         if (cameraPins.isNotEmpty()) Log.i(FocusDeviceAdminReceiver.TAG, "camera pinned for $cameraPins")
-        rememberEnforcing(decision.isEnforcing)
-        // Only recorded when the fence actually returned an answer. A pass
-        // with no usable fix must leave the previous verdict standing rather
-        // than resetting it to "outside", which would drop hysteresis for the
-        // next pass at exactly the moment the input is least reliable.
-        decision.insideFence?.let { rememberInsideFence(it) }
+        remember(decision)
         // Teach HomeWifi from a pass the GPS fence alone placed at home, so
         // the next arrival is recognised the instant the router connects.
         val radius = (pass?.policy ?: policy)?.home?.radiusM
@@ -191,8 +186,18 @@ class EnforcementRunner(private val context: Context) {
         )
     }
 
+    /** What the next pass and the arrival watcher need to know of this one; also for a pass without the role. */
+    internal fun remember(decision: EnforcementDecision) {
+        rememberEnforcing(decision.isEnforcing)
+        // Only recorded when the fence actually returned an answer. A pass
+        // with no usable fix must leave the previous verdict standing rather
+        // than resetting it to "outside", which would drop hysteresis for the
+        // next pass at exactly the moment the input is least reliable.
+        decision.insideFence?.let { rememberInsideFence(it) }
+    }
+
     /** Writes the current location as home. See [HomeLocationStore.setHomeToCurrentLocation]. */
-    fun setHomeToCurrentLocation(): String? = homeLocationStore.setHomeToCurrentLocation()
+    fun setHomeToCurrentLocation(move: Boolean = false): String? = homeLocationStore.setHomeToCurrentLocation(move)
 
     /** Whether home coordinates are provisioned, without revealing them. */
     fun hasHomeLocation(): Boolean = homeLocationStore.hasHomeLocation()

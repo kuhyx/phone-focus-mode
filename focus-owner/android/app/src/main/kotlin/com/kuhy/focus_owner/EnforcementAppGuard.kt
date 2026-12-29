@@ -120,7 +120,6 @@ internal class DevicePolicyAppGuard(
      * on by then goes off here, first: Android refuses the policy while a service it forbids is on.
      */
     override fun denyAccessibility(): Boolean {
-        if (!isDeviceOwner()) return false
         return runCatching {
             val key = Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
             val enabled = Settings.Secure.getString(context.contentResolver, key).orEmpty()
@@ -129,6 +128,8 @@ internal class DevicePolicyAppGuard(
                 Settings.Secure.putString(context.contentResolver, key, allowed)
                 Log.w(FocusDeviceAdminReceiver.TAG, "accessibility: '$enabled' cut to '$allowed'")
             }
+            // The cut above needs only WRITE_SECURE_SETTINGS, so it works without the role too; the policy does not.
+            if (!isDeviceOwner()) return false
             // Null means that every app may; an empty list leaves Android's own.
             dpm.getPermittedAccessibilityServices(admin)?.isEmpty() == true ||
                 dpm.setPermittedAccessibilityServices(admin, emptyList()).also {

@@ -149,7 +149,7 @@ void main() {
       expect(find.byIcon(Icons.add_home), findsOneWidget);
     });
 
-    testWidgets('offers to update home once one is set', (tester) async {
+    testWidgets('a set home cannot be moved from the screen', (tester) async {
       final fake = _fakeChannel({
         'status': _statusMap(isDeviceOwner: true),
         'hasHomeLocation': true,
@@ -167,8 +167,33 @@ void main() {
       final fence = _rowIcon(tester, 'row-geofence');
       expect(fence.icon, Icons.check_circle);
       expect(fence.color, AppPalette.accent);
-      expect(_spoken('Update home to here'), findsOneWidget);
-      expect(find.byIcon(Icons.edit_location_alt), findsOneWidget);
+      // A home set in the wrong place reads as AWAY for ever: an off switch.
+      expect(find.byKey(const Key('set-home')), findsNothing);
+      expect(find.byKey(const Key('open-accounts')), findsNothing);
+    });
+
+    testWidgets('without the role one button opens the accounts', (
+      tester,
+    ) async {
+      final fake = _fakeChannel({
+        'status': _statusMap(),
+        'hasHomeLocation': true,
+        'openAccounts': true,
+      });
+      await tester.pumpWidget(
+        MaterialApp(
+          home: StatusPage(
+            policy: DevicePolicy(fake.channel),
+            loadFocusPolicy: _stubPolicy,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('lock-vpn')), findsNothing);
+      await tester.tap(find.byKey(const Key('open-accounts')));
+      await tester.pumpAndSettle();
+      expect(fake.calls.map((c) => c.method), contains('openAccounts'));
     });
   });
 }

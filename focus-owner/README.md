@@ -182,9 +182,12 @@ passes `--build-number=<installed + 1>`, so it cannot regress; it also does the
 `install -r`, the launch and a screenshot. Building by hand means passing that
 flag yourself — never "fix" a downgrade error by uninstalling.
 
-Release build only — device owner refuses a debuggable one. Then tap **Run
-enforcement now** and read the status card; `EnforcementService` is not
-exported, so it cannot be started from adb.
+You must use a `release` build, since Android takes no `debug` build here.
+You can then start a pass from the PC:
+
+```bash
+adb shell am broadcast -n com.kuhy.focus_owner/.AdbReceiver -a com.kuhy.focus_owner.action.RUN
+```
 
 > **Never** `adb uninstall`, `pm clear`, or wipe this app's data. Uninstalling a
 > device owner strands ownership with no holder and a factory reset becomes the
@@ -205,8 +208,43 @@ You can stop focus mode in just two ways.
 A bad VPN can cut the phone off the net.
 Then you need a new build from the PC.
 
-Once the app has lost its role, `dpm set-device-owner` gives it back.
-But that call needs a phone with no `Account` on it.
+You set your home just once with the button.
+After that only the PC can move it.
+You take the phone to the new home first:
+
+```bash
+adb shell am broadcast -n com.kuhy.focus_owner/.AdbReceiver -a com.kuhy.focus_owner.action.MOVE_HOME
+```
+
+## The app has lost its role
+
+The app needs the `Device Owner` role to hide other apps.
+Android gives that role back only to a phone with no `Account` on it.
+So a lost role must not turn focus mode off.
+The phone runs the script `phone_link/standin.sh` in its place.
+
+- The app still picks the apps to block, on each pass.
+- The script blocks them with `pm suspend` and frees them again.
+- The script puts the app back when you take it off.
+- The script asks Android for the role when you drop an `Account`.
+- The app gets the role back soon after you drop the last `Account`.
+- The app then hides the apps, and the script frees them and stops.
+
+The PC starts the script each time it finds the phone.
+The PC can use a lead or the phone link.
+A new start of the phone ends the script and frees the apps.
+The script blocks them again when the PC finds the phone.
+The role leaves no such gap.
+
+You can see what the script does:
+
+```bash
+adb shell sh /data/local/tmp/focus_standin.sh status
+```
+
+After a full wipe you turn on `USB debugging` and plug in a lead.
+The PC then sends the app, and the app takes the role.
+You must do this before you add an `Account`.
 
 ## Known gap
 

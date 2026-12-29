@@ -23,6 +23,8 @@ import android.os.Looper
 import android.util.Log
 import androidx.core.content.ContextCompat
 import java.io.File
+import java.io.FileDescriptor
+import java.io.PrintWriter
 import org.json.JSONObject
 
 /**
@@ -99,6 +101,10 @@ class HomeWatchService : Service() {
         // the next pass to notice.
         return START_STICKY
     }
+
+    /** Read by phone_link/standin.sh; see [StandInList]. */
+    override fun dump(fd: FileDescriptor?, writer: PrintWriter, args: Array<out String>?) =
+        StandInList.lines(applicationContext).forEach(writer::println)
 
     override fun onDestroy() {
         running = false

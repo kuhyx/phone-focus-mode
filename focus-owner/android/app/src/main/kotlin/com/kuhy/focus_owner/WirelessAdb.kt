@@ -7,6 +7,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
+import android.provider.Settings
 import android.util.Log
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -86,16 +87,19 @@ internal class WirelessAdb(private val context: Context) {
         }
     }
 
+    /** By the owner's role, else by WRITE_SECURE_SETTINGS: without the role the PC must still get back in after a reboot. */
     fun switch(on: Boolean): Boolean = runCatching {
-        context.getSystemService(DevicePolicyManager::class.java).setGlobalSetting(
-            ComponentName(context, FocusDeviceAdminReceiver::class.java),
-            "adb_wifi_enabled",
-            if (on) "1" else "0",
-        )
+        val value = if (on) "1" else "0"
+        runCatching {
+            context.getSystemService(DevicePolicyManager::class.java).setGlobalSetting(
+                ComponentName(context, FocusDeviceAdminReceiver::class.java), SETTING, value,
+            )
+        }.recoverCatching { check(Settings.Global.putInt(context.contentResolver, SETTING, value.toInt())) }.getOrThrow()
     }.onFailure { Log.w(TAG, "phone link: wireless debugging refused", it) }.isSuccess
 
     private companion object {
         const val TAG = FocusDeviceAdminReceiver.TAG
+        const val SETTING = "adb_wifi_enabled"
         const val ASKS = 3
         const val SCANNERS = 32
         const val START_MS = 3_000L

@@ -124,8 +124,7 @@ void main() {
           _record(reason: reason, accuracy: 900, ageMinutes: 45),
         ],
         'runEnforcementNow': false,
-        'setVpnConfigBlocked': false,
-        'setHomeToCurrentLocation': 'no location fix available',
+        'lockVpnConfig': false,
       });
       _expectNoWords(tester, 'main, $reason');
 
@@ -156,11 +155,6 @@ void main() {
 
       await _openAndCheck(
         tester,
-        find.byKey(const Key('set-home')),
-        'set-home snack',
-      );
-      await _openAndCheck(
-        tester,
         find.byKey(const Key('run-enforcement')),
         'run snack',
       );
@@ -174,8 +168,14 @@ void main() {
       'readEnforcementLog': [
         _record(homeConfigured: false, accuracy: null, withHidden: false),
       ],
+      'setHomeToCurrentLocation': 'no location fix available',
     });
     _expectNoWords(tester, 'main, home missing');
+    await _openAndCheck(
+      tester,
+      find.byKey(const Key('set-home')),
+      'set-home snack',
+    );
   });
 
   testWidgets('owner page icons carry one-word tooltips', (tester) async {
@@ -191,10 +191,7 @@ void main() {
         .map((t) => t.message)
         .whereType<String>()
         .toSet();
-    expect(
-      messages,
-      containsAll(<String>['Enforce', 'Home', 'VPN-lock', 'Log']),
-    );
+    expect(messages, containsAll(<String>['Enforce', 'VPN-lock', 'Log']));
     for (final m in messages) {
       expect(m, matches(RegExp(r'^[A-Za-z-]{1,20}$')));
     }

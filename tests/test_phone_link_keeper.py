@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
 
 import pytest
@@ -14,12 +15,15 @@ from phone_link.keeper import (
     RETRY_S,
     SERIAL,
     SHUT_S,
+    STANDIN_MISS_S,
+    STANDIN_S,
     WAKE_FIRST_S,
     Keeper,
     parse_devices,
     run_adb,
 )
 from phone_link.key import REMOTE, share
+from phone_link.standin import ON_PHONE, SCRIPT, START
 
 
 def test_reads_adb_devices():
@@ -60,6 +64,7 @@ class FakeAdb:
         self.flakes = 0
         self.tcp_port = ""
         self.grant = "granted"
+        self.standin = hashlib.md5(SCRIPT.read_bytes(), usedforsecurity=False).hexdigest() + f"  {ON_PHONE}"
         self.calls: list[tuple[str, ...]] = []
 
     async def __call__(self, *args: str) -> str:
@@ -76,6 +81,8 @@ class FakeAdb:
             self.open = True
         if args[-1] == GRANT:
             return self.grant
+        if args[-1] == START:
+            return self.standin
         return self.tcp_port if args[-1] == "service.adb.tcp.port" else ""
 
     def count(self, *start: str) -> int:
@@ -102,8 +109,8 @@ def test_connects_once_the_phone_is_linked_and_exempts_it_from_doze():
         assert await keeper.step() is None
         assert adb.count("connect") == 0
         relay.link()
-        assert await keeper.step() is None
-        assert await keeper.step() is None
+        assert await keeper.step() == STANDIN_S
+        assert await keeper.step() == STANDIN_S
 
     asyncio.run(scenario())
     assert adb.devices == {LINKED: "device"}
@@ -154,6 +161,49 @@ def test_a_cable_can_grant_too():
     assert adb.count("-s", SERIAL, "shell", GRANT) == 1
 
 
+def test_each_new_connection_starts_the_stand_in_and_so_does_the_clock():
+    keeper, relay, adb, clock = make()
+    adb.open = True
+
+    def starts() -> int:
+        return adb.count("-s", LINKED, "shell", START)
+
+    async def scenario():
+        relay.link()
+        await keeper.step()
+        await keeper.step()
+        assert starts() == 1
+        adb.devices.clear()  # the phone started again
+        await keeper.step()
+        assert starts() == 2
+        clock.now += STANDIN_S
+        assert await keeper.step() == STANDIN_S
+        assert starts() == 3
+        clock.now += STANDIN_S
+        adb.standin = ""
+        assert await keeper.step() == STANDIN_MISS_S
+
+    asyncio.run(scenario())
+
+
+def test_a_cable_starts_the_stand_in_once_adbs_restart_is_over():
+    keeper, _, adb, _ = make()
+    adb.devices = {SERIAL: "device"}
+
+    async def scenario():
+        await keeper.step()
+        assert adb.count("-s", SERIAL, "tcpip") == 1
+        assert adb.count("-s", SERIAL, "shell", START) == 0
+        adb.devices, adb.tcp_port = {}, str(ADB_PORT)
+        await keeper.step()
+        adb.devices = {SERIAL: "device"}
+        assert await keeper.step() == STANDIN_S
+        await keeper.step()
+
+    asyncio.run(scenario())
+    assert adb.count("-s", SERIAL, "shell", START) == 1
+
+
 def test_a_lost_link_leaves_no_dead_device_behind_once_its_call_is_over():
     keeper, relay, adb, _ = make()
     adb.devices, relay.held = {LINKED: "device"}, True
@@ -202,7 +252,7 @@ def test_a_wireless_connect_that_fails_for_no_reason_is_made_again():
     keeper, relay, adb, _ = make([41000])
     adb.flakes = 2
     relay.link()
-    assert asyncio.run(keeper.step()) is None
+    assert asyncio.run(keeper.step()) == STANDIN_S
     assert adb.devices == {LINKED: "device"}
     assert (relay.wakes, relay.rests) == (1, 1)
 
@@ -215,7 +265,7 @@ def test_a_question_on_the_phone_stays_until_kuhy_answers_it():
         clock.now += await keeper.step()
         assert (relay.wakes, relay.rests) == (1, 0)
         relay.ports = [41000]  # he tapped Allow
-        assert await keeper.step() is None
+        assert await keeper.step() == STANDIN_S
 
     asyncio.run(scenario())
     assert adb.devices == {LINKED: "device"}
@@ -229,8 +279,8 @@ def test_a_question_left_open_ends_once_a_cable_opened_the_port():
     async def scenario():
         clock.now += await keeper.step()
         adb.open = True
-        assert await keeper.step() is None
-        assert await keeper.step() is None
+        assert await keeper.step() == STANDIN_S
+        assert await keeper.step() == STANDIN_S
 
     asyncio.run(scenario())
     assert adb.devices == {LINKED: "device"}

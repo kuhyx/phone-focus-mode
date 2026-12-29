@@ -38,10 +38,9 @@ Future<void> sendLinkKey({
       reason = '$reason; $e';
     }
   }
-  await const MethodChannel(linkKeyChannelName).invokeMethod<void>(
-    key == null ? 'none' : 'key',
-    key ?? reason,
-  );
+  await const MethodChannel(
+    linkKeyChannelName,
+  ).invokeMethod<void>(key == null ? 'none' : 'key', key ?? reason);
 }
 
 // Firebase and the keystore: platform channels `flutter test` has no binding

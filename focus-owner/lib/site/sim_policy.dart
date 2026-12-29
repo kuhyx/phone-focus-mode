@@ -26,14 +26,12 @@ class SimDevicePolicy extends DevicePolicy {
   }
 
   @override
-  Future<bool> cancelEnforcement() async => true;
-
-  @override
   Future<List<String>> readEnforcementLog({int limit = 200}) async =>
       phone.log.take(limit).toList();
 
   @override
   Future<String?> setHomeToCurrentLocation() async {
+    if (phone.home != null) return 'Home is set';
     if (!phone.gps) return 'No location fix';
     phone
       ..home = phone.position
@@ -45,9 +43,9 @@ class SimDevicePolicy extends DevicePolicy {
   Future<bool> hasHomeLocation() async => phone.home != null;
 
   @override
-  Future<bool> setVpnConfigBlocked({required bool blocked}) async {
+  Future<bool> lockVpnConfig() async {
     phone
-      ..vpnLocked = blocked
+      ..vpnLocked = true
       ..save();
     return true;
   }

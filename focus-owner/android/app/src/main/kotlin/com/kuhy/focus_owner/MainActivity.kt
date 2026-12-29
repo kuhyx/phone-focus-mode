@@ -1,5 +1,7 @@
 package com.kuhy.focus_owner
 
+import android.content.Intent
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -41,41 +43,12 @@ class MainActivity : FlutterActivity() {
                         result.success(
                             EnforcementRunner(applicationContext).hasHomeLocation(),
                         )
-                    "setAlwaysOnVpn" -> {
-                        val pkg = call.argument<String>("package")
-                        if (pkg == null) {
-                            result.error("bad_args", "package required", null)
-                        } else {
-                            // Returns the failure message, or null on success,
-                            // so the UI can say why rather than just "failed".
-                            result.success(bridge.setAlwaysOnVpn(pkg))
-                        }
-                    }
-                    "setVpnConfigBlocked" -> {
-                        val blocked = call.argument<Boolean>("blocked")
-                        if (blocked == null) {
-                            result.error("bad_args", "blocked required", null)
-                        } else {
-                            result.success(bridge.setVpnConfigBlocked(blocked))
-                        }
-                    }
-                    "setSelfUninstallBlocked" -> {
-                        val blocked = call.argument<Boolean>("blocked")
-                        if (blocked == null) {
-                            result.error("bad_args", "blocked required", null)
-                        } else {
-                            result.success(bridge.setSelfUninstallBlocked(blocked))
-                        }
-                    }
-                    "setApplicationHidden" -> {
-                        val pkg = call.argument<String>("package")
-                        val hidden = call.argument<Boolean>("hidden")
-                        if (pkg == null || hidden == null) {
-                            result.error("bad_args", "package and hidden required", null)
-                        } else {
-                            result.success(bridge.setApplicationHidden(pkg, hidden))
-                        }
-                    }
+                    // One way only: nothing the screen can call loosens the lock.
+                    "lockVpnConfig" -> result.success(bridge.setVpnConfigBlocked(true))
+                    // Android gives the role back only while no account is on the phone; see README "Lost role".
+                    "openAccounts" -> result.success(
+                        runCatching { startActivity(Intent(Settings.ACTION_SYNC_SETTINGS)) }.isSuccess,
+                    )
                     "isApplicationHidden" -> {
                         val pkg = call.argument<String>("package")
                         if (pkg == null) {
@@ -90,10 +63,6 @@ class MainActivity : FlutterActivity() {
                         // schedules the next run at the end of each pass.
                         val freshFix = call.argument<Boolean>("freshFix") ?: false
                         EnforcementService.start(applicationContext, freshFix)
-                        result.success(true)
-                    }
-                    "cancelEnforcement" -> {
-                        EnforcementScheduler(applicationContext).cancel()
                         result.success(true)
                     }
                     // Returned as raw JSON strings rather than platform maps:

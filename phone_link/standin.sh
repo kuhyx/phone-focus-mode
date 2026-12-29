@@ -1,0 +1,179 @@
+#!/system/bin/sh
+# ============================================================================
+# Focus mode's stand-in on the phone, for the time that Focuser has no
+# device-owner role: it blocks the apps that Focuser would hide, and takes the
+# role back by itself as soon as Android allows it (no account on the phone).
+#
+# phone_link/standin.py puts it in /data/local/tmp and starts it on every adb
+# connect; a restart of the phone or of adbd ends it. It holds nothing while
+# Focuser has the role: it exits at once.
+#
+# Usage: standin.sh start    one instance, detached; a second start is a no-op
+#        standin.sh run      the loop itself
+#        standin.sh status   what it holds, for the PC
+# ============================================================================
+
+APP=com.kuhy.focus_owner
+ADMIN=$APP/.FocusDeviceAdminReceiver
+DIR=${STANDIN_DIR:-/data/local/tmp/focus_standin}
+HELD=$DIR/held     # The apps this script suspended: only those it may free.
+WANT=$DIR/want
+LOCK=$DIR/lock
+APK=$DIR/app.apk
+EVERY_S=20
+SOON_S=2           # While he removes his accounts, the lock must follow the last one at once.
+SOON_TURNS=300
+AGAIN_TURNS=15     # A reinstalled app is no longer suspended, so all are done again now and then.
+HEAL_FIRST_S=15
+HEAL_LAST_S=900
+
+log() { echo "$(date '+%m-%d %H:%M:%S') $*" >>"$DIR/log"; }
+
+ask() { dumpsys activity service $APP/.HomeWatchService 2>/dev/null | sed 's/^ *//; s/\r$//'; }
+
+accounts() { dumpsys account 2>/dev/null | sed -n 's/^ *Accounts: \([0-9]*\).*/\1/p' | awk '{ n += $1 } END { print n + 0 }'; }
+
+grants() {
+	for p in DUMP PACKAGE_USAGE_STATS WRITE_SECURE_SETTINGS ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION \
+		ACCESS_BACKGROUND_LOCATION POST_NOTIFICATIONS; do
+		pm grant --user 0 $APP android.permission.$p >/dev/null 2>&1
+	done
+	appops set $APP ACTIVATE_VPN allow >/dev/null 2>&1
+	dumpsys deviceidle whitelist +$APP >/dev/null 2>&1
+	cmd location set-location-enabled true >/dev/null 2>&1
+}
+
+pass() { am broadcast --include-stopped-packages -n $APP/.AdbReceiver -a $APP.action.RUN >/dev/null 2>&1; }
+
+app_path() { pm path --user 0 $APP 2>/dev/null | sed -n 's/^package://p' | head -1; }
+
+# Keeps a copy of the app as it is now, so that an uninstall does not end focus mode.
+keep_copy() {
+	path=$(app_path)
+	[ -n "$path" ] || return
+	[ "$path" = "$(cat "$APK.from" 2>/dev/null)" ] && [ -s "$APK" ] && return
+	cp "$path" "$APK.new" && mv "$APK.new" "$APK" && echo "$path" >"$APK.from"
+}
+
+heal() {
+	if [ -z "$(app_path)" ] && [ -s "$APK" ]; then
+		log "app gone: $(pm install --user 0 "$APK" 2>&1 | tail -1)"
+	fi
+	grants
+	pass
+}
+
+# suspend|unsuspend for the apps on stdin; one by one, since one that Android refuses must not stop the rest.
+each() {
+	while read -r app; do
+		[ -n "$app" ] && pm "$1" --user 0 "$app" >/dev/null 2>&1 </dev/null
+	done
+}
+
+# Brings the phone to $WANT. $1 = all: suspend also what should be suspended already.
+sync() {
+	touch "$HELD"
+	comm -23 "$HELD" "$WANT" >"$DIR/free"
+	if [ "$1" = all ]; then cat "$WANT" >"$DIR/block"; else comm -13 "$HELD" "$WANT" >"$DIR/block"; fi
+	# Written first: if this dies half-way, the next one frees too much, never too little.
+	sort -u "$HELD" "$WANT" >"$HELD.new" && mv "$HELD.new" "$HELD"
+	each unsuspend <"$DIR/free"
+	each suspend <"$DIR/block"
+	cp "$WANT" "$HELD.new" && mv "$HELD.new" "$HELD"
+	[ -s "$DIR/free" ] && log "freed $(wc -l <"$DIR/free")"
+	[ "$1" = all ] || { [ -s "$DIR/block" ] && log "blocked $(wc -l <"$DIR/block")"; }
+}
+
+# The role is back, so the app hides the apps itself; a suspension left behind would block them for ever.
+let_go() {
+	[ -s "$HELD" ] || return
+	pass
+	sleep "${STANDIN_PASS_S:-30}"
+	each unsuspend <"$HELD"
+	log "the app has the role: freed $(wc -l <"$HELD")"
+	rm -f "$HELD"
+}
+
+take_role() {
+	dpm_said=$(dpm set-device-owner --user 0 $ADMIN 2>&1 | grep -E -m1 "^Success|Exception:" | cut -c1-200)
+	log "role, $1 accounts: $dpm_said"
+	case "$dpm_said" in Success*) return 0 ;; esac
+	return 1
+}
+
+run() {
+	tried=none soon=0 turn=0 heal_s=$HEAL_FIRST_S
+	grants
+	keep_copy
+	pass
+	me=$(cksum <"$0")
+	while :; do
+		# The PC pushed a newer script: go on as that one. exec closes the lock, so it can take it again.
+		[ "$(cksum <"$0")" = "$me" ] || exec sh "$0" run
+		said=$(ask)
+		case "$said" in
+		*"owner 1"*)
+			let_go
+			return
+			;;
+		esac
+		left=$(accounts)
+		if [ "$left" != "$tried" ]; then
+			[ "$tried" = none ] || soon=$SOON_TURNS
+			tried=$left
+			if take_role "$left"; then
+				pass
+				continue
+			fi
+		fi
+		# Refused without an account: something else is in the way, such as a second user.
+		if [ "$left" = 0 ] && [ $((turn % AGAIN_TURNS)) = 0 ]; then tried=again; fi
+		case "$said" in
+		*"list 1"*end)
+			heal_s=$HEAL_FIRST_S
+			echo "$said" | sed -n 's/^hide //p' | sort -u >"$WANT"
+			if [ $((turn % AGAIN_TURNS)) = 0 ]; then
+				keep_copy
+				sync all
+			else sync; fi
+			turn=$((turn + 1))
+			;;
+		*"list 0"*end) ;; # No pass has decided yet: hold what is held.
+		*)
+			log "no answer from the app: healing, next in $heal_s s"
+			heal
+			sleep $heal_s
+			heal_s=$((heal_s * 2))
+			[ $heal_s -gt $HEAL_LAST_S ] && heal_s=$HEAL_LAST_S
+			continue
+			;;
+		esac
+		if [ $soon -gt 0 ]; then
+			soon=$((soon - 1))
+			sleep $SOON_S
+		else sleep $EVERY_S; fi
+	done
+}
+
+# The lock goes with the process, so a killed one never blocks the next.
+alone() { exec 9>"$LOCK" && flock -n 9 9>&9; }
+
+mkdir -p "$DIR"
+case "${1:-start}" in
+start)
+	[ -n "$(app_path)" ] || [ -s "$APK" ] || echo "no app" # phone_link/standin.py then sends one.
+	setsid nohup sh "$0" run >/dev/null 2>&1 </dev/null &
+	;;
+run)
+	alone || exit 0
+	tail -n 200 "$DIR/log" >"$DIR/log.new" 2>/dev/null && mv "$DIR/log.new" "$DIR/log"
+	run
+	;;
+status)
+	alone && echo "running 0" || echo "running 1"
+	ask | grep -E '^(owner|list) '
+	echo "accounts $(accounts)"
+	echo "held $(cat "$HELD" 2>/dev/null | wc -l)"
+	tail -n 5 "$DIR/log" 2>/dev/null
+	;;
+esac

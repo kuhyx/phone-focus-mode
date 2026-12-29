@@ -121,11 +121,7 @@ void main() {
       expect(_maxVerticalExtent(tester), 0);
       // Above the nav bar: 63 physical px of bottom inset.
       final usableBottom = (2400 - 63) / 2.625;
-      for (final key in const [
-        Key('run-enforcement'),
-        Key('set-home'),
-        Key('lock-vpn'),
-      ]) {
+      for (final key in const [Key('run-enforcement'), Key('lock-vpn')]) {
         final finder = find.byKey(key);
         expect(finder.hitTestable(), findsOneWidget, reason: '$key');
         expect(tester.getRect(finder).bottom, lessThan(usableBottom));

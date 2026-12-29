@@ -13,6 +13,7 @@ from collections.abc import Awaitable, Callable
 from functools import partial
 
 from phone_link.relay import Relay
+from phone_link.standin import stand_in
 
 SERIAL = "23181JEGR08034"
 LINK_PORT = 15555
@@ -30,6 +31,9 @@ SETTLE_S = 30
 WIRELESS_TRIES = 4
 WAKE_FIRST_S = 300
 WAKE_LAST_S = 6 * 3600
+# A restart of the phone or of adbd ends the stand-in, so each new connection starts it. Android may also just kill it.
+STANDIN_S = 900
+STANDIN_MISS_S = 60
 # What phone_test.py needs while adb is shut. Only adb can grant these; they outlive restarts and updates.
 GRANTS = "DUMP PACKAGE_USAGE_STATS WRITE_SECURE_SETTINGS"
 GRANT = f"for p in {GRANTS}; do pm grant {APP} android.permission.$p || exit; done; echo granted"
@@ -83,6 +87,7 @@ class Keeper:
         self._wake_at = 0.0
         self._wake_gap = WAKE_FIRST_S
         self._asking = False
+        self._standin_at = 0.0
 
     async def step(self) -> float | None:
         """Do what is due; return the seconds until the next try, None when only a change matters."""
@@ -104,6 +109,7 @@ class Keeper:
             # A failed connect changes adb's list too, which must not start the next one.
             if self._clock() < self._try_at:
                 return self._try_at - self._clock()
+            self._standin_at = 0.0
             state = await self._connect(LINKED)
             shut = state != "device" and self._relay.shut
             if shut and await self._recover():
@@ -128,25 +134,38 @@ class Keeper:
             await self._adb("-s", LINKED, "shell", "dumpsys", "deviceidle", "whitelist", f"+{APP}")
             self._awake_app = True
         await self._grant(LINKED)
-        return None
+        return await self._stand_in(LINKED)
+
+    async def _stand_in(self, serial: str) -> float:
+        """Keep focus mode's stand-in running; the seconds until it is due again."""
+        if self._clock() >= self._standin_at:
+            # A miss tries again soon: until it runs, a phone without the role has everything open.
+            ok = await stand_in(self._adb, serial)
+            self._standin_at = self._clock() + (STANDIN_S if ok else STANDIN_MISS_S)
+        return max(self._standin_at - self._clock(), 0.0)
 
     async def _grant(self, serial: str) -> None:
         """Until it works once: a version of the app from before phone_test.py does not ask for these."""
         if not self._granted:
             self._granted = await self._adb("-s", serial, "shell", GRANT) == "granted"
 
-    async def _cabled(self, devices: dict[str, str]) -> None:
+    async def _cabled(self, devices: dict[str, str]) -> float | None:
         if LINKED in devices:
             await self._adb("disconnect", LINKED)
-        if devices[SERIAL] != "device" or self._cable_seen:
-            return
-        self._cable_seen = True
-        # Each reboot closes adb's network port; a cable is the moment to open it again.
-        if await self._adb("-s", SERIAL, "shell", "getprop", "service.adb.tcp.port") != str(ADB_PORT):
-            log.info("cable: opening adb's port for the link")
-            await self._adb("-s", SERIAL, "tcpip", str(ADB_PORT))
-        else:
-            await self._grant(SERIAL)
+        if devices[SERIAL] != "device":
+            return None
+        if not self._cable_seen:
+            self._cable_seen = True
+            self._standin_at = 0.0
+            # Each reboot closes adb's network port; a cable is the moment to open it again.
+            if await self._adb("-s", SERIAL, "shell", "getprop", "service.adb.tcp.port") != str(ADB_PORT):
+                log.info("cable: opening adb's port for the link")
+                await self._adb("-s", SERIAL, "tcpip", str(ADB_PORT))
+                # That restarts adbd: the cable is seen anew, and the stand-in would not live through it.
+                self._standin_at = self._clock() + ADB_S
+            else:
+                await self._grant(SERIAL)
+        return await self._stand_in(SERIAL)
 
     async def _devices(self) -> dict[str, str]:
         return parse_devices(await self._adb("devices"))

@@ -1,0 +1,34 @@
+package com.kuhy.focus_owner
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.util.Log
+
+/**
+ * What the PC may ask of this app through adb. The manifest requires DUMP, which the shell holds and no app he installs
+ * can get, so nothing on the phone itself can send these.
+ *
+ * There is no action that ends focus mode, and there must not be one.
+ */
+class AdbReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        // Android refuses the start until the app is on the battery whitelist; that must not crash it.
+        runCatching {
+            when (intent.action) {
+                RUN -> EnforcementService.start(context.applicationContext)
+                // The service does it: a fix takes up to 20 s and needs its location type.
+                MOVE_HOME -> EnforcementService.start(context.applicationContext, freshFix = true, moveHome = true)
+                else -> Log.w(FocusDeviceAdminReceiver.TAG, "adb: unexpected ${intent.action}")
+            }
+        }.onFailure { Log.w(FocusDeviceAdminReceiver.TAG, "adb: ${intent.action} refused", it) }
+    }
+
+    companion object {
+        /** `adb shell am broadcast -n com.kuhy.focus_owner/.AdbReceiver -a <action>` */
+        const val RUN = "com.kuhy.focus_owner.action.RUN"
+
+        /** Home becomes the place where the phone is now. */
+        const val MOVE_HOME = "com.kuhy.focus_owner.action.MOVE_HOME"
+    }
+}

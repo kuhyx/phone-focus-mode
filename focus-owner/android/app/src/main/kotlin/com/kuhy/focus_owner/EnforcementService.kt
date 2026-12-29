@@ -64,7 +64,13 @@ class EnforcementService : Service() {
         // Every pass revives the arrival watcher if it was killed.
         HomeWatchService.ensureRunning(applicationContext)
         val freshFix = intent?.getBooleanExtra(EXTRA_FRESH_FIX, false) ?: false
+        val moveHome = intent?.getBooleanExtra(EXTRA_MOVE_HOME, false) ?: false
         worker.execute {
+            if (moveHome) {
+                val failure = runCatching { EnforcementRunner(applicationContext).setHomeToCurrentLocation(move = true) }
+                    .getOrElse { it.toString() }
+                Log.w(FocusDeviceAdminReceiver.TAG, "home move asked by adb: ${failure ?: "done"}")
+            }
             runCatching { applyAndReschedule(freshFix) }
                 .onFailure {
                     Log.e(FocusDeviceAdminReceiver.TAG, "enforcement run failed", it)
@@ -107,13 +113,7 @@ class EnforcementService : Service() {
         EnforcementScheduler(context).scheduleNext()
         try {
             val bridge = DevicePolicyBridge(context)
-            if (!bridge.isDeviceOwner() && !bridge.isProfileOwner()) {
-                // Not provisioned: there is nothing this build may enforce, and
-                // saying so is more useful than failing silently every tick.
-                Log.i(FocusDeviceAdminReceiver.TAG, "not DO/PO - no enforcement applied")
-                recordFailure(context, "not device owner or profile owner")
-                return
-            }
+            val hasRole = bridge.isDeviceOwner() || bridge.isProfileOwner()
             // Granted before deciding, not only in apply(). decide() is what
             // reads the location, so granting afterwards left the very first
             // pass after an install with no permission at all -- outcome
@@ -134,6 +134,16 @@ class EnforcementService : Service() {
             if (decision == null) {
                 Log.w(FocusDeviceAdminReceiver.TAG, "no decision - policy unreadable")
                 recordFailure(context, "policy unreadable - no decision made")
+                return
+            }
+            StandInList.save(context, decision.packagesToHide)
+            if (!hasRole) {
+                // It still decides, and the shell stand-in carries it out; the
+                // record is what tells the screen that the role is missing.
+                Log.w(FocusDeviceAdminReceiver.TAG, "no role: ${decision.reason}, ${decision.packagesToHide.size} for the stand-in")
+                runner.remember(decision)
+                passWithoutRole(context, bridge)
+                recordFailure(context, "not device owner or profile owner")
                 return
             }
             runner.apply(decision, bridge)
@@ -183,10 +193,14 @@ class EnforcementService : Service() {
         /** Intent extra: acquire a fresh fix instead of trusting the cache. */
         const val EXTRA_FRESH_FIX = "fresh_fix"
 
+        /** Only [AdbReceiver] sets it. */
+        private const val EXTRA_MOVE_HOME = "move_home"
+
         /** Starts one enforcement run; [freshFix] is what the refresh UI sets. */
-        fun start(context: Context, freshFix: Boolean = false) {
+        fun start(context: Context, freshFix: Boolean = false, moveHome: Boolean = false) {
             val intent = Intent(context, EnforcementService::class.java)
                 .putExtra(EXTRA_FRESH_FIX, freshFix)
+                .putExtra(EXTRA_MOVE_HOME, moveHome)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 context.startForegroundService(intent)
             } else {

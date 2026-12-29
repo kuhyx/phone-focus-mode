@@ -175,7 +175,7 @@ class _StatusPageState extends State<StatusPage> {
     if (confirmed != true) return;
 
     setState(() => _busy = true);
-    final ok = await widget.policy.setVpnConfigBlocked(blocked: true);
+    final ok = await widget.policy.lockVpnConfig();
     if (!mounted) return;
     setState(() => _busy = false);
     _showSnack(
@@ -199,6 +199,7 @@ class _StatusPageState extends State<StatusPage> {
       onRefreshLocation: () => _runNow(freshFix: true),
       onSetHome: _setHome,
       onLockVpn: _lockVpn,
+      onOpenAccounts: widget.policy.openAccounts,
       hasHome: _hasHome,
       log: _log,
       onOpenLog: () => _openLogPage(context, _log),
