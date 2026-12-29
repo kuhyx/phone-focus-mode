@@ -232,8 +232,10 @@ The phone runs the script `phone_link/standin.sh` in its place.
 
 The PC starts the script each time it finds the phone.
 The PC can use a lead or the phone link.
-A new start of the phone ends the script and frees the apps.
-The script blocks them again when the PC finds the phone.
+A new start of the phone ends the script.
+Android still keeps each block, on Android 16 and on 17.
+The script can not change a block until the PC finds the phone.
+Until then, the phone keeps the same blocks at home and on trips.
 The role leaves no such gap.
 
 You can see what the script does:
