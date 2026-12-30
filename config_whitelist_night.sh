@@ -30,6 +30,8 @@ org.fossify.phone
 org.fossify.messages
 org.fossify.contacts
 pl.mbank
+# pl.pkobp.iko: the PKO bank app (IKO). kuhy 2026-12-30: always available, like mBank.
+pl.pkobp.iko
 com.revolut.revolut
 pl.infakt.infakt
 pl.nask.mobywatel
@@ -110,6 +112,8 @@ org.thoughtcrime.securesms
 im.molly.app
 com.google.android.apps.maps
 pl.mbank
+# pl.pkobp.iko: the PKO bank app (IKO). kuhy 2026-12-30: always available, like mBank.
+pl.pkobp.iko
 com.revolut.revolut
 pl.infakt.infakt
 pl.nask.mobywatel
