@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
 
 SERIAL = "23181JEGR08034"
+SERIALS = (SERIAL, f"{SERIAL}:15555")  # The cable, the phone link.
 APP = "com.kuhy.focus_owner"
 STATE = Path.home() / ".local/state/usb-window-watch.json"
 NOTIFY = Path.home() / ".claude/scripts/phone_notify.sh"
@@ -58,6 +60,8 @@ def verdict(seen: Seen) -> str:
 class Pc:
     """The real PC and phone."""
 
+    pc_told = ""  # Tried again for the phone, a message comes only once on the PC.
+
     def now(self) -> float:
         return time.clock_gettime(time.CLOCK_BOOTTIME)
 
@@ -79,7 +83,7 @@ class Pc:
 
     def shell(self, *command: str) -> str:
         """Run it on the phone, over the cable or else over the phone link; "" without an answer."""
-        for serial in (SERIAL, f"{SERIAL}:15555"):
+        for serial in SERIALS:
             try:
                 done = subprocess.run(["adb", "-s", serial, "shell", *command], capture_output=True, text=True, timeout=15, check=False)
             except subprocess.TimeoutExpired:
@@ -100,8 +104,16 @@ class Pc:
         return subprocess.run(ask, capture_output=True, text=True, check=False).stdout == "204"
 
     def tell(self, title: str, text: str) -> bool:
-        subprocess.run(["notify-send", "-a", "Focuser", title, text], check=False)
-        return subprocess.run([str(NOTIFY), "usb_window", title, text, APP], capture_output=True, check=False).returncode == 0
+        if self.pc_told != title:
+            subprocess.run(["notify-send", "-a", "Focuser", title, text], check=False)
+            self.pc_told = title
+        return any(  # With the cable in, the phone may be there only under its own serial.
+            subprocess.run(
+                [str(NOTIFY), "usb_window", title, text, APP], env=os.environ | {"ADB_SERIAL": s}, capture_output=True, check=False
+            ).returncode
+            == 0
+            for s in SERIALS
+        )
 
 
 class Watch:
