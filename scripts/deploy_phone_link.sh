@@ -15,6 +15,7 @@ set -euo pipefail
 readonly LIVE_DIR="${PHONE_LINK_LIVE_DIR:-$HOME/src/phone-focus-mode}"
 readonly SITE="$HOME/services/gitea/sites/phone.kuhy.duckdns.org.caddy"
 readonly UNIT="phone-link.service"
+readonly USB_UNIT="usb-window-watch.service" # Judges the one-hour USB test, then ends by itself.
 readonly URL="https://phone.kuhy.duckdns.org/link"
 
 die() {
@@ -50,12 +51,15 @@ health_check() {
 main() {
     if [[ ${1:-} != --check ]]; then
         git -C "$LIVE_DIR" pull --ff-only --quiet || die "pull of $LIVE_DIR failed"
-        install -D -m 644 "$LIVE_DIR/systemd/$UNIT" "$HOME/.config/systemd/user/$UNIT"
+        install -D -m 644 -t "$HOME/.config/systemd/user" "$LIVE_DIR/systemd/$UNIT" "$LIVE_DIR/systemd/$USB_UNIT"
         # The service and the phone share one key; the first run makes it.
         (cd "$LIVE_DIR" && /usr/bin/python3 -m phone_link.key) || die "the link key is not shared"
         systemctl --user daemon-reload
         systemctl --user enable --quiet "$UNIT"
         systemctl --user restart "$UNIT"
+        systemctl --user enable --quiet "$USB_UNIT"
+        # A restart in the middle of the test would spoil it.
+        systemctl --user start "$USB_UNIT"
         publish_site
     fi
     health_check
