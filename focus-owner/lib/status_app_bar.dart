@@ -19,11 +19,7 @@ PreferredSizeWidget _statusAppBar({
       if (busy)
         const Padding(
           padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
+          child: AppProgress.small(),
         )
       else
         IconButton(

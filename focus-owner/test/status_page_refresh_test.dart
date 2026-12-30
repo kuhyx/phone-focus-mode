@@ -2,6 +2,7 @@
 
 import 'dart:convert';
 
+import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focus_owner/device_policy.dart';
@@ -116,7 +117,7 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.refresh));
       await tester.pump();
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      expect(find.byType(AppProgress), findsOneWidget);
       expect(find.byIcon(Icons.refresh), findsNothing);
 
       await _finishPass(tester);

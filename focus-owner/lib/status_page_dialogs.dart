@@ -49,7 +49,7 @@ Widget _statusPageBody({
       onOpenLog: onOpenLog,
     );
   }
-  return const Center(child: CircularProgressIndicator());
+  return const Center(child: AppProgress());
 }
 
 Widget _lockVpnDialog(BuildContext context) {
