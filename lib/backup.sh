@@ -197,9 +197,21 @@ backup_prune_history() {
     local device_root="$1"
     local history_dir="${device_root}/history"
 
+    local cutoff="" snapshot="" i=0
+    local -a snapshots=()
+
     [[ -d "${history_dir}" ]] || return 0
     _info "Pruning history older than ${HISTORY_KEEP_DAYS} days in ${history_dir}"
-    find "${history_dir}" -maxdepth 1 -mindepth 1 -type d -mtime "+${HISTORY_KEEP_DAYS}" -print -exec rm -rf '{}' + || true
+    # The age is the one in the name: a dedup or a copy gives every directory
+    # a new mtime, and then no snapshot ever looks old. The newest one stays.
+    cutoff="$(date -u -d "${HISTORY_KEEP_DAYS} days ago" +%Y%m%dT%H%M%SZ)"
+    mapfile -t snapshots < <(find "${history_dir}" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*T[0-9]*Z' | sort)
+    for ((i = 0; i < ${#snapshots[@]} - 1; i++)); do
+        snapshot="${snapshots[i]}"
+        [[ "${snapshot##*/}" < "${cutoff}" ]] || break
+        _info "Removing ${snapshot##*/}"
+        rm -rf "${snapshot}"
+    done
 }
 
 backup_run_incremental() {

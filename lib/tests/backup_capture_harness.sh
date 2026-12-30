@@ -86,7 +86,13 @@ adb_cmd() {
             [[ -f "${DEV}/nodir_${d}" ]] && return 1
             return 0
             ;;
-        *'iname "*.kdbx"'*)
+        *'/sdcard/Music/ -type f'*)
+            printf '/sdcard/Music/tunedeck/b [id2].opus\n/sdcard/Music/tunedeck-slot1/a [id1].opus\r\n'
+            ;;
+        *'/sdcard/Music/ -mindepth'*)
+            printf '/sdcard/Music/Signal\r\n'
+            ;;
+        *'/sdcard/ -iname "*.kdbx"'*)
             cat "${DEV}/kdbx" 2>/dev/null || printf ''
             ;;
         'shell settings list '*)

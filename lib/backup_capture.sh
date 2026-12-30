@@ -65,19 +65,59 @@ pull_apks() {
 	_info "APKs pulled: ${n} packages, $(find "${dir}/apks" -name '*.apk' | wc -l) files"
 }
 
+# Music/tunedeck* holds YouTube audio, up to five copies of it (7 GB, 2026-12-28).
+# TuneDeck fetches a track again by the video id in its name, so only the names
+# are saved. The slash after /sdcard matters: it is a symlink, which find
+# does not follow without one.
+_pull_music() {
+	local dir="$1" p=""
+	adb_cmd shell 'find /sdcard/Music/ -type f -path "*/Music/tunedeck*" 2>/dev/null' |
+		tr -d '\r' | sed 's|^.*/Music/||' | sort >"${dir}/music-names.txt"
+	local -a kept=()
+	mapfile -t kept < <(adb_cmd shell 'find /sdcard/Music/ -mindepth 1 -maxdepth 1 ! -name "tunedeck*" 2>/dev/null' | tr -d '\r')
+	mkdir -p "${dir}/sdcard/Music"
+	for p in "${kept[@]}"; do
+		[[ -n "${p}" ]] || continue
+		adb_cmd pull "/sdcard/Music/${p##*/Music/}" "${dir}/sdcard/Music/" >/dev/null 2>&1 ||
+			_warn "partial or failed pull: Music/${p##*/Music/}"
+	done
+}
+
+# backup_thin_runs PARENT NEWEST GLOB: the older runs named GLOB in PARENT keep
+# the phone's files but lose their APKs (3 GB a set; the newest set is the one
+# to reinstall from), and identical files are stored once, as hardlinks.
+# A missing `hardlink` only costs disk space, so it warns.
+backup_thin_runs() {
+	local parent="$1" newest="$2" glob="$3" run=""
+	local -a runs=()
+	mapfile -t runs < <(find "${parent}" -mindepth 1 -maxdepth 1 -type d -name "${glob}")
+	for run in "${runs[@]}"; do
+		[[ "${run##*/}" == "${newest##*/}" ]] || rm -rf "${run}/apks"
+	done
+	if command -v hardlink >/dev/null 2>&1; then
+		hardlink -q -c "${runs[@]}" >/dev/null 2>&1 || _warn "hardlink dedup failed in ${parent}"
+	else
+		_warn "hardlink (util-linux) not found; ${parent} is not deduplicated"
+	fi
+}
+
 pull_sdcard() {
 	local dir="$1" d=""
 	mkdir -p "${dir}/sdcard"
 	for d in "${SDCARD_DIRS[@]}"; do
 		if adb_cmd shell "test -d /sdcard/${d}" 2>/dev/null; then
 			_info "Pulling /sdcard/${d}"
+			[[ "${d}" != Music ]] || {
+				_pull_music "${dir}"
+				continue
+			}
 			adb_cmd pull "/sdcard/${d}" "${dir}/sdcard/" >/dev/null 2>&1 ||
 				_warn "partial or failed pull: ${d}"
 		fi
 	done
 	# Same stdin caveat as pull_apks: collect first, pull second.
 	local -a kdbx_paths=()
-	mapfile -t kdbx_paths < <(adb_cmd shell 'find /sdcard -iname "*.kdbx" 2>/dev/null' | tr -d '\r')
+	mapfile -t kdbx_paths < <(adb_cmd shell 'find /sdcard/ -iname "*.kdbx" 2>/dev/null' | tr -d '\r')
 	local kdbx=""
 	for kdbx in "${kdbx_paths[@]}"; do
 		[[ -n "${kdbx}" ]] || continue

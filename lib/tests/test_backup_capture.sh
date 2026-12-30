@@ -74,6 +74,10 @@ pull_sdcard "${OUT}"
 
 _t_eq "8" "$(grep -c '^/sdcard/' "${DEV}/pulled")" \
     "pull_sdcard pulls every directory in SDCARD_DIRS"
+_t_eq "/sdcard/Music/Signal" "$(grep '/Music' "${DEV}/pulled")" \
+    "pull_sdcard leaves TuneDeck's audio on the phone"
+_t_eq "tunedeck-slot1/a [id1].opus|tunedeck/b [id2].opus" "$(LC_ALL=C sort "${OUT}/music-names.txt" | paste -sd'|')" \
+    "pull_sdcard writes the names of TuneDeck's tracks"
 
 # A directory that is absent on the device is skipped silently.
 : >"${DEV}/pulled"

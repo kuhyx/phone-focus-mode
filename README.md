@@ -70,6 +70,10 @@ mtk-root/         the MT6765 rooting toolkit that puts Magisk on the device
 - The tool moves `latest` only after a pass of `verify_backup`.
 - Each file that stays the same in `history/` gets a hard link.
 - So each day's copy costs just the space of what changed.
+- The tool keeps 30 days of copies.
+- Just the last copy keeps its `APK` files.
+- The tool skips the songs in `Music/tunedeck*`.
+- It writes their names to `music-names.txt`.
 - Without root, the tool cannot reach the private data of an app.
 - `auto` makes a backup at most once per `BACKUP_AUTO_INTERVAL_SECS`, set to 24 hours.
 - Each run of `auto` also calls `monitor`.

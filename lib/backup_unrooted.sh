@@ -22,19 +22,6 @@ backup_device_owner() {
 	adb_cmd shell dpm list-owners 2>/dev/null | tr -d '\r' >"$1/device_owner.txt" || true
 }
 
-# Daily snapshots of ~1.3 GB of shared storage would cost ~40 GB a month.
-# Identical files across history/ become hardlinks, so an unchanged photo is
-# stored once. A missing `hardlink` only costs disk space, so it warns.
-_backup_dedup_history() {
-	local history_dir="$1/history"
-
-	if command -v hardlink >/dev/null 2>&1; then
-		hardlink -q -c "${history_dir}" >/dev/null 2>&1 || _warn "hardlink dedup failed in ${history_dir}"
-	else
-		_warn "hardlink (util-linux) not found; history is not deduplicated"
-	fi
-}
-
 backup_run_unrooted() {
 	local device_id="$1"
 	local device_root="${PHONE_BACKUP_ROOT}/${device_id}"
@@ -66,8 +53,8 @@ backup_run_unrooted() {
 	snapshot_dir="${final_dir}"
 
 	_backup_update_latest "${snapshot_dir}" "${device_root}"
-	_backup_dedup_history "${device_root}"
 	backup_prune_history "${device_root}"
+	backup_thin_runs "${device_root}/history" "${snapshot_dir}" '[0-9]*Z'
 	_info "Backup complete: ${snapshot_dir} ($(du -sh "${snapshot_dir}" | cut -f1))"
 	printf '%s\n' "${snapshot_dir}"
 }

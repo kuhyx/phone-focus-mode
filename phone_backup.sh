@@ -12,7 +12,8 @@
 #   - the APK of every third-party app (so you can reinstall
 #     offline, including F-Droid apps that may have moved on)
 #   - /sdcard user data: DCIM, Pictures, Download, Documents,
-#     Movies, Music, plus Signal backups if present
+#     Movies, Music, plus Signal backups if present. TuneDeck's
+#     downloads (Music/tunedeck*) are only listed by name
 #   - settings (system/secure/global), which covers most of the
 #     phone's own configuration
 #   - the focus-mode state: which packages are purged, and whether
@@ -51,7 +52,7 @@ PULL_APKS=1
 VERIFY_DIR=""
 
 usage() {
-	sed -n '2,36p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+	sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
 	exit 0
 }
 
@@ -107,6 +108,8 @@ main() {
 	write_manifest "${dir}"
 
 	verify_backup "${dir}"
+	# After a full run that passed, the older ones need no APKs of their own.
+	[[ "${PULL_APKS}" -eq 0 ]] || backup_thin_runs "${OUT_ROOT}" "${dir}" "${DEVICE_SERIAL}-[0-9]*"
 
 	_info "Backup complete: ${dir}"
 	_info "Total size: $(du -sh "${dir}" | cut -f1)"

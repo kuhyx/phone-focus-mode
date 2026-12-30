@@ -57,6 +57,7 @@ COOLDOWN_AUTO_SECS=300
 # An unrooted backup copies all of shared storage (~1.3 GB), so the 30-minute
 # timer runs it at most once a day; monitoring still runs every time.
 BACKUP_AUTO_INTERVAL_SECS=86400
+# The age of a snapshot is the one in its name. Only the newest keeps its APKs.
 HISTORY_KEEP_DAYS=30
 
 backup_manifest_validate() {

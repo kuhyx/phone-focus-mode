@@ -38,7 +38,9 @@ _stub() {
 }
 
 _build_phone() {
-	mkdir -p "${BIN}" "${STUBS}" "${PHONE}/sdcard/DCIM/Camera" "${PHONE}/sdcard/Download"
+	mkdir -p "${BIN}" "${STUBS}" "${PHONE}/sdcard/DCIM/Camera" "${PHONE}/sdcard/Download" "${PHONE}/sdcard/Music/tunedeck-slot1"
+	printf 'opus' >"${PHONE}/sdcard/Music/tunedeck-slot1/Song [id1].opus"
+	printf 'mp3' >"${PHONE}/sdcard/Music/mine.mp3"
 	printf 'jpeg' >"${PHONE}/sdcard/DCIM/Camera/a.jpg"
 	printf 'jpeg-b' >"${PHONE}/sdcard/DCIM/Camera/b.jpg"
 	printf 'pdf' >"${PHONE}/sdcard/Download/c.pdf"
@@ -153,7 +155,9 @@ _backup_ok() {
 		[[ -s "${L}/${f}" ]] || { echo "    missing ${f}"; return 1; }
 	done
 	[[ -f "${L}/apks/com.kuhy.focus_owner/base.apk" ]] &&
-		[[ "$(find "${L}/sdcard/DCIM" -type f | wc -l)" -eq 2 ]]
+		[[ "$(find "${L}/sdcard/DCIM" -type f | wc -l)" -eq 2 ]] &&
+		[[ "$(cd "${L}/sdcard/Music" && find . -type f)" == ./mine.mp3 ]] &&
+		[[ "$(cat "${L}/music-names.txt")" == "tunedeck-slot1/Song [id1].opus" ]]
 }
 
 _auto_ok() {
@@ -166,12 +170,13 @@ _cooldown_ok() { _has "cooldown active, nothing to do" && _has "__rc=0"; }
 _dedup_ok() {
 	_has "__rc=0" &&
 		[[ "$(find "${TMP}/backups/${SERIAL}/history" -mindepth 1 -maxdepth 1 | wc -l)" -eq 2 ]] &&
-		[[ "$(stat -c %h "${L}/sdcard/DCIM/Camera/a.jpg")" -eq 2 ]]
+		[[ "$(stat -c %h "${L}/sdcard/DCIM/Camera/a.jpg")" -eq 2 ]] &&
+		[[ ! -e "${HIST}/20200101T000000Z" && ! -e "${FIRST}/apks" && -d "${L}/apks" ]]
 }
 
 # The read-only rule: the only su call is detection's `echo ok` probe.
 _read_only_ok() {
-	local allowed='^(devices|-s PIXEL6A (pull .*|shell (su --mount-master -c echo ok|getprop.*|pm list packages.*|pm path [a-z._]+|test -d /sdcard/[A-Za-z]+|find /sdcard .*|settings (list|get) .*|dpm list-owners.*|dumpsys battery.*|df( .*)?)))$'
+	local allowed='^(devices|-s PIXEL6A (pull .*|shell (su --mount-master -c echo ok|getprop.*|pm list packages.*|pm path [a-z._]+|test -d /sdcard/[A-Za-z]+|find /sdcard/ .*|find /sdcard/Music/ .*|settings (list|get) .*|dpm list-owners.*|dumpsys battery.*|df( .*)?)))$'
 	! grep -vE "${allowed}" "${ADB_LOG}" | sort -u | sed 's/^/    not allowlisted: /' | grep .
 }
 
@@ -211,8 +216,11 @@ T_NAME="a second auto at once is a cooldown no-op"
 OUT="$(_run auto)"
 _t _cooldown_ok
 
-T_NAME="a second backup stores unchanged files once (hardlinked history)"
+T_NAME="a second backup stores unchanged files once, drops snapshots too old by name, keeps one set of APKs"
 sleep 1
+HIST="${TMP}/backups/${SERIAL}/history"
+FIRST="$(readlink -f "${L}")"
+mkdir -p "${HIST}/20200101T000000Z/sdcard"
 OUT="$(_run backup)"
 _t _dedup_ok
 
