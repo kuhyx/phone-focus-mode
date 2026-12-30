@@ -15,7 +15,7 @@ class MapPage extends StatelessWidget {
 
   String get _verdict {
     final n = phone.hiddenApps.length;
-    return '$n of ${installedApps.length} apps hidden.';
+    return '$n/${installedApps.length}';
   }
 
   @override
@@ -23,15 +23,27 @@ class MapPage extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(AppSpacing.md),
       children: [
-        const Text(
-          'An invented town. Tap it to carry the phone somewhere. The gold '
-          'circle is the home zone; the outer ring is the slack before the '
-          'phone counts as away.',
+        const Row(
+          children: [
+            Icon(Icons.touch_app),
+            SizedBox(width: AppSpacing.sm),
+            Text('Tap'),
+          ],
         ),
-        const SizedBox(height: AppSpacing.md),
+        const SizedBox(height: AppSpacing.sm),
         TownMap(phone: phone),
         const SizedBox(height: AppSpacing.md),
-        Text(_verdict, key: const Key('verdict')),
+        Row(
+          children: [
+            const Icon(Icons.visibility_off),
+            const SizedBox(width: AppSpacing.sm),
+            Text(
+              _verdict,
+              key: const Key('verdict'),
+              semanticsLabel: '$_verdict apps hidden',
+            ),
+          ],
+        ),
         Wrap(
           spacing: AppSpacing.sm,
           children: [
@@ -45,22 +57,26 @@ class MapPage extends StatelessWidget {
           ],
         ),
         SwitchListTile(
-          title: const Text('GPS has a fix'),
+          secondary: const Icon(Icons.gps_fixed),
+          title: const Text('GPS'),
           value: phone.gps,
           onChanged: (v) => phone.change(() => phone.gps = v),
         ),
         SwitchListTile(
-          title: const Text('Connected to the home Wi-Fi'),
+          secondary: const Icon(Icons.wifi),
+          title: const Text('Wi-Fi'),
           value: phone.homeWifi,
           onChanged: (v) => phone.change(() => phone.homeWifi = v),
         ),
         SwitchListTile(
-          title: const Text('Workday lockdown (a missed morning alarm)'),
+          secondary: const Icon(Icons.lock),
+          title: const Text('Lockdown'),
           value: phone.lockdownThrough != null,
           onChanged: (v) => phone.setLockdown(on: v),
         ),
         SwitchListTile(
-          title: const Text('Follow the real clock'),
+          secondary: const Icon(Icons.update),
+          title: const Text('Live'),
           value: phone.pickedMinutes == null,
           onChanged: (v) => phone.change(
             () => phone.pickedMinutes = v ? null : phone.minutes,
@@ -88,7 +104,7 @@ class MapPage extends StatelessWidget {
           key: const Key('reset-demo'),
           onPressed: phone.reset,
           icon: const Icon(Icons.restart_alt),
-          label: const Text('Start the demo over'),
+          label: const Text('Reset'),
         ),
       ],
     );

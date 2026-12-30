@@ -83,7 +83,7 @@ class _StatusPageState extends State<StatusPage> {
     } on PlatformException catch (e) {
       if (!mounted) return;
       setState(
-        () => _error = e.message ?? 'Could not read device policy state',
+        () => _error = e.message ?? 'unreadable',
       );
     }
   }

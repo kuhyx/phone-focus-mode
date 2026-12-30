@@ -14,7 +14,7 @@ import android.os.Looper;
  * Foreground service that keeps a persistent notification showing the
  * current state of the focus-mode daemon on the rooted phone. Re-reads
  * /data/local/tmp/focus_mode/status.json via root shell every ~5s and
- * updates the notification text. Notification carries a "Re-check now"
+ * updates the notification text. Notification carries a "\u21BB Recheck"
  * action that broadcasts to RecheckReceiver.
  */
 public final class StatusService extends Service {
@@ -89,7 +89,7 @@ public final class StatusService extends Service {
             return;
         }
         NotificationChannel ch = new NotificationChannel(
-                CHANNEL_ID, "Focus Mode Status",
+                CHANNEL_ID, "Status",
                 NotificationManager.IMPORTANCE_LOW);
         ch.setShowBadge(false);
         ch.setSound(null, null);
@@ -104,21 +104,21 @@ public final class StatusService extends Service {
         int icon;
 
         if (s == null) {
-            title = "Focus Mode: starting...";
-            summary = "Reading status";
-            big = "Contacting root daemon\u2026";
+            title = "\u23F3 Starting";
+            summary = "\u2026";
+            big = "\u2026";
             icon = android.R.drawable.ic_menu_compass;
         } else {
             boolean focus = "focus".equals(s.mode);
-            title = focus ? "\uD83C\uDFE0 Focus: HOME" : "\u2708 Focus: AWAY";
+            title = focus ? "\uD83C\uDFE0 Home" : "\u2708 Away";
             if (!s.daemonAlive) {
-                title = "\u26A0\uFE0F Focus: DAEMON DOWN";
+                title = "\u26A0\uFE0F Stopped";
             }
             String dist = (s.distanceM < 0)
                     ? "?"
                     : (s.distanceM + "m");
-            summary = "dist " + dist
-                    + " \u00B7 disabled " + s.disabledCount
+            summary = "\uD83D\uDCCD " + dist
+                    + " \u00B7 \uD83D\uDEAB " + s.disabledCount
                     + " \u00B7 " + shortTime(s.lastCheckIso);
             big = buildBigText(s);
             icon = focus
@@ -159,19 +159,19 @@ public final class StatusService extends Service {
             int actionIcon;
             PendingIntent pi;
             if (s.curfewForce) {
-                label = "Stop demo curfew";
+                label = "\u23F9 Demo";
                 actionIcon = android.R.drawable.ic_menu_close_clear_cancel;
                 pi = demoIntent();
             } else if (s.curfewActive) {
-                label = "Suspend curfew till morning";
+                label = "\u23F8 Curfew";
                 actionIcon = android.R.drawable.ic_menu_close_clear_cancel;
                 pi = overrideIntent();
             } else if (s.curfewOverride) {
-                label = "Re-arm curfew";
+                label = "\u25B6 Curfew";
                 actionIcon = android.R.drawable.ic_lock_idle_lock;
                 pi = overrideIntent();
             } else {
-                label = "Start demo curfew";
+                label = "\u25B6 Demo";
                 actionIcon = android.R.drawable.ic_media_play;
                 pi = demoIntent();
             }
@@ -197,33 +197,33 @@ public final class StatusService extends Service {
     private static String buildBigText(Status s) {
         StringBuilder sb = new StringBuilder();
         if ("focus".equals(s.mode)) {
-            sb.append("At home \u2014 restrictions active\n");
+            sb.append("\uD83C\uDFE0 Home\n");
         } else if ("normal".equals(s.mode)) {
-            sb.append("Away from home \u2014 normal mode\n");
+            sb.append("\u2708 Away\n");
         } else {
             sb.append("Mode: ").append(s.mode).append('\n');
         }
         if (s.distanceM >= 0) {
-            sb.append("Distance: ").append(s.distanceM).append('m');
+            sb.append("\uD83D\uDCCD ").append(s.distanceM).append('m');
             if (s.thresholdM >= 0) {
-                sb.append("  (threshold ").append(s.thresholdM).append("m)");
+                sb.append(" / ").append(s.thresholdM).append("m");
             }
             sb.append('\n');
         }
         if (!s.lat.isEmpty() && !s.lon.isEmpty()) {
-            sb.append("GPS: ").append(s.lat).append(", ").append(s.lon).append('\n');
+            sb.append("\uD83C\uDF10 ").append(s.lat).append(", ").append(s.lon).append('\n');
         }
-        sb.append("Disabled apps: ").append(s.disabledCount).append('\n');
+        sb.append("\uD83D\uDEAB ").append(s.disabledCount).append('\n');
         if (s.curfewForce) {
-            sb.append("Demo curfew: RUNNING — strict list, grayscale, DND (tap Stop)\n");
+            sb.append("\uD83C\uDF19 \u25B6 Demo\n");
         } else if (s.curfewOverride) {
-            sb.append("Night curfew: SUSPENDED (tap to re-arm)\n");
+            sb.append("\uD83C\uDF19 \u23F8 Curfew\n");
         } else if (s.curfewActive) {
-            sb.append("Night curfew: ACTIVE — strict list, grayscale, DND\n");
+            sb.append("\uD83C\uDF19 Curfew\n");
         }
-        sb.append("Last check: ").append(
-                s.lastCheckIso.isEmpty() ? "never" : s.lastCheckIso).append('\n');
-        sb.append("Daemons: ")
+        sb.append("\u21BB ").append(
+                s.lastCheckIso.isEmpty() ? "\u2014" : s.lastCheckIso).append('\n');
+        sb.append("\u2699 ")
                 .append(tag("focus", s.daemonAlive)).append(' ')
                 .append(tag("hosts", s.hostsAlive)).append(' ')
                 .append(tag("dns", s.dnsAlive)).append(' ')

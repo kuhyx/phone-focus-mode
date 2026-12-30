@@ -92,16 +92,19 @@ class _ShellState extends State<_Shell> {
     );
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Phone focus mode: a demo'),
+        title: const Text('Demo'),
         actions: [
-          IconButton(
-            key: const Key('lock-demo-open'),
-            tooltip: 'Try the lock',
-            icon: const Icon(Icons.lock),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                fullscreenDialog: true,
-                builder: (_) => LockDemo(phone: widget.phone),
+          AppTip(
+            word: 'Try',
+            demo: AppDemo.lock,
+            child: IconButton(
+              key: const Key('lock-demo-open'),
+              icon: const Icon(Icons.lock),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  fullscreenDialog: true,
+                  builder: (_) => LockDemo(phone: widget.phone),
+                ),
               ),
             ),
           ),

@@ -58,7 +58,7 @@ Future<PublishResult> publishOnce({
   try {
     final backend = await (open ?? _openSealedBackend)();
     if (backend == null) {
-      return (pushed: unsent ? false : null, alarm: null, error: 'no backend');
+      return (pushed: unsent ? false : null, alarm: null, error: 'unconfigured');
     }
     alarm = newestAlarm(await readPeers(backend));
     if (!unsent) return (pushed: null, alarm: alarm, error: null);
@@ -95,7 +95,7 @@ Future<void> runHeadlessPublish() async {
   DartPluginRegistrant.ensureInitialized();
   const channel = MethodChannel(publishChannelName);
   var generation = -1;
-  PublishResult result = (pushed: null, alarm: null, error: 'not started');
+  PublishResult result = (pushed: null, alarm: null, error: 'unstarted');
   try {
     final pending = await channel.invokeMapMethod<String, Object?>('pending');
     generation = (pending?['generation'] as int?) ?? -1;

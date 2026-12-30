@@ -125,6 +125,6 @@ void main() {
       open: () async => null,
     );
     expect(r.pushed, isFalse);
-    expect(r.error, 'no backend');
+    expect(r.error, 'unconfigured');
   });
 }

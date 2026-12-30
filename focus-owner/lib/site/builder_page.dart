@@ -65,13 +65,13 @@ class _BuilderPageState extends State<BuilderPage> {
     int number(String key, String name, int min, int max) {
       final value = int.tryParse(text(key).trim());
       if (value != null && value >= min && value <= max) return value;
-      problems.add('$name must be a number from $min to $max.');
+      problems.add('$name: $min–$max');
       return min;
     }
 
     int time(String key, String name) {
       final value = parseTime(text(key));
-      if (value == null) problems.add('$name must look like 22:30.');
+      if (value == null) problems.add('$name: 22:30');
       return value ?? 0;
     }
 
@@ -83,23 +83,23 @@ class _BuilderPageState extends State<BuilderPage> {
     ]) {
       final result = parse(text(key));
       if (result.bad.isNotEmpty) {
-        problems.add('$name: cannot read ${result.bad.take(3).join(', ')}.');
+        problems.add('$name: ${result.bad.take(3).join(', ')}');
       }
       return result.good;
     }
 
     final config = SiteConfig(
-      radiusM: number('radius', 'Home radius', 20, 1000),
+      radiusM: number('radius', 'Radius', 20, 1000),
       hysteresisM: number('hysteresis', 'Slack', 0, 500),
       curfewOn: _curfewOn,
-      curfewStart: time('start', 'Curfew start'),
-      curfewEnd: time('end', 'Curfew end'),
-      blockedSites: list('sites', 'Blocked sites', parseHosts),
-      dayApps: list('day', 'Day apps'),
-      nightApps: list('night', 'Night apps'),
-      lockdownApps: list('lockdown', 'Lockdown apps'),
-      alwaysBlocked: list('always', 'Always blocked'),
-      neverHide: list('never', 'Never hidden'),
+      curfewStart: time('start', 'Start'),
+      curfewEnd: time('end', 'End'),
+      blockedSites: list('sites', 'Sites', parseHosts),
+      dayApps: list('day', 'Day'),
+      nightApps: list('night', 'Night'),
+      lockdownApps: list('lockdown', 'Lockdown'),
+      alwaysBlocked: list('always', 'Apps'),
+      neverHide: list('never', 'Prefixes'),
     );
     setState(() => _problems = problems);
     return problems.isEmpty ? config : null;
@@ -109,7 +109,7 @@ class _BuilderPageState extends State<BuilderPage> {
     final config = _read();
     if (config == null) return;
     widget.phone.change(() => widget.phone.config = config);
-    showToast(context, 'The invented phone now uses these rules.');
+    showToast(context, '✓ Applied');
   }
 
   void _download(String name, String Function(SiteConfig) file) {
@@ -119,14 +119,37 @@ class _BuilderPageState extends State<BuilderPage> {
     widget.save(name, file(config));
   }
 
-  Widget _field(String key, String label, {bool many = false}) => Padding(
+  Widget _heading(IconData icon, String word) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+    child: Row(
+      children: [
+        Icon(icon),
+        const SizedBox(width: AppSpacing.sm),
+        Text(word, style: Theme.of(context).textTheme.titleMedium),
+      ],
+    ),
+  );
+
+  Widget _field(
+    String key,
+    String label,
+    IconData icon, {
+    bool many = false,
+    String? suffix,
+    String? hint,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: AppSpacing.md),
     child: TextField(
       key: Key('field-$key'),
       controller: _fields[key],
       minLines: many ? 3 : 1,
       maxLines: many ? 8 : 1,
-      decoration: InputDecoration(labelText: label),
+      decoration: InputDecoration(
+        labelText: label,
+        prefixIcon: Icon(icon),
+        suffixText: suffix,
+        hintText: hint,
+      ),
     ),
   );
 
@@ -137,53 +160,66 @@ class _BuilderPageState extends State<BuilderPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'Write your own rules, try them on the invented phone, then '
-            'download the files. One app or site per line. Nothing leaves '
-            'your browser.',
-          ),
-          const SizedBox(height: AppSpacing.md),
-          _field('radius', 'Home radius (metres)'),
-          _field('hysteresis', 'Slack before "away" (metres)'),
+          _field('radius', 'Radius', Icons.home, suffix: 'm'),
+          _field('hysteresis', 'Slack', Icons.social_distance, suffix: 'm'),
           SwitchListTile(
-            title: const Text('Night curfew'),
+            secondary: const Icon(Icons.bedtime),
+            title: const Text('Curfew'),
             value: _curfewOn,
             onChanged: (v) => setState(() => _curfewOn = v),
           ),
-          _field('start', 'Curfew starts (HH:MM)'),
-          _field('end', 'Curfew ends (HH:MM)'),
-          _field('sites', 'Blocked sites (hosts file)', many: true),
-          _field('day', 'Apps allowed at home by day', many: true),
-          _field('night', 'Apps allowed during curfew', many: true),
-          _field('lockdown', 'Apps allowed in a lockdown', many: true),
-          _field('always', 'Apps blocked everywhere', many: true),
-          _field('never', 'Never hidden (name prefixes)', many: true),
+          _field('start', 'Start', Icons.bedtime, hint: '22:30'),
+          _field('end', 'End', Icons.wb_sunny, hint: '06:00'),
+          _heading(Icons.check_circle, 'Allowed'),
+          _field('day', 'Day', Icons.wb_sunny, many: true),
+          _field('night', 'Night', Icons.bedtime, many: true),
+          _field('lockdown', 'Lockdown', Icons.lock, many: true),
+          _heading(Icons.block, 'Blocked'),
+          _field('sites', 'Sites', Icons.public, many: true, hint: 'a.com'),
+          _field('always', 'Apps', Icons.apps, many: true),
+          _heading(Icons.visibility, 'Kept'),
+          _field('never', 'Prefixes', Icons.short_text, many: true),
           for (final problem in _problems)
-            Text(problem, style: const TextStyle(color: AppPalette.danger)),
+            Row(
+              children: [
+                const Icon(Icons.error, color: AppPalette.danger),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    problem,
+                    style: const TextStyle(color: AppPalette.danger),
+                  ),
+                ),
+              ],
+            ),
           Wrap(
             spacing: AppSpacing.sm,
             runSpacing: AppSpacing.sm,
             children: [
-              FilledButton(
+              FilledButton.icon(
                 key: const Key('apply'),
                 onPressed: _apply,
-                child: const Text('Use on the phone'),
+                icon: const Icon(Icons.smartphone),
+                label: const Text('Apply'),
               ),
-              OutlinedButton(
+              OutlinedButton.icon(
                 key: const Key('get-hosts'),
                 onPressed: () => _download('hosts', (c) => c.hostsFile),
-                child: const Text('Download hosts'),
+                icon: const Icon(Icons.download),
+                label: const Text('hosts'),
               ),
-              OutlinedButton(
+              OutlinedButton.icon(
                 key: const Key('get-schedule'),
                 onPressed: () =>
                     _download('schedule.sh', (c) => c.scheduleFile),
-                child: const Text('Download schedule'),
+                icon: const Icon(Icons.download),
+                label: const Text('schedule.sh'),
               ),
-              OutlinedButton(
+              OutlinedButton.icon(
                 key: const Key('get-policy'),
                 onPressed: () => _download('policy.json', (c) => c.policyFile),
-                child: const Text('Download policy.json'),
+                icon: const Icon(Icons.download),
+                label: const Text('policy.json'),
               ),
             ],
           ),

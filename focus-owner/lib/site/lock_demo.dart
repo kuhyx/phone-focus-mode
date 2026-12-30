@@ -12,21 +12,24 @@ import 'package:material_ui/material_ui.dart';
 /// The moments the demo can show, in the order of its buttons.
 enum Moment {
   /// Outside the home fence.
-  away('Away'),
+  away('Away', Icons.flight),
 
   /// At home, by day.
-  home('At home'),
+  home('Home', Icons.home),
 
   /// At home, at night.
-  curfew('Night curfew'),
+  curfew('Curfew', Icons.bedtime),
 
   /// A workday lockdown.
-  lockdown('Workday lockdown');
+  lockdown('Lockdown', Icons.lock);
 
-  const Moment(this.label);
+  const Moment(this.label, this.icon);
 
-  /// The words on its button.
+  /// The word on its button.
   final String label;
+
+  /// The picture beside the word.
+  final IconData icon;
 }
 
 /// The full-page demo, drawn with the visitor's own rules.
@@ -77,7 +80,7 @@ class _LockDemoState extends State<LockDemo> {
                 onPressed: () => Navigator.of(context).pop(),
               ),
             ),
-            title: const Text('The lock: a demo'),
+            title: const Text('Demo'),
           ),
           body: Center(
             child: ConstrainedBox(
@@ -92,6 +95,8 @@ class _LockDemoState extends State<LockDemo> {
                     children: [
                       for (final moment in Moment.values)
                         ChoiceChip(
+                          avatar: Icon(moment.icon),
+                          showCheckmark: false,
                           label: Text(moment.label),
                           selected: _moment == moment,
                           onSelected: (_) => setState(() => _moment = moment),
@@ -99,11 +104,20 @@ class _LockDemoState extends State<LockDemo> {
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  Text(
-                    '${installedApps.length - left.length} of '
-                    '${installedApps.length} apps hidden',
-                    key: const Key('lock-demo-count'),
-                    textAlign: TextAlign.center,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.visibility_off),
+                      const SizedBox(width: AppSpacing.sm),
+                      Text(
+                        '${installedApps.length - left.length}/'
+                        '${installedApps.length}',
+                        key: const Key('lock-demo-count'),
+                        semanticsLabel:
+                            '${installedApps.length - left.length} of '
+                            '${installedApps.length} apps hidden',
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.md),
                   Wrap(

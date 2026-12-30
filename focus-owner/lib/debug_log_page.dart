@@ -1,5 +1,6 @@
 import 'package:design_system/design_system.dart';
 import 'package:flutter/services.dart';
+import 'package:focus_owner/enforcement_export.dart';
 import 'package:focus_owner/enforcement_record.dart';
 import 'package:focus_owner/enforcement_status_card.dart';
 import 'package:focus_owner/record_values.dart';
@@ -121,7 +122,7 @@ class _Entry extends StatelessWidget {
                   key: const Key('log-copy'),
                   tooltip: 'Copy',
                   onPressed: () =>
-                      Clipboard.setData(ClipboardData(text: _asText(r))),
+                      Clipboard.setData(ClipboardData(text: enforcementAsText(r))),
                   icon: const Icon(Icons.copy, semanticLabel: 'Copy'),
                 ),
               ],
@@ -152,18 +153,4 @@ class _Entry extends StatelessWidget {
       '${at.hour.toString().padLeft(2, '0')}:'
       '${at.minute.toString().padLeft(2, '0')}';
 
-  /// Plain-text export for the clipboard; never painted.
-  static String _asText(EnforcementRecord r) => [
-    'when: ${r.timestamp}',
-    'reason: ${r.reason}',
-    'distance: ${r.distanceLabel}',
-    'fix: ${r.fixLabel}',
-    'curfew active: ${r.curfewActive}',
-    'home configured: ${r.homeConfigured}',
-    'inside fence: ${r.insideFence}',
-    'hidden: ${r.hideCount}, shown: ${r.showCount}',
-    'hid now: ${r.hidNow}, restored now: ${r.restoredNow}',
-    if (r.failure != null) 'failure: ${r.failure}',
-    for (final h in r.hidden) '  ${h.package} (${h.reason.explanation})',
-  ].join('\n');
 }

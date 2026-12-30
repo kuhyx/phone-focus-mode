@@ -9,3 +9,8 @@ kind = "tool"
 build = "scripts/build_site_app.sh"
 dist = "focus-owner/build/site"
 limits = "A demo: it cannot hide apps or block sites on your device. The phone, town and apps are invented. No sync."
+
+[one_word]
+names = ["Focus Owner", "Phone focus mode"]
+content = ["focus-owner/lib/enforcement_export.dart"]
+reason = "the export is a log copied to the clipboard, never painted"
