@@ -66,13 +66,20 @@ data class EnforcementDecision(
     val isEnforcing: Boolean get() = packagesToHide.isNotEmpty()
 
     /**
-     * Whether the hotspot should be blocked: everywhere except known-away.
+     * Whether tethering should be blocked: everywhere except proven away.
      *
      * Keyed on the fence, not on [reason], so a workday lockdown at the
      * office does not take the hotspot away. No verdict (null) blocks it,
-     * fail-closed like the rest of the decision.
+     * fail-closed like the rest of the decision. [fix], the one that placed
+     * the phone, must also be too good to be a home one that is only old or
+     * imprecise: with the home router off, nothing else says "home".
      */
-    val blocksTethering: Boolean get() = insideFence != false
+    fun blocksTethering(fix: LocationFix?): Boolean {
+        if (insideFence != false || fix == null) return true
+        val metres = distanceM ?: return true
+        val threshold = thresholdM ?: return true
+        return metres - fix.uncertaintyM <= threshold
+    }
 
     companion object {
         private const val EARTH_RADIUS_M = 6_371_000.0

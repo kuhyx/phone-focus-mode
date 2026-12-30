@@ -133,6 +133,8 @@ It starts it again each 15 minutes, in case Android stopped it.
 The script does nothing while `focus_owner` has the `Device Owner` role.
 It blocks the apps when that role is gone.
 `focus-owner/README.md` tells you how, in `The app has lost its role`.
+The script also starts the `USB` net when the app asks for it.
+`focus-owner/README.md` tells you more, in `You use USB for a while`.
 The PC runs `standin.py` and the phone runs `standin.sh`.
 
 ## You ship both halves

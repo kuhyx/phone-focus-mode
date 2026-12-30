@@ -56,14 +56,26 @@ internal object StandInList {
 
     /**
      * The lines the shell reads. `owner 1` tells it to let go; `list 0` that no pass has decided yet, so it must keep
-     * what it holds and not take the missing lines for "nothing to hide". `remove` names an app to uninstall ([BannedApps]). `end` proves that nothing was cut off.
+     * what it holds and not take the missing lines for "nothing to hide". `remove` names an app to uninstall ([BannedApps]).
+     * `usb 1` and `cut` are about tethering, see [UsbTether]. `end` proves that nothing was cut off.
      */
-    fun lines(owner: Boolean, hide: Set<String>?, remove: List<String> = emptyList()): List<String> =
-        listOf("owner ${if (owner) 1 else 0}", "list ${if (hide == null) 0 else 1}") +
-            hide.orEmpty().sorted().map { "hide $it" } + remove.map { "remove $it" } + "end"
+    fun lines(
+        owner: Boolean,
+        hide: Set<String>?,
+        remove: List<String> = emptyList(),
+        usb: Boolean = false,
+        cut: List<String> = emptyList(),
+    ): List<String> =
+        listOf("owner ${if (owner) 1 else 0}", "list ${if (hide == null) 0 else 1}", "usb ${if (usb) 1 else 0}") +
+            hide.orEmpty().sorted().map { "hide $it" } + remove.map { "remove $it" } + cut.map { "cut $it" } + "end"
 
-    fun lines(context: Context): List<String> =
-        lines(DevicePolicyBridge(context).isDeviceOwner(), saved(context), BannedApps.installed(context))
+    fun lines(context: Context): List<String> {
+        val tether = UsbTether.check(context)
+        return lines(
+            DevicePolicyBridge(context).isDeviceOwner(), saved(context), BannedApps.installed(context),
+            tether.open, tether.toCut,
+        )
+    }
 
     private fun saved(context: Context): Set<String>? = prefs(context).getStringSet(KEY, null)
 

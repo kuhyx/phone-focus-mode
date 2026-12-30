@@ -74,6 +74,8 @@ class EnforcementService : Service() {
             runCatching { applyAndReschedule(freshFix) }
                 .onFailure {
                     Log.e(FocusDeviceAdminReceiver.TAG, "enforcement run failed", it)
+                    // An earlier "away" must not outlive a pass that could not look.
+                    runCatching { UsbTether.onPass(applicationContext, atHome = true) }
                 }
             // Stopped from the completion path, not from onStartCommand: doing
             // it there would tear the service down while the work is in flight.
@@ -134,8 +136,14 @@ class EnforcementService : Service() {
             if (decision == null) {
                 Log.w(FocusDeviceAdminReceiver.TAG, "no decision - policy unreadable")
                 recordFailure(context, "policy unreadable - no decision made")
+                UsbTether.onPass(context, atHome = true)
                 return
             }
+            // Tethering off at home (2026-12-14): a laptop booted from a USB stick on
+            // the hotspot got around every filter here, because tethered traffic
+            // skips the VPN and Private DNS. Home Wi-Fi is filtered by the LAN
+            // blocker, so this closes the one unfiltered route at home.
+            UsbTether.onPass(context, atHome = runner.blocksTethering(decision))
             BannedApps(context).sweep()
             val (added, dropped) = StandInList.save(context, decision.packagesToHide)
             if (!hasRole) {

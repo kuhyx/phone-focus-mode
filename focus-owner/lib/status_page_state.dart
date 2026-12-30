@@ -82,9 +82,7 @@ class _StatusPageState extends State<StatusPage> {
       }
     } on PlatformException catch (e) {
       if (!mounted) return;
-      setState(
-        () => _error = e.message ?? 'unreadable',
-      );
+      setState(() => _error = e.message ?? 'unreadable');
     }
   }
 
@@ -221,6 +219,7 @@ class _StatusPageState extends State<StatusPage> {
       onSetHome: _setHome,
       onLockVpn: _lockVpn,
       onOpenAccounts: widget.policy.openAccounts,
+      usb: UsbTether(widget.policy.channel),
       hasHome: _hasHome,
       log: _log,
       onOpenLog: () => _openLogPage(context, _log),

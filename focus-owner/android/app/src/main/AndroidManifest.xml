@@ -163,6 +163,11 @@
             android:exported="true"
             android:permission="android.permission.DUMP" />
 
+        <!-- The end of a USB tethering window, see UsbTether. -->
+        <receiver
+            android:name=".UsbWindowAlarm"
+            android:exported="false" />
+
         <!-- What the PC asks through adb; only the shell holds DUMP. See AdbReceiver. -->
         <receiver
             android:name=".AdbReceiver"

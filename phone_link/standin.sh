@@ -6,7 +6,7 @@
 #
 # phone_link/standin.py puts it in /data/local/tmp and starts it on every adb
 # connect; a restart of the phone or of adbd ends it. It holds nothing while
-# Focuser has the role: it exits at once.
+# Focuser has the role: it exits at once, unless a USB tethering window is open.
 #
 # Usage: standin.sh start    one instance, detached; a second start is a no-op
 #        standin.sh run      the loop itself
@@ -21,6 +21,7 @@ OFF=$DIR/off       # Those of them that it also switched off: only those it may 
 WANT=$DIR/want
 LOCK=$DIR/lock
 APK=$DIR/app.apk
+USB=$DIR/usb       # There while this script has put USB into its network mode.
 EVERY_S=20
 SOON_S=2           # While he removes his accounts, the lock must follow the last one at once.
 SOON_TURNS=${STANDIN_SOON_TURNS:-300}
@@ -110,6 +111,34 @@ remove_banned() {
 	done
 }
 
+# What the app says about tethering (UsbTether.kt). Only a whole answer with "usb 1" allows USB; no answer ends it.
+tether() {
+	case "$1" in
+	*"usb 1"*end)
+		# Each unplugging takes USB out of this mode.
+		case "$(svc usb getFunctions 2>&1)" in
+		*ncm*) ;;
+		*)
+			[ -e "$USB" ] || log "USB tethering on"
+			touch "$USB"
+			svc usb setFunctions ncm >/dev/null 2>&1
+			;;
+		esac
+		;;
+	*)
+		[ -e "$USB" ] && svc usb setFunctions mtp >/dev/null 2>&1 && rm -f "$USB" && log "USB tethering off"
+		;;
+	esac
+	case "$1" in *"cut wifi"*) cmd wifi stop-softap >/dev/null 2>&1 && log "hotspot off" ;; esac
+	case "$1" in *"cut bluetooth"*)
+		cmd bluetooth_manager disable >/dev/null 2>&1
+		sleep $SOON_S
+		cmd bluetooth_manager enable >/dev/null 2>&1
+		log "Bluetooth tethering off"
+		;;
+	esac
+}
+
 # Waits for the next turn, but not longer than until a banned app is installed. $1 = when the app was asked last.
 # Only the app's own lines: to read all of the phone's log takes five times the CPU.
 rest() {
@@ -162,10 +191,13 @@ run() {
 		said=$(ask)
 		case "$said" in
 		*"owner 1"*)
+			tether "$said"
 			let_go
+			case "$said" in *"usb 1"*end) rest "$asked" && continue ;; esac
 			return
 			;;
 		esac
+		tether "$said"
 		remove_banned "$said"
 		left=$(accounts)
 		try=0

@@ -215,6 +215,35 @@ void main() {
     }
   });
 
+  for (final running in [null, 'SWITCH']) {
+    testWidgets('USB card, running: $running', (tester) async {
+      await _pumpPage(tester, {
+        'status': _status(owner: false),
+        'hasHomeLocation': true,
+        'readEnforcementLog': <String>[],
+        'usbState': {
+          'from': '2027-02-09',
+          'due': true,
+          'open': true,
+          'testUsed': false,
+          'switchUsed': running != null,
+          'running': ?running,
+          'leftMs': ?(running == null ? null : 7_500_000),
+        },
+      });
+      // The one label that kuhy worded himself.
+      expect(_wordsOnScreen(tester), [if (running != null) kUsbEndLabel]);
+      if (running == null) {
+        for (final key in ['usb-test', 'usb-hours']) {
+          await _openAndCheck(tester, find.byKey(Key(key)), key);
+          await tester.tap(find.byKey(const Key('usb-cancel')));
+          await tester.pumpAndSettle();
+        }
+      }
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
+
   testWidgets('status read fails', (tester) async {
     await _pumpPage(tester, {});
     _expectNoWords(tester, 'main, error');

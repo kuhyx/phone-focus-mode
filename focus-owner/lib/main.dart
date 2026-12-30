@@ -14,6 +14,7 @@ import 'package:focus_owner/sync/link_key.dart';
 import 'package:focus_owner/sync/login_mirror_setup.dart';
 import 'package:focus_owner/sync/publish.dart';
 import 'package:focus_owner/sync/sync_actions.dart';
+import 'package:focus_owner/usb_windows.dart';
 import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -22,6 +23,8 @@ part 'status_body.dart';
 part 'status_details.dart';
 part 'status_page_dialogs.dart';
 part 'status_page_state.dart';
+part 'usb_card.dart';
+part 'usb_dialogs.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

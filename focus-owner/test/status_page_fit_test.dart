@@ -61,6 +61,7 @@ Future<void> _pumpPhone(
   WidgetTester tester, {
   required bool owner,
   required bool busy,
+  Map<String, Object?>? usb,
 }) async {
   tester.view
     ..physicalSize = const Size(1080, 2400)
@@ -80,6 +81,8 @@ Future<void> _pumpPhone(
             };
           case 'hasHomeLocation':
             return true;
+          case 'usbState':
+            return usb;
           case 'readEnforcementLog':
             return [_logLine(busy: busy)];
           default:
@@ -137,4 +140,28 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final running in [null, 'SWITCH']) {
+    testWidgets('fits with the USB card (running: $running)', (tester) async {
+      await _pumpPhone(
+        tester,
+        owner: false,
+        busy: true,
+        usb: {
+          'from': '2027-02-09',
+          'due': true,
+          'open': true,
+          'testUsed': false,
+          'switchUsed': running != null,
+          'hoursFrom': 480,
+          'hoursTo': 1320,
+          'running': ?running,
+          'leftMs': ?(running == null ? null : 863_940_000),
+        },
+      );
+      expect(_maxVerticalExtent(tester), 0);
+      expect(find.byKey(const Key('usb-card')), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  }
 }

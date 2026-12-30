@@ -44,6 +44,9 @@ data class LocationFix(
     /** Whether there are usable coordinates at all. */
     val hasCoordinates: Boolean get() = latitude != null && longitude != null
 
+    /** Accuracy widened by the distance the phone may have moved since. */
+    val uncertaintyM: Double get() = accuracyM?.let { it + ageMs / 1000.0 * DRIFT_M_PER_S } ?: Double.MAX_VALUE
+
     /**
      * Whether this fix is recent enough to describe where the phone is now.
      *
@@ -55,6 +58,9 @@ data class LocationFix(
     fun isFresh(windowMs: Long): Boolean = hasCoordinates && ageMs <= windowMs
 
     companion object {
+        /** Walking pace: how fast an old fix goes out of date. */
+        const val DRIFT_M_PER_S = 1.5
+
         /** A fix that could not be obtained. */
         fun unavailable(outcome: FixOutcome): LocationFix = LocationFix(
             latitude = null,

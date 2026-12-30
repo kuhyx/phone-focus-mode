@@ -206,6 +206,9 @@ class EnforcementRunner(private val context: Context) {
         decision.insideFence?.let { rememberInsideFence(it) }
     }
 
+    /** See [EnforcementDecision.blocksTethering]; asks with the fix that [decide] used. */
+    internal fun blocksTethering(decision: EnforcementDecision): Boolean = decision.blocksTethering(pass?.fix)
+
     /** Writes the current location as home. See [HomeLocationStore.setHomeToCurrentLocation]. */
     fun setHomeToCurrentLocation(move: Boolean = false): String? = homeLocationStore.setHomeToCurrentLocation(move)
 
@@ -279,7 +282,7 @@ class EnforcementRunner(private val context: Context) {
          *
          * Within the window, the fix with the smallest *uncertainty* wins:
          * stated accuracy plus how far the phone could have walked since the
-         * fix ([DRIFT_M_PER_S] x age). Pure accuracy-first was wrong too:
+         * fix ([LocationFix.DRIFT_M_PER_S] x age). Pure accuracy-first was wrong too:
          * on 2026-12-08 a ±5 m GPS fix taken 29 min earlier on the walk home
          * (225 m out) beat the fixes taken at home, so the pass said AWAY
          * with the phone at the centre of the fence. Under this rule that
@@ -296,17 +299,8 @@ class EnforcementRunner(private val context: Context) {
             val fresh = candidates.filter { it.ageMs <= freshWindowMs }
             if (fresh.isEmpty()) return candidates.minByOrNull { it.ageMs }
             return fresh.sortedWith(
-                compareBy<LocationFix> { uncertaintyM(it) }.thenBy { it.ageMs },
+                compareBy<LocationFix> { it.uncertaintyM }.thenBy { it.ageMs },
             ).first()
-        }
-
-        /** Walking pace: how fast an old fix goes out of date. */
-        const val DRIFT_M_PER_S = 1.5
-
-        /** Accuracy widened by the distance the phone may have moved since. */
-        fun uncertaintyM(fix: LocationFix): Double {
-            val accuracy = fix.accuracyM ?: return Double.MAX_VALUE
-            return accuracy + fix.ageMs / 1000.0 * DRIFT_M_PER_S
         }
     }
 }

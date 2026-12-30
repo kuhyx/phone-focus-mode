@@ -58,7 +58,11 @@ Future<PublishResult> publishOnce({
   try {
     final backend = await (open ?? _openSealedBackend)();
     if (backend == null) {
-      return (pushed: unsent ? false : null, alarm: null, error: 'unconfigured');
+      return (
+        pushed: unsent ? false : null,
+        alarm: null,
+        error: 'unconfigured',
+      );
     }
     alarm = newestAlarm(await readPeers(backend));
     if (!unsent) return (pushed: null, alarm: alarm, error: null);

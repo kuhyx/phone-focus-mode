@@ -17,28 +17,34 @@ class TetherBlockTest {
     private val homeLon = EnforcementFixtures.homeLon
     private val noon = 12 * 60
 
+    /** Recent and exact. */
+    private val near = fix(ageMs = 0, accuracyM = 10.0)
+
+    private fun fix(ageMs: Long, accuracyM: Double?) =
+        LocationFix(homeLat, homeLon, ageMs, accuracyM, "gps", FixOutcome.entries.first())
+
     private fun decide(inputs: EnforcementInputs) = EnforcementDecision.evaluate(policy, inputs)
 
     @Test
     fun `at home blocks the hotspot`() {
-        assertTrue(decide(EnforcementInputs(installed, noon, homeLat, homeLon)).blocksTethering)
+        assertTrue(decide(EnforcementInputs(installed, noon, homeLat, homeLon)).blocksTethering(near))
     }
 
     @Test
     fun `on home wifi blocks the hotspot even with a far-off fix`() {
         val far = EnforcementFixtures.latOffset(5000.0)
-        assertTrue(decide(EnforcementInputs(installed, noon, far, homeLon, onHomeWifi = true)).blocksTethering)
+        assertTrue(decide(EnforcementInputs(installed, noon, far, homeLon, onHomeWifi = true)).blocksTethering(near))
     }
 
     @Test
     fun `away allows the hotspot`() {
         val far = EnforcementFixtures.latOffset(5000.0)
-        assertFalse(decide(EnforcementInputs(installed, noon, far, homeLon)).blocksTethering)
+        assertFalse(decide(EnforcementInputs(installed, noon, far, homeLon)).blocksTethering(near))
     }
 
     @Test
     fun `no location fix blocks the hotspot`() {
-        assertTrue(decide(EnforcementInputs(installed, noon)).blocksTethering)
+        assertTrue(decide(EnforcementInputs(installed, noon)).blocksTethering(near))
     }
 
     @Test
@@ -46,13 +52,23 @@ class TetherBlockTest {
         val far = EnforcementFixtures.latOffset(5000.0)
         val decision = decide(EnforcementInputs(installed, noon, far, homeLon, lockdownActive = true))
         assertEquals(EnforcementReason.WORKDAY_LOCKDOWN, decision.reason)
-        assertFalse(decision.blocksTethering)
+        assertFalse(decision.blocksTethering(near))
     }
 
     @Test
     fun `workout at home still blocks the hotspot`() {
         val decision = decide(EnforcementInputs(installed, noon, homeLat, homeLon, workoutActive = true))
         assertEquals(EnforcementReason.WORKOUT, decision.reason)
-        assertTrue(decision.blocksTethering)
+        assertTrue(decision.blocksTethering(near))
+    }
+
+    @Test
+    fun `a fix that could still be a home one does not prove that he is away`() {
+        val out = decide(EnforcementInputs(installed, noon, EnforcementFixtures.latOffset(1000.0), homeLon))
+        assertFalse(out.blocksTethering(near))
+        assertTrue(out.blocksTethering(fix(ageMs = 20 * 60_000L, accuracyM = 10.0)))
+        assertTrue(out.blocksTethering(fix(ageMs = 0, accuracyM = 2000.0)))
+        assertTrue(out.blocksTethering(fix(ageMs = 0, accuracyM = null)))
+        assertTrue(out.blocksTethering(null))
     }
 }

@@ -22,6 +22,16 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    // It writes files and settings, so not on the platform thread.
+                    in UsbChannel.METHODS -> worker.execute {
+                        val answer = runCatching { UsbChannel.answer(applicationContext, call) }
+                        if (!isDestroyed && !isFinishing) {
+                            runOnUiThread {
+                                answer.onSuccess(result::success)
+                                    .onFailure { result.error("usb", it.message, null) }
+                            }
+                        }
+                    }
                     "status" -> result.success(bridge.status())
                     // Off the platform thread: setting home now waits for a
                     // genuinely fresh fix (up to ACQUIRE_TIMEOUT_MS), and

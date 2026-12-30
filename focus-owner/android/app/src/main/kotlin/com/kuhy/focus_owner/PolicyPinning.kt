@@ -73,12 +73,6 @@ internal fun pinPolicyToDevice(
     // state where enforcement is already off.
     bridge.setSelfUninstallBlocked(decision.isEnforcing)
 
-    // Hotspot off at home (2026-12-14): a laptop booted from a USB stick on
-    // the hotspot got around every filter here, because tethered traffic
-    // skips the VPN and Private DNS. Home Wi-Fi is filtered by the LAN
-    // blocker, so this closes the one unfiltered route at home.
-    bridge.setTetheringBlocked(decision.blocksTethering)
-
     pinBypasses(bridge.appContext, bridge)
 }
 

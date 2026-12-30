@@ -121,8 +121,9 @@ class _Entry extends StatelessWidget {
                 IconButton(
                   key: const Key('log-copy'),
                   tooltip: 'Copy',
-                  onPressed: () =>
-                      Clipboard.setData(ClipboardData(text: enforcementAsText(r))),
+                  onPressed: () => Clipboard.setData(
+                    ClipboardData(text: enforcementAsText(r)),
+                  ),
                   icon: const Icon(Icons.copy, semanticLabel: 'Copy'),
                 ),
               ],
@@ -152,5 +153,4 @@ class _Entry extends StatelessWidget {
   static String _clock(DateTime at) =>
       '${at.hour.toString().padLeft(2, '0')}:'
       '${at.minute.toString().padLeft(2, '0')}';
-
 }

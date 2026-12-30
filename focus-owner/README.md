@@ -12,8 +12,12 @@ The app blocks the hotspot at home.
 The hotspot skips the VPN and the DNS lock.
 So a PC on it could reach each site.
 A USB stick with its own OS did just that.
-Each pass now sets `DISALLOW_CONFIG_TETHERING` at home.
+The app sets `tether_supported` to 0 at home.
+Android then starts no hotspot, by `USB`, `Wi-Fi` or `Bluetooth`.
+The app needs no role for this.
+With the role, the app also sets `DISALLOW_CONFIG_TETHERING`.
 With no fix, the app treats you as home.
+The app needs a new and good fix to say that you are out.
 Out of the house, the app lifts the ban.
 At work you keep the hotspot.
 `EnforcementDecision.blocksTethering` holds the rule.
@@ -215,6 +219,41 @@ You take the phone to the new home first:
 ```bash
 adb shell am broadcast -n com.kuhy.focus_owner/.AdbReceiver -a com.kuhy.focus_owner.action.MOVE_HOME
 ```
+
+## You use USB for a while
+
+The app can let a PC use the phone's net by `USB`.
+You get two windows, and you can start each window once.
+
+- The test window lasts 60 minutes.
+- The switch window lasts 10 days at most, from a date you set.
+
+You start a window by hand on the app's page.
+The app ends the window when the time is up.
+You can end it first with the button `nju works, block now`.
+You can move the date to a later day, but not back.
+You can set the hours of each day.
+You must do both before you start the switch window.
+The app blocks `Wi-Fi` and `Bluetooth` in a window, at home and on trips.
+
+You set up the two windows once, from the PC:
+
+```bash
+adb shell am broadcast -n com.kuhy.focus_owner/.AdbReceiver -a com.kuhy.focus_owner.action.SETUP_USB --es from 2027-02-09
+```
+
+The app keeps the windows in a file.
+The app blocks `USB` too when it can not read that file.
+
+- `UsbWindows.kt` holds the rules, and has a test for each.
+- It counts the time since the phone's start, not the clock's time.
+- The switch date needs the time from the net.
+- `UsbTether.kt` sets the block and shows you the time left.
+- It cuts a live `USB` link when a window ends.
+- `phone_link/standin.sh` turns `USB` on, since only the shell can do that.
+
+A new start of the phone ends the script.
+The PC then starts the script again through the lead, with no net.
 
 ## The app has lost its role
 

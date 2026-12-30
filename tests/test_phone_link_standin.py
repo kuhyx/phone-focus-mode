@@ -76,7 +76,7 @@ def test_an_empty_store_sends_nothing(tmp_path):
 # `refusals` how often Android still refuses the role after the last account is gone, `is_off` the apps switched off.
 FAKES = {
     "dumpsys": """case "$1" in
-activity) if [ -e "$PHONE/role" ]; then echo 'owner 1'; elif [ -e "$PHONE/app" ]; then cat "$PHONE/answer"; fi ;;
+activity) if [ -e "$PHONE/role" ]; then echo 'owner 1'; cat "$PHONE/tether" 2>/dev/null; elif [ -e "$PHONE/app" ]; then cat "$PHONE/answer"; fi ;;
 account) echo "  Accounts: $(cat "$PHONE/accounts")" ;;
 esac""",
     "pm": """case "$1" in
@@ -97,7 +97,10 @@ else touch "$PHONE/role"; echo Success; fi""",
 [ "$n" -lt 9 ] || kill -9 $PPID""",
     "am": "",
     "appops": "",
-    "cmd": """[ "$1" != notification ] || { shift $(($# - 1)); echo "$1" >>"$PHONE/told"; }""",
+    "svc": """[ "$2" = setFunctions ] || exec cat "$PHONE/usb"
+echo "$3" >"$PHONE/usb"; echo "usb $3" >>"$PHONE/calls" """,
+    "cmd": """case "$1" in wifi|bluetooth_manager) echo "$1 $2" >>"$PHONE/calls" ;; esac
+[ "$1" != notification ] || { shift $(($# - 1)); echo "$1" >>"$PHONE/told"; }""",
     "cksum": "echo same",
 }
 
@@ -113,6 +116,7 @@ def phone(tmp_path: Path) -> Path:
     (tmp_path / "accounts").write_text("7")
     (tmp_path / "refusals").write_text("0")
     (tmp_path / "is_off").touch()
+    (tmp_path / "usb").write_text("mtp")
     (tmp_path / "answer").write_text("  owner 0\n  list 1\n  hide com.a\n  hide com.b\n  end\n")
     return tmp_path
 
@@ -225,3 +229,33 @@ def test_a_removed_app_comes_back(phone):
     run(phone)
     assert (phone / "app").exists()
     assert "app gone: Success" in (phone / "dir/log").read_text()
+
+
+USB_ON = "owner 0\\nlist 1\\nusb 1\\nend\\n"
+
+
+@pytest.mark.parametrize("after", ["owner 0\\nlist 1\\nusb 0\\nend\\n", "owner 0\\nlist 1\\nusb 1\\n", ""])
+def test_usb_tethering_runs_only_while_the_app_says_so(phone, after):
+    (phone / "answer").write_text("owner 0\nlist 1\nusb 0\nend\n")
+    (phone / "at2").write_text(f"""printf '{USB_ON}' >"$PHONE/answer" """)
+    (phone / "at4").write_text(f"""printf '{after}' >"$PHONE/answer" """)
+    assert run(phone) == ["usb ncm", "usb mtp"]
+
+
+def test_usb_tethering_comes_back_after_the_cable_was_out(phone):
+    (phone / "answer").write_text("owner 0\nlist 1\nusb 1\nend\n")
+    (phone / "at3").write_text("""echo mtp >"$PHONE/usb" """)
+    assert run(phone) == ["usb ncm", "usb ncm"]
+
+
+def test_with_the_role_it_stays_only_for_an_open_usb_window(phone):
+    (phone / "role").touch()
+    (phone / "tether").write_text("list 1\nusb 1\nend\n")
+    (phone / "at3").write_text("""printf 'list 1\\nusb 0\\nend\\n' >"$PHONE/tether" """)
+    assert run(phone) == ["usb ncm", "usb mtp"]
+    assert len((phone / "turns").read_text().split()) == 3
+
+
+def test_a_hotspot_from_before_he_came_home_is_ended(phone):
+    (phone / "answer").write_text("owner 0\nlist 1\nusb 0\ncut wifi\ncut bluetooth\nend\n")
+    assert run(phone)[:3] == ["wifi stop-softap", "bluetooth_manager disable", "bluetooth_manager enable"]
