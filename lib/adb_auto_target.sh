@@ -39,7 +39,8 @@ _auto_has_root() {
 
 # Prints the first connected enrolled serial -- a rooted one if any, else the
 # first unrooted one -- and returns 0; returns 1 (printing nothing) when no
-# enrolled phone is connected. The full identity
+# enrolled phone is connected. A phone on the phone link counts, and is printed
+# under the name adb has for it (SERIAL:15555). The full identity
 # check (model + build fingerprint) still runs afterwards in
 # adb_verify_trusted_identity -- matching the serial here only narrows the
 # candidates, it does not vouch for the device.
@@ -51,7 +52,7 @@ adb_find_auto_target() {
 	mapfile -t trusted < <(_auto_trusted_serials)
 
 	for serial in "${ready[@]}"; do
-		printf '%s\n' "${trusted[@]}" | grep -qxF -- "${serial}" || continue
+		printf '%s\n' "${trusted[@]}" | grep -qxF -- "$(adb_phone_serial "${serial}")" || continue
 		if _auto_has_root "${serial}"; then
 			printf '%s\n' "${serial}"
 			return 0
@@ -60,4 +61,16 @@ adb_find_auto_target() {
 	done
 	[[ -n "${unrooted}" ]] || return 1
 	printf '%s\n' "${unrooted}"
+}
+
+# May an unattended backup run now? One is about 4 GB, and over the phone link
+# that goes through whatever network the phone is on. So there it needs one that
+# Android does not list as metered (mobile data, a hotspot). No answer means no.
+adb_auto_bulk_allowed() {
+	local dev="" metered=""
+
+	[[ "${ADB_SERIAL}" == *":${ADB_LINK_PORT}" ]] || return 0
+	dev="$(adb_cmd shell ip route get 1.1.1.1 2>/dev/null | tr -d '\r' | sed -n 's/.* dev \([^ ]*\).*/\1/p')"
+	metered="$(adb_cmd shell dumpsys netpolicy 2>/dev/null | tr -d '\r' | sed -n '/^Metered ifaces:/p')"
+	[[ -n "${dev}" && -n "${metered}" ]] && ! grep -qwF -- "${dev}" <<<"${metered}"
 }

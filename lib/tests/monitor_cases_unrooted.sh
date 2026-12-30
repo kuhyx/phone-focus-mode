@@ -12,7 +12,10 @@ set -euo pipefail
 readonly _UR_LOG="${TEST_TMPDIR}/unrooted_calls"
 readonly _UR_ROOT_LOG="${TEST_TMPDIR}/unrooted_root_calls"
 
-FORMAT_INDICATORS_UNROOTED=("Always there|true")
+PHONE_BACKUP_ROOT="${TEST_TMPDIR}/unrooted_backups"
+mkdir -p "${PHONE_BACKUP_ROOT}/PIXEL/latest"
+printf 'android_id=0123456789abcdef\n' >"${PHONE_BACKUP_ROOT}/PIXEL/latest/settings-secure.txt"
+adb_device_id() { printf 'PIXEL\n'; }
 
 # Every root-shell call in unrooted mode is a bug; record it instead of
 # answering, so the test can assert the log stays empty.
@@ -25,8 +28,8 @@ adb_cmd() {
     local args="$*"
     printf '%s\n' "${args}" >>"${_UR_LOG}"
     case "${args}" in
-        'shell true') return 0 ;;
-        'shell false') return 1 ;;
+        'shell settings get secure android_id') _dev_emit android_id ;;
+        "shell pgrep -f '[f]ocus_standin.sh run'") [[ -f "${DEV}/standin" ]] ;;
         *'dumpsys battery'*'level:'*) _dev_emit battery_level ;;
         *'dumpsys battery'*'health:'*) _dev_emit battery_health ;;
         *'dumpsys battery'*'temperature:'*) _dev_emit battery_temp ;;
@@ -44,6 +47,7 @@ _ur_seed_healthy() {
     : >"${_UR_LOG}"
     : >"${_UR_ROOT_LOG}"
     _dev_set battery_level 41
+    _dev_set android_id $'0123456789abcdef\r'
     _dev_set df_sdcard 23176004
     _dev_set owners $'User 0: admin=com.kuhy.focus_owner/.FocusDeviceAdminReceiver,DeviceOwner\r'
     _dev_set pkg_focus_owner $'package:com.kuhy.focus_owner\r'
@@ -89,7 +93,7 @@ _t_eq "0" "$(wc -l <"${_UR_ROOT_LOG}")" "unrooted: no probe went through the roo
 
 # The hard rule: read-only `adb shell` only. Anything outside this allowlist
 # (pm install/disable, settings put, dpm set-*, am, su, push) is a write.
-_ur_allowed='^shell (true|false|dpm list-owners|pm list packages [a-z._]+|settings get (global|secure) [a-z_]+|dumpsys battery .*|df /sdcard.*)$'
+_ur_allowed='^shell (dpm list-owners|pm list packages [a-z._]+|settings get (global|secure) [a-z_]+|dumpsys battery .*|df /sdcard.*)$'
 if grep -vE "${_ur_allowed}" "${_UR_LOG}" | grep -q .; then
     _t_fail "unrooted: non-allowlisted adb calls: $(grep -vE "${_ur_allowed}" "${_UR_LOG}" | tr '\n' ';')"
 else
@@ -104,6 +108,10 @@ UR_SNAP2="${TEST_TMPDIR}/unrooted_snap2"
 monitor_collect_snapshot "${UR_SNAP2}"
 _t_eq "error" "$(_ur_status "${UR_SNAP2}/report.json" device_owner)" \
     "unrooted: a lost Device Owner is an error"
+_dev_set standin 10862
+_check_device_owner "${TEST_TMPDIR}/unrooted_standin"
+_t_eq "warn" "$(_ur_status "${TEST_TMPDIR}/unrooted_standin" device_owner)" \
+    "unrooted: a lost Device Owner is a warning while the stand-in runs"
 
 _ur_seed_healthy
 rm -f "${DEV}/pkg_focus_owner" "${DEV}/always_on_vpn" "${DEV}/private_dns_mode"
@@ -116,13 +124,20 @@ _t_eq "warn" "$(_ur_status "${UR_SNAP3}/report.json" dns_filter)" \
 _t_eq "warn" "$(_ur_status "${UR_SNAP3}/report.json" private_dns)" \
     "unrooted: an unreadable private DNS mode is a warning"
 
-# --- format indicators through the plain shell ------------------------------
+# --- the sign of a factory reset --------------------------------------------
+
+_ur_formatted() { monitor_is_formatted && echo yes || echo no; }
 
 _ur_seed_healthy
-FORMAT_INDICATORS_UNROOTED=("Kept|true" "Bogus A|false" "Bogus B|false")
-: "${FORMAT_INDICATORS_UNROOTED[*]}" # read by monitor_checks_unrooted.sh
-_t_eq $'Bogus A\nBogus B' "$(monitor_check_format_indicators)" \
-    "unrooted: format check names each failing indicator"
+_dev_set owners 'No owners'
+rm -f "${DEV}/pkg_focus_owner" "${DEV}/always_on_vpn"
+_t_eq "no" "$(_ur_formatted)" "unrooted: no role, no app and no VPN pin is no factory reset"
+_dev_set android_id 'fedcba9876543210'
+_t_eq "yes" "$(_ur_formatted)" "unrooted: another Android ID than in the last backup is one"
+_dev_set android_id 'null'
+_t_eq "no" "$(_ur_formatted)" "unrooted: no answer about the Android ID is none"
+_dev_set android_id 'fedcba9876543210'
+_t_eq "no" "$(PHONE_BACKUP_ROOT=/nonexistent _ur_formatted)" "unrooted: without a backup there is nothing to compare"
 _t_eq "0" "$(wc -l <"${_UR_ROOT_LOG}")" "unrooted: format check never uses the root shell"
 
 # Restore the rooted mock for anything sourced after this file; an unset

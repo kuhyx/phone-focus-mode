@@ -55,7 +55,7 @@ _build_phone() {
 #!/usr/bin/env bash
 printf '%s\n' "$*" >>"${ADB_LOG}"
 if [[ "$1" == "devices" ]]; then
-	printf 'List of devices attached\nPIXEL6A\tdevice\n'
+	printf 'List of devices attached\nPIXEL6A%s\tdevice\n' "$(cat "${PHONE}/port" 2>/dev/null)"
 	exit 0
 fi
 shift 2
@@ -81,18 +81,30 @@ ro.build.fingerprint) echo "google/bluejay/bluejay:17/X/1:user/release-keys" ;;
 esac
 STUB
 	_stub dumpsys <<'STUB'
+[[ "$1" == netpolicy ]] && { echo "Metered ifaces: {v4-rmnet1, rmnet1}"; exit 0; }
 printf '  level: 41\n  health: 2\n  temperature: 244\n'
 STUB
 	_stub df <<'STUB'
 printf 'Filesystem 1K-blocks Used Available\n/dev/fuse 115621972 92314896 23176004\n'
 STUB
 	_stub dpm <<'STUB'
-[[ -f "${PHONE}/wiped" ]] && { echo "No owners"; exit 0; }
+[[ -f "${PHONE}/no_role" ]] && { echo "No owners"; exit 0; }
 echo "User 0: admin=com.kuhy.focus_owner/.FocusDeviceAdminReceiver,DeviceOwner"
 STUB
 	_stub settings <<'STUB'
-[[ "$1" == list ]] && { echo "k=v"; exit 0; }
+id=0123456789abcdef
+[[ -f "${PHONE}/wiped" ]] && id=fedcba9876543210
+[[ "$1" == list ]] && { printf 'k=v\nandroid_id=%s\n' "${id}"; exit 0; }
+[[ "$3" == android_id ]] && { echo "${id}"; exit 0; }
+[[ "$3" == always_on_vpn_app && -f "${PHONE}/no_role" ]] && { echo null; exit 0; }
 echo opportunistic
+STUB
+	# The stand-in runs while focus mode has no role.
+	_stub pgrep <<'STUB'
+[[ -f "${PHONE}/no_role" ]] && echo 10862
+STUB
+	_stub ip <<'STUB'
+echo "1.1.1.1 via 192.168.1.1 dev $(cat "${PHONE}/net" 2>/dev/null || echo wlan0) table 1047 src 192.168.1.2 uid 2000"
 STUB
 	# pm list packages [-3|-u|-e] [filter] / pm path <pkg>
 	_stub pm <<'STUB'
@@ -109,7 +121,7 @@ pkgs="com.android.systemui"
 [[ "${flag}" == -3 ]] && pkgs=""
 # An app whose APK cannot be resolved: the backup must fail verification.
 [[ -f "${PHONE}/broken" ]] && pkgs="${pkgs} com.broken.app"
-[[ -f "${PHONE}/wiped" ]] || pkgs="${pkgs} com.kuhy.focus_owner"
+pkgs="${pkgs} com.kuhy.focus_owner"
 for p in ${pkgs}; do
 	[[ -z "${filter}" || "${p}" == *"${filter}"* ]] && echo "package:${p}"
 done
@@ -176,7 +188,7 @@ _dedup_ok() {
 
 # The read-only rule: the only su call is detection's `echo ok` probe.
 _read_only_ok() {
-	local allowed='^(devices|-s PIXEL6A (pull .*|shell (su --mount-master -c echo ok|getprop.*|pm list packages.*|pm path [a-z._]+|test -d /sdcard/[A-Za-z]+|find /sdcard/ .*|find /sdcard/Music/ .*|settings (list|get) .*|dpm list-owners.*|dumpsys battery.*|df( .*)?)))$'
+	local allowed='^(devices|-s PIXEL6A(:15555)? (pull .*|shell (su --mount-master -c echo ok|getprop.*|pm list packages.*|pm path [a-z._]+|test -d /sdcard/[A-Za-z]+|find /sdcard/ .*|find /sdcard/Music/ .*|settings (list|get) .*|dpm list-owners.*|dumpsys battery.*|dumpsys netpolicy|ip route get 1.1.1.1|pgrep -f .*|df( .*)?)))$'
 	! grep -vE "${allowed}" "${ADB_LOG}" | sort -u | sed 's/^/    not allowlisted: /' | grep .
 }
 
@@ -237,9 +249,40 @@ OUT="$(_run backup)"
 rm -f "${PHONE}/broken"
 _t _failed_backup_ok
 
+_history() { find "${TMP}/backups/${SERIAL}/history" -mindepth 1 -maxdepth 1 ! -name '*.partial' | wc -l; }
+
+_due() { rm -rf "${TMP}/state/phone_focus_mode/last_run"; }
+
+_mobile_ok() {
+	_has "backup waits until the phone is on Wi-Fi" && _has "__rc=0" && [[ "$(_history)" -eq 2 ]] &&
+		[[ ! -e "${TMP}/state/phone_focus_mode/last_run/backup_${SERIAL}" ]]
+}
+
+T_NAME="on the phone link, auto makes no backup over mobile data and stays due"
+printf ':15555' >"${PHONE}/port"
+printf 'rmnet1' >"${PHONE}/net"
+_due
+OUT="$(_run auto)"
+_t _mobile_ok
+
+_link_no_role_ok() {
+	_has "Verify OK" && _has "__rc=0" && [[ "${OUT}" != *WIPED* ]] && _has "stand-in blocks the apps" &&
+		[[ "$(_history)" -eq 3 && "$(ls "${TMP}/backups")" == "${SERIAL}" ]]
+}
+
+T_NAME="on the phone link and without the Device Owner role, auto backs up into the phone's own folder"
+rm "${PHONE}/net"
+touch "${PHONE}/no_role"
+_due
+OUT="$(_run auto)"
+_t _link_no_role_ok
+rm "${PHONE}/port" "${PHONE}/no_role"
+
 T_NAME="every adb call was read-only"
 _t _read_only_ok
 
+# Focus mode is back on the phone already (the phone link sees to that), so
+# only the new Android ID tells.
 T_NAME="a wiped phone makes auto warn, exit 2, and write nothing"
 touch "${PHONE}/wiped"
 rm -rf "${TMP}/state/phone_focus_mode/last_run"
@@ -255,7 +298,7 @@ _t _wipe_ok
 # shellcheck disable=SC2088
 _monitor_wipe_ok() {
 	_has "PHONE APPEARS TO HAVE BEEN WIPED" && _has "~/data/phone_backups/<serial>/latest" &&
-		_has "Missing 3 format indicators" && _has "__rc=1"
+		_has "Missing 1 format indicators" && _has "__rc=1"
 }
 
 T_NAME="a wiped phone makes monitor print the restore line and exit 1"

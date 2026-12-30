@@ -16,7 +16,7 @@ _check_format_indicators() {
     local message="All format indicators are present"
 
     mapfile -t missing_indicators < <(monitor_check_format_indicators)
-    if (( ${#missing_indicators[@]} >= FORMAT_DETECTION_MIN_MISSING )); then
+    if (( ${#missing_indicators[@]} >= $(monitor_format_min_missing) )); then
         status="fatal"
         message="Missing ${#missing_indicators[@]} format indicators: ${missing_indicators[*]}"
     elif (( ${#missing_indicators[@]} > 0 )); then

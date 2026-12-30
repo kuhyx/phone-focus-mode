@@ -10,7 +10,8 @@ cmd_doctor() {
     _setup_common
     # Every repair is a root-shell write.
     adb_verify_root
-    local device_id="${ADB_SERIAL//[^a-zA-Z0-9_-]/_}"
+    local device_id=""
+    device_id="$(adb_device_id)"
     local snapshot_dir=""
     snapshot_dir="${PHONE_BACKUP_ROOT}/${device_id}/monitoring/doctor_$(date -u +%Y%m%dT%H%M%SZ)"
     local report=""

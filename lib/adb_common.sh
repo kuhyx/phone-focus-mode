@@ -11,6 +11,7 @@ TRUSTED_DEVICE_DIR="${_PHONE_STATE_DIR}/trusted_devices"
 LOCK_DIR="${_PHONE_STATE_DIR}/locks"
 LAST_RUN_DIR="${_PHONE_STATE_DIR}/last_run"
 LOCK_FILE=""
+ADB_LINK_PORT=15555 # LINK_PORT in phone_link/keeper.py
 
 _info() {
 	printf '\033[0;34m[INFO]\033[0m  %s\n' "$*" >&2
@@ -111,6 +112,19 @@ adb_select_device() {
 	_fatal "Multiple ADB devices found (${serials[*]}) and no target specified. Use --serial or set ADB_SERIAL."
 }
 
+# The phone's own serial for an adb name: the phone link (phone_link/keeper.py)
+# shows it as SERIAL:15555. Enrolment, backups and cooldowns go by this one.
+adb_phone_serial() {
+	printf '%s\n' "${1%":${ADB_LINK_PORT}"}"
+}
+
+# The same, as a folder name.
+adb_device_id() {
+	local serial=""
+	serial="$(adb_phone_serial "${ADB_SERIAL}")"
+	printf '%s\n' "${serial//[^a-zA-Z0-9_-]/_}"
+}
+
 adb_cmd() {
 	adb -s "${ADB_SERIAL:?adb_select_device must be called first}" "$@"
 }
@@ -165,7 +179,7 @@ adb_collect_identity() {
 
 	DEVICE_MODEL="$(_sanitize_device_string "${raw_model}")"
 	DEVICE_FINGERPRINT="$(_sanitize_device_string "${raw_fingerprint}")"
-	DEVICE_SERIAL="$(_sanitize_device_string "${ADB_SERIAL}")"
+	DEVICE_SERIAL="$(_sanitize_device_string "$(adb_phone_serial "${ADB_SERIAL}")")"
 	export DEVICE_MODEL DEVICE_FINGERPRINT DEVICE_SERIAL
 }
 

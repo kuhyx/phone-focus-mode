@@ -122,6 +122,16 @@ monitor_check_format_indicators() {
     done
 }
 
+# How many of them mean a wipe. The rooted ones are weak on their own; the
+# unrooted one changes with a factory reset only.
+monitor_format_min_missing() {
+    if _mon_has_root; then
+        printf '%s\n' "${FORMAT_DETECTION_MIN_MISSING}"
+    else
+        printf '1\n'
+    fi
+}
+
 monitor_count_missing_format_indicators() {
     local -a missing_indicators=()
 
@@ -134,7 +144,7 @@ monitor_is_formatted() {
 
     missing_count="$(monitor_count_missing_format_indicators)"
     [[ "${missing_count}" =~ ^[0-9]+$ ]] || _fatal "Format-detection helper returned a non-numeric count: ${missing_count}"
-    (( missing_count >= FORMAT_DETECTION_MIN_MISSING ))
+    (( missing_count >= $(monitor_format_min_missing) ))
 }
 
 # Each array element is appended on its own statement rather than listed
@@ -165,6 +175,7 @@ monitor_print_format_warning() {
         box_lines+=("Next steps (unrooted, so no fresh-phone):")
         box_lines+=("  ▶ Re-provision focus_owner as Device Owner: focus-owner/README.md")
         box_lines+=("  ▶ Restore files from ~/data/phone_backups/<serial>/latest (RESTORE-BY-HAND.md)")
+        box_lines+=("  ▶ Then run './run_phone.sh backup' once: auto goes on from that copy")
     fi
     box_lines+=("")
     box_lines+=("Do NOT run 'auto' mode — it will not restore anything.")

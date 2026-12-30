@@ -77,9 +77,14 @@ mtk-root/         the MT6765 rooting toolkit that puts Magisk on the device
 - Without root, the tool cannot reach the private data of an app.
 - `auto` makes a backup at most once per `BACKUP_AUTO_INTERVAL_SECS`, set to 24 hours.
 - Each run of `auto` also calls `monitor`.
-- `FORMAT_INDICATORS_UNROOTED` lists three signs: `Device Owner`, `focus_owner`, and the `always-on VPN` pin.
-- If the phone lacks two of them, the tool calls it a wipe.
+- The phone link adds `:15555` to the name of the phone.
+- `auto` drops that part, so it knows the phone.
+- On the link, `auto` makes a backup just when the phone has `Wi-Fi`.
+- A full wipe gives the phone a new `android_id`.
+- Each backup holds the `android_id` of its time.
+- If the phone has a new one, the tool calls it a wipe.
 - Then it warns you and ends with exit code 2.
+- The phone can lose the `Device Owner` role and still get backups.
 - `fresh-phone` and `doctor` write to the phone, so they still need root.
 
 ## You keep your home place out of git

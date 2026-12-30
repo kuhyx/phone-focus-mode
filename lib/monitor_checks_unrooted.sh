@@ -3,7 +3,7 @@
 # (the Pixel 6a: stock, locked, Device Owner = com.kuhy.focus_owner).
 #
 # Hard rule: every probe here is a READ through the plain `adb shell`
-# (dpm list-owners, pm list packages, settings get, dumpsys, df). Nothing
+# (dpm list-owners, pm list packages, settings get, dumpsys, df, pgrep). Nothing
 # here may call pm install/disable, settings put, dpm set-*, am or su; the
 # unrooted tests assert that against a log of every adb call.
 #
@@ -32,14 +32,17 @@ _safe_adb_read_output() {
     fi
 }
 
+# A factory reset gives the phone a new Android ID, and nothing else does. The
+# Device Owner and the VPN pin are no sign of one: focus mode can lose the role
+# and go on (phone_link/standin.sh). Nor is the app: the phone link puts it back.
+# Without a backup, or without an answer, there is nothing to compare.
 _monitor_check_format_indicators_unrooted() {
-    local indicator="" description="" command_text=""
+    local saved="" now=""
 
-    for indicator in "${FORMAT_INDICATORS_UNROOTED[@]}"; do
-        description="${indicator%%|*}"
-        command_text="${indicator#*|}"
-        adb_cmd shell "${command_text}" >/dev/null 2>&1 || printf '%s\n' "${description}"
-    done
+    saved="$(sed -n 's/^android_id=//p' "${PHONE_BACKUP_ROOT}/$(adb_device_id)/latest/settings-secure.txt" 2>/dev/null || true)"
+    now="$(_trim_output "$(adb_cmd shell settings get secure android_id 2>/dev/null || true)")"
+    [[ -n "${saved}" && "${now}" =~ ^[0-9a-f]+$ && "${now}" != "${saved}" ]] || return 0
+    printf 'The Android ID of the last backup\n'
 }
 
 _unrooted_has_package() {
@@ -52,6 +55,9 @@ _check_device_owner() {
     owners="$(adb_cmd shell dpm list-owners 2>/dev/null | tr -d '\r' || true)"
     if grep -q "${_MONITOR_OWNER_PACKAGE}/.*DeviceOwner" <<<"${owners}"; then
         _mon_check "device_owner" "ok" "dpm list-owners" "Device Owner is ${_MONITOR_OWNER_PACKAGE}" "false" >>"${outfile}"
+    elif adb_cmd shell "pgrep -f '[f]ocus_standin.sh run'" >/dev/null 2>&1; then
+        _mon_check "device_owner" "warn" "dpm list-owners" \
+            "No Device Owner; the stand-in blocks the apps until ${_MONITOR_OWNER_PACKAGE} has the role back" "false" >>"${outfile}"
     else
         _mon_check "device_owner" "error" "dpm list-owners" \
             "Device Owner is NOT ${_MONITOR_OWNER_PACKAGE}: $(_trim_output "${owners}")" "false" >>"${outfile}"

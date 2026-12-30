@@ -18,7 +18,8 @@
 # read-only (adb shell reads + adb pull, never a write to the phone). backup
 # pulls package lists, all third-party APKs, shared storage and settings;
 # monitor checks battery, storage, Device Owner and the focus apps and marks
-# root-only checks "skipped"; auto backs up at most once a day. `fresh-phone`
+# root-only checks "skipped"; auto backs up at most once a day, and over the
+# phone link only while the phone is not on mobile data. `fresh-phone`
 # and `doctor` write to the phone and still need root (Magisk).
 #
 # Environment variables:
@@ -101,11 +102,13 @@ _auto_backup() {
 
     if [[ "${ADB_HAS_ROOT:-1}" == "1" ]]; then
         backup_run_incremental "${device_id}"
-    elif adb_check_cooldown "${BACKUP_AUTO_INTERVAL_SECS}" "backup_${device_id}"; then
+    elif ! adb_check_cooldown "${BACKUP_AUTO_INTERVAL_SECS}" "backup_${device_id}"; then
+        _info "auto: backup throttled (unrooted backup runs at most once per ${BACKUP_AUTO_INTERVAL_SECS}s; run 'backup' to force one)"
+    elif ! adb_auto_bulk_allowed; then
+        _info "auto: backup waits until the phone is on Wi-Fi or a cable (run 'backup' to force one)"
+    else
         adb_mark_last_run "backup_${device_id}"
         backup_run_incremental "${device_id}"
-    else
-        _info "auto: backup throttled (unrooted backup runs at most once per ${BACKUP_AUTO_INTERVAL_SECS}s; run 'backup' to force one)"
     fi
 }
 
@@ -131,12 +134,13 @@ cmd_auto() {
     local -a missing
     mapfile -t missing < <(monitor_check_format_indicators)
     local missing_count="${#missing[@]}"
-    if (( missing_count >= FORMAT_DETECTION_MIN_MISSING )); then
+    if (( missing_count >= $(monitor_format_min_missing) )); then
         monitor_print_format_warning "${missing[@]}"
         exit 2
     fi
 
-    local device_id="${ADB_SERIAL//[^a-zA-Z0-9_-]/_}"
+    local device_id=""
+    device_id="$(adb_device_id)"
     local snapshot_dir=""
     snapshot_dir="${PHONE_BACKUP_ROOT}/${device_id}/monitoring/$(date -u +%Y%m%dT%H%M%SZ)"
 
@@ -156,7 +160,8 @@ cmd_fresh_phone() {
     restore_verify_prerequisites
 
     adb_collect_identity
-    local device_id="${ADB_SERIAL//[^a-zA-Z0-9_-]/_}"
+    local device_id=""
+    device_id="$(adb_device_id)"
     local backup_root="${PHONE_BACKUP_ROOT}/${device_id}/latest"
     local has_backup=0
 
@@ -201,7 +206,8 @@ cmd_fresh_phone() {
 
 cmd_backup() {
     _setup_common
-    local device_id="${ADB_SERIAL//[^a-zA-Z0-9_-]/_}"
+    local device_id=""
+    device_id="$(adb_device_id)"
     adb_mark_last_run "backup_${device_id}"
     backup_run_incremental "${device_id}"
 }
@@ -216,7 +222,8 @@ cmd_enroll() {
 
 cmd_monitor() {
     _setup_common
-    local device_id="${ADB_SERIAL//[^a-zA-Z0-9_-]/_}"
+    local device_id=""
+    device_id="$(adb_device_id)"
     local snapshot_dir=""
     snapshot_dir="${PHONE_BACKUP_ROOT}/${device_id}/monitoring/$(date -u +%Y%m%dT%H%M%SZ)"
 
@@ -224,7 +231,7 @@ cmd_monitor() {
     # tells the owner where the backup is, the FATAL below says what is wrong.
     local -a missing=()
     mapfile -t missing < <(monitor_check_format_indicators)
-    if (( ${#missing[@]} >= FORMAT_DETECTION_MIN_MISSING )); then
+    if (( ${#missing[@]} >= $(monitor_format_min_missing) )); then
         monitor_print_format_warning "${missing[@]}"
     fi
 

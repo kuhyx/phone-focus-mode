@@ -35,20 +35,12 @@ SECURITY_STATE_FILES=(
     "/data/local/tmp/focus_mode/focus_state"
 )
 
+# Rooted phones; an unrooted one has its own sign (lib/monitor_checks_unrooted.sh).
 FORMAT_INDICATORS=(
     "Magisk boot script|test -f /data/adb/service.d/99-focus-mode.sh"
     "Focus mode data dir|test -d /data/local/tmp/focus_mode"
     "Focus mode state dir|test -d /data/local/tmp/focus_mode"
     "Focus companion app installed|pm list packages -e com.kuhy.focusstatus | grep -q com.kuhy.focusstatus"
-)
-
-# Unrooted phones (the Pixel 6a): run through the plain `adb shell`, so they
-# may only READ. Losing two of these three means the phone was wiped: a factory
-# reset drops the Device Owner, the app and the VPN pin together.
-FORMAT_INDICATORS_UNROOTED=(
-    "Device Owner is com.kuhy.focus_owner|dpm list-owners | grep -q 'com.kuhy.focus_owner/.*DeviceOwner'"
-    "Focus Owner app installed|pm list packages com.kuhy.focus_owner | grep -qx 'package:com.kuhy.focus_owner'"
-    "Always-on VPN is com.kuhy.focus_owner|settings get secure always_on_vpn_app | grep -qx 'com.kuhy.focus_owner'"
 )
 
 BATTERY_WARN_BELOW=20
@@ -91,7 +83,7 @@ backup_manifest_validate() {
         [[ -n "${security_file}" ]] || return 1
     done
 
-    for indicator_entry in "${FORMAT_INDICATORS[@]}" "${FORMAT_INDICATORS_UNROOTED[@]}"; do
+    for indicator_entry in "${FORMAT_INDICATORS[@]}"; do
         [[ -n "${indicator_entry}" ]] || return 1
     done
 }
