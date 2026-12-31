@@ -56,30 +56,30 @@ class MapPage extends StatelessWidget {
               ),
           ],
         ),
-        SwitchListTile(
+        CheckboxListTile(
           secondary: const Icon(Icons.gps_fixed),
           title: const Text('GPS'),
           value: phone.gps,
-          onChanged: (v) => phone.change(() => phone.gps = v),
+          onChanged: (v) => phone.change(() => phone.gps = v!),
         ),
-        SwitchListTile(
+        CheckboxListTile(
           secondary: const Icon(Icons.wifi),
           title: const Text('Wi-Fi'),
           value: phone.homeWifi,
-          onChanged: (v) => phone.change(() => phone.homeWifi = v),
+          onChanged: (v) => phone.change(() => phone.homeWifi = v!),
         ),
-        SwitchListTile(
+        CheckboxListTile(
           secondary: const Icon(Icons.lock),
           title: const Text('Lockdown'),
           value: phone.lockdownThrough != null,
-          onChanged: (v) => phone.setLockdown(on: v),
+          onChanged: (v) => phone.setLockdown(on: v!),
         ),
-        SwitchListTile(
+        CheckboxListTile(
           secondary: const Icon(Icons.update),
           title: const Text('Live'),
           value: phone.pickedMinutes == null,
           onChanged: (v) => phone.change(
-            () => phone.pickedMinutes = v ? null : phone.minutes,
+            () => phone.pickedMinutes = v! ? null : phone.minutes,
           ),
         ),
         Row(

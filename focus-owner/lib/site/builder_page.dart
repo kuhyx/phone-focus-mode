@@ -162,11 +162,11 @@ class _BuilderPageState extends State<BuilderPage> {
         children: [
           _field('radius', 'Radius', Icons.home, suffix: 'm'),
           _field('hysteresis', 'Slack', Icons.social_distance, suffix: 'm'),
-          SwitchListTile(
+          CheckboxListTile(
             secondary: const Icon(Icons.bedtime),
             title: const Text('Curfew'),
             value: _curfewOn,
-            onChanged: (v) => setState(() => _curfewOn = v),
+            onChanged: (v) => setState(() => _curfewOn = v!),
           ),
           _field('start', 'Start', Icons.bedtime, hint: '22:30'),
           _field('end', 'End', Icons.wb_sunny, hint: '06:00'),
