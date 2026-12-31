@@ -237,6 +237,9 @@ You plug in the lead, and the PC does the rest.
 - `UsbLease.kt` holds the rule, and counts from the phone's start, not by the clock.
 - `UsbTether.kt` sets the block and cuts a live `USB` link.
 - `phone_link/standin.sh` turns `USB` on, since only the shell can do that.
+- It turns the phone's `Wi-Fi` off while `USB` runs.
+- With `Wi-Fi` on, the PC gets no net from the phone.
+- It turns `Wi-Fi` back on when `USB` ends.
 
 `phone_link/other_dhcp.py` tells you when you need to set up a new box.
 

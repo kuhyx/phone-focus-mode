@@ -101,11 +101,15 @@ class Pc:
                 return card.name
         return ""
 
+    def port(self) -> str:
+        """Return the USB port that the phone is in, such as 1-2."""
+        for serial in Path("/sys/bus/usb/devices").glob("*/serial"):
+            if SERIAL in serial.read_text(errors="replace"):
+                return serial.parent.name
+        return ""
+
     def cable_in(self) -> bool:
-        return any(
-            SERIAL in f.read_text(errors="replace")
-            for f in Path("/sys/bus/usb/devices").glob("*/serial")
-        )
+        return bool(self.port())
 
     def online(self, nic: str) -> bool:
         """Whether the internet is there over this card, asked by address so that dead DNS does not matter."""
@@ -135,10 +139,12 @@ class Pc:
         )
 
     def shell(self, command: str) -> str | None:
-        return run("adb", "-s", SERIAL, "shell", command)
+        # By port: right after the phone changes its USB mode the phone link is there too, and then adb refuses SERIAL.
+        port = self.port()
+        return run("adb", "-s", f"usb:{port}" if port else SERIAL, "shell", command)
 
     def lease(self, *, on: bool) -> None:
-        """Ask Focuser for USB, or give it back. standin.sh then switches the phone's USB mode."""
+        """Ask Focuser for USB, or give it back. standin.sh then switches the phone's USB mode and its Wi-Fi."""
         self.shell(
             f"am broadcast -n {APP}/.AdbReceiver -a {APP}.action.USB_LEASE --ez on {str(on).lower()}; "
             "sh /data/local/tmp/focus_standin.sh start"
@@ -172,12 +178,6 @@ class Pc:
         if DEAD not in (run("sudo", "-n", "nft", "list", "tables") or DEAD):
             # Else the timer of one try would end the next one.
             run("sudo", "-n", "systemctl", "stop", f"{DEAD}.timer")
-
-    def wifi(self, *, on: bool) -> bool:
-        """Return whether the phone's Wi-Fi was on."""
-        was = self.shell("settings get global wifi_on")
-        self.shell(f"svc wifi {'enable' if on else 'disable'}")
-        return was not in (None, "", "0")
 
     def looks(self) -> dict[str, Callable[[], object]]:
         """What kuhy would notice: what works, and what is blocked. The same over both links, or the test fails."""

@@ -22,6 +22,7 @@ WANT=$DIR/want
 LOCK=$DIR/lock
 APK=$DIR/app.apk
 USB=$DIR/usb       # There while this script has put USB into its network mode.
+WIFI=$DIR/wifi     # There while this script has switched Wi-Fi off for that.
 EVERY_S=20
 SOON_S=2           # While he removes his accounts, the lock must follow the last one at once.
 SOON_TURNS=${STANDIN_SOON_TURNS:-300}
@@ -111,10 +112,23 @@ remove_banned() {
 	done
 }
 
+# Android shares the Wi-Fi's internet before the mobile one, and at home that is the PC's own dead line: measured on
+# 2026-12-31, the PC got nothing until Wi-Fi was off, then all within 2 s. So it is off while USB runs, once per time,
+# and back on after; the phone does that itself, since the PC cannot when the cable is out.
+no_wifi() {
+	[ ! -e "$WIFI" ] || return
+	case "$(settings get global wifi_on 2>/dev/null)" in
+	1 | 2) touch "$WIFI" && svc wifi disable >/dev/null 2>&1 && log "Wi-Fi off" ;;
+	esac
+}
+
+wifi_back() { [ -e "$WIFI" ] && svc wifi enable >/dev/null 2>&1 && rm -f "$WIFI" && log "Wi-Fi on"; }
+
 # What the app says about tethering (UsbTether.kt). Only a whole answer with "usb 1" allows USB; no answer ends it.
 tether() {
 	case "$1" in
 	*"usb 1"*end)
+		no_wifi
 		# Each unplugging takes USB out of this mode.
 		case "$(svc usb getFunctions 2>&1)" in
 		*ncm*) ;;
@@ -127,6 +141,7 @@ tether() {
 		;;
 	*)
 		[ -e "$USB" ] && svc usb setFunctions mtp >/dev/null 2>&1 && rm -f "$USB" && log "USB tethering off"
+		wifi_back
 		;;
 	esac
 	case "$1" in *"cut wifi"*) cmd wifi stop-softap >/dev/null 2>&1 && log "hotspot off" ;; esac

@@ -97,7 +97,9 @@ else touch "$PHONE/role"; echo Success; fi""",
 [ "$n" -lt 9 ] || kill -9 $PPID""",
     "am": "",
     "appops": "",
-    "svc": """[ "$2" = setFunctions ] || exec cat "$PHONE/usb"
+    "settings": """cat "$PHONE/wifi_on" """,
+    "svc": """if [ "$1" = wifi ]; then echo "wifi $2" >>"$PHONE/calls"; [ "$2" = disable ]; echo $? >"$PHONE/wifi_on"; exit 0; fi
+[ "$2" = setFunctions ] || exec cat "$PHONE/usb"
 echo "$3" >"$PHONE/usb"; echo "usb $3" >>"$PHONE/calls" """,
     "cmd": """case "$1" in wifi|bluetooth_manager) echo "$1 $2" >>"$PHONE/calls" ;; esac
 [ "$1" != notification ] || { shift $(($# - 1)); echo "$1" >>"$PHONE/told"; }""",
@@ -117,6 +119,7 @@ def phone(tmp_path: Path) -> Path:
     (tmp_path / "refusals").write_text("0")
     (tmp_path / "is_off").touch()
     (tmp_path / "usb").write_text("mtp")
+    (tmp_path / "wifi_on").write_text("0")
     (tmp_path / "answer").write_text("  owner 0\n  list 1\n  hide com.a\n  hide com.b\n  end\n")
     return tmp_path
 
@@ -240,6 +243,15 @@ def test_usb_tethering_runs_only_while_the_app_says_so(phone, after):
     (phone / "at2").write_text(f"""printf '{USB_ON}' >"$PHONE/answer" """)
     (phone / "at4").write_text(f"""printf '{after}' >"$PHONE/answer" """)
     assert run(phone) == ["usb ncm", "usb mtp"]
+
+
+def test_the_pc_gets_the_mobile_internet_not_the_wifi_of_its_own_dead_line(phone):
+    (phone / "wifi_on").write_text("1")
+    (phone / "answer").write_text("owner 0\nlist 1\nusb 1\nend\n")
+    # Switched on by hand meanwhile: that is his choice, so it stays.
+    (phone / "at2").write_text("""echo 1 >"$PHONE/wifi_on" """)
+    (phone / "at4").write_text("""printf 'owner 0\\nlist 1\\nusb 0\\nend\\n' >"$PHONE/answer" """)
+    assert run(phone) == ["wifi disable", "usb ncm", "usb mtp", "wifi enable"]
 
 
 def test_usb_tethering_comes_back_after_the_cable_was_out(phone):

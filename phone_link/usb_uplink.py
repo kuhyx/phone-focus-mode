@@ -63,8 +63,9 @@ class Uplink:
             self.sharing, self.agree, self.offline = dead, 0, 0
             if not dead:
                 self.said = ""
-                pc.lease(on=False)
         if not self.sharing:
+            if pc.nic():  # Until it is gone: one lost call would leave USB on for the rest of the lease.
+                pc.lease(on=False)
             return
         if not pc.cable_in():
             self.say(
@@ -103,7 +104,7 @@ class Uplink:
         """Prove the whole way for real; return "" when it holds, else why not."""
         pc = self.pc
         before = self.look()
-        self.save(cleanup=True, wifi=pc.wifi(on=False))
+        self.save(cleanup=True)
         if not pc.kill_line():
             return "the PC could not be shut off from its own line"
         on_s = self.until(lambda: bool(pc.nic()) and pc.online(pc.nic()))
@@ -132,8 +133,6 @@ class Uplink:
             self.pc.free_line()
             self.pc.lease(on=False)
             self.sharing, self.agree = False, 0
-            if self.state.get("wifi"):
-                self.pc.wifi(on=True)
             self.save(cleanup=False)
 
     def prove(self) -> None:

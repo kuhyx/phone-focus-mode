@@ -27,13 +27,8 @@ class FakePc:
     ):
         self.t, self.cable, self.broken, self.day = 0.0, cable, broken, day
         self.cuts, self.opens, self.reachable = cuts, list(opens), reachable
-        self.dead, self.until, self.wifi_on, self.told, self.healed = (
-            False,
-            -1.0,
-            True,
-            [],
-            0,
-        )
+        self.dead, self.until, self.told, self.healed = False, -1.0, [], 0
+        self.lost = 0  # So many calls to the phone fail from now on.
 
     def now(self):
         return self.t
@@ -63,6 +58,9 @@ class FakePc:
         return self.broken
 
     def lease(self, *, on):
+        if self.lost:
+            self.lost -= 1
+            return
         self.until = self.t + 120 if on else -1.0
 
     def heal(self):
@@ -74,10 +72,6 @@ class FakePc:
 
     def free_line(self):
         self.dead = False
-
-    def wifi(self, *, on):
-        was, self.wifi_on = self.wifi_on, on
-        return was
 
     def looks(self):
         def slow():
@@ -121,6 +115,27 @@ def test_usb_comes_when_the_line_dies_and_goes_when_it_is_back(tmp_path):
     assert not pc.nic()
 
 
+def test_usb_goes_at_once_also_when_the_phone_misses_the_first_call(tmp_path):
+    pc = FakePc()
+    up = uplink(tmp_path, pc)
+    pc.dead = True
+    steps(up, 5)
+    pc.dead = False
+    steps(up, 2)
+    pc.lost = 2
+    steps(up, 3)
+    assert not pc.nic()
+
+
+@pytest.mark.parametrize(("port", "name"), [("1-2", "usb:1-2"), ("", usb_pc.SERIAL)])
+def test_adb_means_the_cable_while_it_is_in(monkeypatch, port, name):
+    asked = []
+    monkeypatch.setattr(usb_pc, "run", lambda *command: asked.append(command))
+    monkeypatch.setattr(usb_pc.Pc, "port", lambda _self: port)
+    usb_pc.Pc().shell("true")
+    assert asked == [("adb", "-s", name, "shell", "true")]
+
+
 def test_broken_blocks_get_no_internet_and_lose_it(tmp_path):
     pc = FakePc()
     up = uplink(tmp_path, pc)
@@ -154,7 +169,7 @@ def test_the_cable_starts_the_proof_and_a_pass_is_told_once(tmp_path):
     for _ in range(5):
         up.turn()
     assert [title for title, _ in pc.told] == ["USB test passed"]
-    assert (pc.dead, pc.wifi_on, pc.nic()) == (False, True, "")
+    assert (pc.dead, pc.nic()) == (False, "")
 
 
 @pytest.mark.parametrize(
@@ -174,14 +189,14 @@ def test_a_failure_keeps_orange_after_three_tries_and_leaves_nothing_changed(
     title, text = pc.told[-1]
     assert title == "USB test failed"
     assert why in text
-    assert (pc.dead, pc.wifi_on, up.state["tries"]) == (False, True, 3)
+    assert (pc.dead, up.state["tries"]) == (False, 3)
 
 
 def test_a_restart_in_the_middle_of_the_test_undoes_it(tmp_path):
     pc = FakePc()
-    pc.dead, pc.wifi_on = True, False
-    uplink(tmp_path, pc, cleanup=True, wifi=True).clean_up()
-    assert (pc.dead, pc.wifi_on) == (False, True)
+    pc.dead = True
+    uplink(tmp_path, pc, cleanup=True).clean_up()
+    assert not pc.dead
 
 
 def test_a_result_that_did_not_reach_the_phone_is_told_again(tmp_path):
