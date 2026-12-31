@@ -240,6 +240,7 @@ You plug in the lead, and the PC does the rest.
 - It turns the phone's `Wi-Fi` off while `USB` runs.
 - With `Wi-Fi` on, the PC gets no net from the phone.
 - It turns `Wi-Fi` back on when `USB` ends.
+- It sets `USB` up again when the PC gets no net from it.
 
 `phone_link/other_dhcp.py` tells you when you need to set up a new box.
 

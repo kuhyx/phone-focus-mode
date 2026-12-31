@@ -24,6 +24,7 @@ STEP_S = 5
 IDLE_S = 15
 SURE = 3  # So many checks in a row must agree that the line is dead, or back.
 HEAL_AFTER = 8  # So many steps without internet over USB, then USB is set up anew.
+MUTE = 2  # So many are enough when USB is there and the phone itself has internet: a good start takes a second.
 TRIES = 3
 REMIND = (
     dt.date(2027, 1, 3),
@@ -41,6 +42,7 @@ class Uplink:
         self.agree = 0  # Checks in a row that say the other thing than `sharing`.
         self.sharing = False
         self.offline = 0
+        self.mute = 0  # Checks in a row with USB there, but no internet over it.
         self.said = ""
         self.modem_at = 0.0  # When to look for a new modem again.
 
@@ -76,9 +78,14 @@ class Uplink:
         else:
             pc.lease(on=True)
             nic = pc.nic()
-            self.offline = 0 if nic and pc.online(nic) else self.offline + 1
-            if self.offline and self.offline % HEAL_AFTER == 0:
+            if nic and pc.online(nic):
+                self.offline = self.mute = 0
+                return
+            self.offline += 1
+            self.mute = self.mute + 1 if nic else 0
+            if self.offline >= HEAL_AFTER or (self.mute >= MUTE and pc.phone_online()):
                 pc.heal()
+                self.offline, self.mute = 1, 0
 
     def until(self, reached: Callable[[], bool]) -> int | None:
         """Go on as always until then; return the seconds, None if it takes too long."""

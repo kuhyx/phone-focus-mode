@@ -150,9 +150,15 @@ class Pc:
             "sh /data/local/tmp/focus_standin.sh start"
         )
 
+    def phone_online(self) -> bool:
+        """Whether the phone itself has internet, so that only its USB network is at fault."""
+        return self.shell("ping -c 1 -W 3 1.1.1.1 >/dev/null && echo yes") == "yes"
+
     def heal(self) -> None:
-        """Set the phone's USB network up anew; the script turns it on again."""
-        self.shell("svc usb setFunctions mtp")
+        """Set the phone's USB network up anew; detached, since that ends the adb shell."""
+        self.shell(
+            "setsid nohup sh /data/local/tmp/focus_standin.sh anew >/dev/null 2>&1 </dev/null &"
+        )
         run("nmcli", "networking", "connectivity", "check")
 
     def kill_line(self) -> bool:

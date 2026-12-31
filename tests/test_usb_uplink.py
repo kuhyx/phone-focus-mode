@@ -29,6 +29,7 @@ class FakePc:
         self.cuts, self.opens, self.reachable = cuts, list(opens), reachable
         self.dead, self.until, self.told, self.healed = False, -1.0, [], 0
         self.lost = 0  # So many calls to the phone fail from now on.
+        self.mute = False  # USB is there, but gives nothing until it is set up anew.
 
     def now(self):
         return self.t
@@ -47,7 +48,12 @@ class FakePc:
         return self.cable
 
     def online(self, nic):
-        return not self.dead if nic == usb_uplink.LINE else True
+        return not self.dead if nic == usb_uplink.LINE else not self.mute
+
+    signal = True
+
+    def phone_online(self):
+        return self.signal
 
     modem = ""
 
@@ -65,6 +71,7 @@ class FakePc:
 
     def heal(self):
         self.healed += 1
+        self.mute = False
 
     def kill_line(self):
         self.dead = True
@@ -156,11 +163,31 @@ def test_without_the_cable_it_asks_for_it_once(tmp_path):
     assert [title for title, _ in pc.told] == ["No internet"]
 
 
-def test_usb_without_internet_is_set_up_anew(tmp_path):
+def test_usb_that_gives_nothing_is_set_up_anew_at_once(tmp_path):
     pc = FakePc()
+    up = uplink(tmp_path, pc)
+    pc.dead = pc.mute = True
+    steps(up, 3)
+    assert pc.healed == 0, "one failed check may be only a slow start"
+    steps(up, 1)
+    assert pc.healed == 1
+    steps(up, 20)
+    assert (pc.healed, up.offline) == (1, 0)
+
+
+def test_a_phone_without_signal_is_not_set_up_anew_all_the_time(tmp_path):
+    pc = FakePc()
+    pc.signal = False
     pc.online = lambda _nic: False
-    steps(uplink(tmp_path, pc), 20)
-    assert pc.healed == 2
+    steps(uplink(tmp_path, pc), 24)
+    assert pc.healed == 3
+
+
+def test_usb_that_does_not_come_is_set_up_anew_too(tmp_path):
+    pc = FakePc()
+    pc.dead, pc.nic = True, lambda: ""
+    steps(uplink(tmp_path, pc), 12)
+    assert pc.healed == 1
 
 
 def test_the_cable_starts_the_proof_and_a_pass_is_told_once(tmp_path):

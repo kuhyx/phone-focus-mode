@@ -10,6 +10,7 @@
 #
 # Usage: standin.sh start    one instance, detached; a second start is a no-op
 #        standin.sh run      the loop itself
+#        standin.sh anew     USB is on but gives the PC nothing: set it up again
 #        standin.sh status   what it holds, for the PC
 # ============================================================================
 
@@ -123,6 +124,17 @@ no_wifi() {
 }
 
 wifi_back() { [ -e "$WIFI" ] && svc wifi enable >/dev/null 2>&1 && rm -f "$WIFI" && log "Wi-Fi on"; }
+
+# Measured on 2026-12-31: now and then Android fails to attach its forwarding to the new network ("Could not attach
+# program" in dumpsys tethering), and nothing passes until USB is set up again. The same when Wi-Fi came back on, since
+# Android then shares that. Only for a network that this script holds, so that it still ends it when the app says so.
+anew() {
+	log "USB gave no internet: again"
+	[ -e "$WIFI" ] && svc wifi disable >/dev/null 2>&1
+	svc usb setFunctions mtp >/dev/null 2>&1
+	sleep "${STANDIN_ANEW_S:-3}"
+	[ -e "$USB" ] && svc usb setFunctions ncm >/dev/null 2>&1
+}
 
 # What the app says about tethering (UsbTether.kt). Only a whole answer with "usb 1" allows USB; no answer ends it.
 tether() {
@@ -278,6 +290,7 @@ run)
 	tail -n 200 "$DIR/log" >"$DIR/log.new" 2>/dev/null && mv "$DIR/log.new" "$DIR/log"
 	run
 	;;
+anew) anew ;;
 status)
 	alone && echo "running 0" || echo "running 1"
 	ask | grep -E '^(owner|list) '

@@ -124,11 +124,11 @@ def phone(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def run(phone: Path, **more: str) -> list[str]:
+def run(phone: Path, what: str = "run", **more: str) -> list[str]:
     """Run the loop until the role is back or nine turns are over; what it did to apps, in order."""
     shell = shutil.which("mksh") or shutil.which("bash") or "sh"
     env = {"PATH": f"{phone}/bin:{os.environ['PATH']}", "PHONE": str(phone), "STANDIN_DIR": str(phone / "dir"), **more}
-    subprocess.run([shell, str(SCRIPT), "run"], env=env, timeout=30, check=False)
+    subprocess.run([shell, str(SCRIPT), what], env=env, timeout=30, check=False)
     calls = phone / "calls"
     return calls.read_text().splitlines() if calls.exists() else []
 
@@ -252,6 +252,17 @@ def test_the_pc_gets_the_mobile_internet_not_the_wifi_of_its_own_dead_line(phone
     (phone / "at2").write_text("""echo 1 >"$PHONE/wifi_on" """)
     (phone / "at4").write_text("""printf 'owner 0\\nlist 1\\nusb 0\\nend\\n' >"$PHONE/answer" """)
     assert run(phone) == ["wifi disable", "usb ncm", "usb mtp", "wifi enable"]
+
+
+@pytest.mark.parametrize(
+    ("holds", "calls"),
+    [(("usb", "wifi"), ["wifi disable", "usb mtp", "usb ncm"]), (("usb",), ["usb mtp", "usb ncm"]), ((), ["usb mtp"])],
+)
+def test_usb_is_set_up_anew_only_when_the_app_allowed_it(phone, holds, calls):
+    (phone / "dir").mkdir()
+    for name in holds:
+        (phone / "dir" / name).touch()
+    assert run(phone, "anew") == calls
 
 
 def test_usb_tethering_comes_back_after_the_cable_was_out(phone):
