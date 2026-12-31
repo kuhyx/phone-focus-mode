@@ -273,9 +273,9 @@ def test_a_new_modem_is_told_once_a_day_until_it_is_set_up(tmp_path, modem, move
         pc.modem = modem if hour < 30 else ""
         up.turn()
         pc.sleep(3600)
-    assert [title for title, _ in pc.told] == ["Set up the new modem"] * 2
-    assert f"http://{modem} " in pc.told[0][1]
-    assert ("set its address" in pc.told[0][1]) == moves
+    assert [title for title, _ in pc.told] == ["Modem"] * 2
+    assert f"http://{modem} DHCP ✕" in pc.told[0][1]
+    assert pc.told[0][1].endswith(" → 192.168.1.1") == moves
 
 
 def test_only_an_answer_to_the_question_names_a_dhcp_server():

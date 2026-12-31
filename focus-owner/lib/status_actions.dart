@@ -1,4 +1,4 @@
-/// The StatusPage AppBar, its refresh action and the shared toast helper.
+/// The StatusPage actions, the log opener and the shared toast helper.
 ///
 /// Split out of status_page_state.dart to keep it under the 250-line cap. A
 /// `part` because the builders are library-private, same as the rest of the
@@ -10,31 +10,23 @@ part of 'main.dart';
 /// than re-reading the stored record: re-reading never acquired a location,
 /// so the fix age on the card never moved and the icon looked broken. While
 /// busy the icon is replaced by a spinner instead of silently greyed out.
-PreferredSizeWidget _statusAppBar({
+List<Widget> _statusActions({
   required bool busy,
   required Future<void> Function() onRefresh,
-}) {
-  return AppBar(
-    actions: [
-      if (busy)
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: AppProgress.small(),
-        )
-      else
-        IconButton(
-          onPressed: onRefresh,
-          icon: const Icon(Icons.refresh, semanticLabel: 'Refresh'),
-        ),
-      // The public browser demo has no sync.
-      if (!siteApp) const SyncActions(),
-      const Padding(
-        padding: EdgeInsets.only(right: AppSpacing.md),
-        child: KuhyCredit(size: 32, below: true),
-      ),
-    ],
-  );
-}
+}) => [
+  if (busy)
+    const Padding(
+      padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: AppProgress.small(),
+    )
+  else
+    IconButton(
+      onPressed: onRefresh,
+      icon: const Icon(Icons.refresh, semanticLabel: 'Refresh'),
+    ),
+  // The public browser demo has no sync.
+  if (!siteApp) const SyncActions(),
+];
 
 /// Opens the debug log over the status page.
 void _openLogPage(BuildContext context, List<EnforcementRecord> log) =>

@@ -1,4 +1,4 @@
-/// The two sync controls in the status page's app bar: Google sign-in and
+/// The two sync controls among the status page's actions: Google sign-in and
 /// the end-to-end passphrase (wake-alarm phone_app's lock button).
 ///
 /// Set once per install. Every successful sign-in or passphrase save pushes

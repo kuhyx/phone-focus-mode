@@ -183,9 +183,11 @@ class Uplink:
         day = self.pc.today().date().isoformat()
         if self.state.get("modem_told") == day or not (modem := self.pc.other_dhcp()):
             return
-        address = "" if modem == ROUTER else f" and set its address to {ROUTER}"
-        text = f"Open http://{modem} on the phone's Wi-Fi, switch DHCP off{address}. The PC does that job."
-        if self.pc.tell("Set up the new modem", text):
+        # One word per thing (utils/repo_contract): the page, DHCP crossed out,
+        # and the address to move the modem to when it holds another one.
+        address = "" if modem == ROUTER else f" → {ROUTER}"
+        text = f"http://{modem} DHCP ✕{address}"
+        if self.pc.tell("Modem", text):
             self.save(modem_told=day)
 
     def turn(self) -> None:

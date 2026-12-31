@@ -82,9 +82,7 @@ class _StatusPageState extends State<StatusPage> {
       }
     } on PlatformException catch (e) {
       if (!mounted) return;
-      setState(
-        () => _error = e.message ?? 'unreadable',
-      );
+      setState(() => _error = e.message ?? 'unreadable');
     }
   }
 
@@ -226,19 +224,23 @@ class _StatusPageState extends State<StatusPage> {
       onOpenLog: () => _openLogPage(context, _log),
     );
 
-    return Scaffold(
-      appBar: _statusAppBar(
-        busy: _busy,
-        onRefresh: () => _runNow(freshFix: true),
-      ),
+    return AppPage(
+      name: 'Focus Owner',
+      actions: [
+        ...widget.actions,
+        ..._statusActions(
+          busy: _busy,
+          onRefresh: () => _runNow(freshFix: true),
+        ),
+      ],
       // Laid out to fit one screen; scrolling is the safety net so the
       // last button is never clipped on a small display or large font.
       // SafeArea keeps the last action clear of the gesture/nav bar.
       body: SafeArea(
         top: false,
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: body,
+          padding: const EdgeInsets.all(AppSpacing.md).add(AppPage.room),
+          child: Column(children: [body, const KuhyCredit()]),
         ),
       ),
     );

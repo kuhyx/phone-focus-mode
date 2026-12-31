@@ -156,7 +156,7 @@ class _BuilderPageState extends State<BuilderPage> {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.all(AppSpacing.md).add(AppPage.room),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

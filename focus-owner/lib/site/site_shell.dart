@@ -49,7 +49,7 @@ class _ShellState extends State<_Shell> {
   /// dialogs stay on the phone.
   /// The semantics container keeps the phone's modal barrier from hiding the
   /// map and rules beside it from screen readers.
-  Widget _phoneScreen() => Semantics(
+  Widget _phoneScreen({List<Widget> actions = const []}) => Semantics(
     key: _phoneKey,
     container: true,
     explicitChildNodes: true,
@@ -59,8 +59,25 @@ class _ShellState extends State<_Shell> {
         home: StatusPage(
           key: ValueKey(widget.phone.revision),
           policy: SimDevicePolicy(widget.phone),
+          actions: actions,
           loadFocusPolicy: () async =>
               FocusPolicy.fromJson(widget.phone.config.toPolicy()),
+        ),
+      ),
+    ),
+  );
+
+  Widget _lockDemoButton() => AppTip(
+    word: 'Try',
+    demo: AppDemo.lock,
+    child: IconButton(
+      key: const Key('lock-demo-open'),
+      tooltip: 'Demo',
+      icon: const Icon(Icons.lock),
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          fullscreenDialog: true,
+          builder: (_) => LockDemo(phone: widget.phone),
         ),
       ),
     ),
@@ -85,51 +102,40 @@ class _ShellState extends State<_Shell> {
     final wide = MediaQuery.sizeOf(context).width >= kWide;
     const names = ['Phone', 'Map', 'Rules'];
     const icons = [Icons.smartphone, Icons.map, Icons.tune];
+    // In a narrow window the phone tab is a page of its own with its own
+    // actions, so the button joins those instead of lying over them.
+    final onPhone = !wide && _tab == 0;
     final side = IndexedStack(
       key: _sidesKey,
       index: wide ? (_tab == 2 ? 1 : 0) : _tab,
-      children: [if (!wide) _phoneScreen(), _map(), _builder()],
+      children: [
+        if (!wide) _phoneScreen(actions: [if (onPhone) _lockDemoButton()]),
+        _map(),
+        _builder(),
+      ],
     );
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Demo'),
-        actions: [
-          AppTip(
-            word: 'Try',
-            demo: AppDemo.lock,
-            child: IconButton(
-              key: const Key('lock-demo-open'),
-              icon: const Icon(Icons.lock),
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  fullscreenDialog: true,
-                  builder: (_) => LockDemo(phone: widget.phone),
+    return AppPage(
+      name: 'Demo',
+      actions: [if (!onPhone) _lockDemoButton()],
+      tabs: wide
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+              child: Center(
+                child: SegmentedButton<int>(
+                  segments: [
+                    for (var i = 1; i < 3; i++)
+                      ButtonSegment(
+                        value: i,
+                        label: Text(names[i]),
+                        icon: Icon(icons[i]),
+                      ),
+                  ],
+                  selected: {_tab == 2 ? 2 : 1},
+                  onSelectionChanged: (s) => setState(() => _tab = s.first),
                 ),
               ),
-            ),
-          ),
-        ],
-        bottom: wide
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(56),
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                  child: SegmentedButton<int>(
-                    segments: [
-                      for (var i = 1; i < 3; i++)
-                        ButtonSegment(
-                          value: i,
-                          label: Text(names[i]),
-                          icon: Icon(icons[i]),
-                        ),
-                    ],
-                    selected: {_tab == 2 ? 2 : 1},
-                    onSelectionChanged: (s) => setState(() => _tab = s.first),
-                  ),
-                ),
-              )
-            : null,
-      ),
+            )
+          : null,
       body: wide
           ? Row(
               children: [

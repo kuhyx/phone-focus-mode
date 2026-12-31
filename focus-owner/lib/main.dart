@@ -17,7 +17,7 @@ import 'package:focus_owner/sync/sync_actions.dart';
 import 'package:kuhy_credit/kuhy_credit.dart';
 import 'package:material_ui/material_ui.dart';
 
-part 'status_app_bar.dart';
+part 'status_actions.dart';
 part 'status_body.dart';
 part 'status_details.dart';
 part 'status_page_dialogs.dart';
@@ -71,7 +71,11 @@ class StatusPage extends StatefulWidget {
     super.key,
     this.policy = const DevicePolicy(),
     this.loadFocusPolicy = FocusPolicy.load,
+    this.actions = const [],
   });
+
+  /// More page actions; the browser demo adds its own.
+  final List<Widget> actions;
 
   final DevicePolicy policy;
 

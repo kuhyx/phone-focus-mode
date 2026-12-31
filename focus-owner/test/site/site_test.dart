@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:focus_owner/enforcement_record.dart';
 import 'package:focus_owner/policy.dart';
+import 'package:focus_owner/site/lock_demo.dart';
 import 'package:focus_owner/site/sim_phone.dart';
 import 'package:focus_owner/site/site_config.dart';
 import 'package:focus_owner/site/site_shell.dart';
@@ -109,14 +110,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('video'), findsOneWidget);
     expect(find.text('shortclips'), findsNothing);
-    await tester.tap(find.byKey(const Key('lock-demo-close')));
+    await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('lock-demo-close')), findsNothing);
+    expect(find.byType(LockDemo), findsNothing);
     await tester.tap(find.byKey(const Key('lock-demo-open')));
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.byKey(const Key('lock-demo-close')), findsNothing);
+    expect(find.byType(LockDemo), findsNothing);
     expect(phone.log, log);
   });
 }

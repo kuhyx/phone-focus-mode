@@ -24,10 +24,8 @@ class DebugLogPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Icon(Icons.receipt_long, semanticLabel: 'Enforcement log'),
-      ),
+    return AppPage(
+      name: 'Enforcement log',
       body: records.isEmpty
           ? const Center(
               child: Icon(
@@ -38,7 +36,7 @@ class DebugLogPage extends StatelessWidget {
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.all(AppSpacing.md).add(AppPage.room),
               itemCount: records.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, index) => _Entry(record: records[index]),

@@ -70,23 +70,13 @@ class _LockDemoState extends State<LockDemo> {
       },
       child: Focus(
         autofocus: true,
-        child: Scaffold(
-          appBar: AppBar(
-            leading: Center(
-              child: IconButton(
-                key: const Key('lock-demo-close'),
-                tooltip: 'Close',
-                icon: const Icon(Icons.close),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ),
-            title: const Text('Demo'),
-          ),
+        child: AppPage(
+          name: 'Demo',
           body: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
               child: ListView(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: const EdgeInsets.all(AppSpacing.md).add(AppPage.room),
                 children: [
                   Wrap(
                     spacing: AppSpacing.sm,
