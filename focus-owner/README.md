@@ -238,6 +238,8 @@ You plug in the lead, and the PC does the rest.
 - `UsbTether.kt` sets the block and cuts a live `USB` link.
 - `phone_link/standin.sh` turns `USB` on, since only the shell can do that.
 
+`phone_link/other_dhcp.py` tells you when you need to set up a new box.
+
 The PC tests all of this once, when it first finds the lead.
 The PC writes what it found to `~/.local/state/usb-uplink.json`.
 You can test it again.

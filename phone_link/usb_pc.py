@@ -16,6 +16,10 @@ SERIAL = "23181JEGR08034"
 LINK = f"{SERIAL}:15555"  # The phone link, for messages; everything else goes over the cable.
 APP = "com.kuhy.focus_owner"
 LINE = "enp6s0"
+ADDRESS, ROUTER = (
+    "192.168.1.43",
+    "192.168.1.1",
+)  # This PC's fixed address, and the modem's that it expects.
 NOTIFY = Path.home() / ".claude/scripts/phone_notify.sh"
 HOSTS = Path("/etc/hosts")
 LOCKED_HOSTS = Path("/usr/local/share/locked-hosts")
@@ -122,6 +126,13 @@ class Pc:
 
     def blocks_broken(self) -> str:
         return blocks_broken()
+
+    def other_dhcp(self) -> str:
+        """Return the address of a modem that gives out addresses too, "" when there is none."""
+        return (
+            run("sudo", "-n", "python3", "-m", "phone_link.other_dhcp", LINE, ADDRESS)
+            or ""
+        )
 
     def shell(self, command: str) -> str | None:
         return run("adb", "-s", SERIAL, "shell", command)

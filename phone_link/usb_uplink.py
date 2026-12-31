@@ -17,7 +17,7 @@ import os
 from collections.abc import Callable
 from pathlib import Path
 
-from phone_link.usb_pc import LINE, TEST_LIMIT_S, Pc
+from phone_link.usb_pc import LINE, ROUTER, TEST_LIMIT_S, Pc
 
 STATE = Path.home() / ".local/state/usb-uplink.json"
 STEP_S = 5
@@ -30,6 +30,7 @@ REMIND = (
     dt.date(2027, 1, 8),
 )  # Orange must be cancelled by 9 January.
 REMIND_HOUR = 18
+MODEM_EVERY_S = 600
 
 
 class Uplink:
@@ -41,6 +42,7 @@ class Uplink:
         self.sharing = False
         self.offline = 0
         self.said = ""
+        self.modem_at = 0.0  # When to look for a new modem again.
 
     def save(self, **more: object) -> None:
         self.state |= more
@@ -167,9 +169,23 @@ class Uplink:
         ):
             self.save(reminded=day)
 
+    def new_modem(self) -> None:
+        """Tell him once a day what to set in a new modem, for as long as it needs it."""
+        if self.pc.now() < self.modem_at:
+            return
+        self.modem_at = self.pc.now() + MODEM_EVERY_S
+        day = self.pc.today().date().isoformat()
+        if self.state.get("modem_told") == day or not (modem := self.pc.other_dhcp()):
+            return
+        address = "" if modem == ROUTER else f" and set its address to {ROUTER}"
+        text = f"Open http://{modem} on the phone's Wi-Fi, switch DHCP off{address}. The PC does that job."
+        if self.pc.tell("Set up the new modem", text):
+            self.save(modem_told=day)
+
     def turn(self) -> None:
         """One round of the service."""
         self.step()
+        self.new_modem()
         if self.state.get("told") is False:
             self.save(told=self.pc.tell(*self.state["message"]))
         if (

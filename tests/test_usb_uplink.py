@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from phone_link import usb_pc, usb_uplink
+from phone_link import other_dhcp, usb_pc, usb_uplink
 from phone_link.usb_pc import blocks_broken
 from phone_link.usb_uplink import Uplink
 
@@ -53,6 +53,11 @@ class FakePc:
 
     def online(self, nic):
         return not self.dead if nic == usb_uplink.LINE else True
+
+    modem = ""
+
+    def other_dhcp(self):
+        return self.modem
 
     def blocks_broken(self):
         return self.broken
@@ -213,3 +218,39 @@ def test_the_blocks_must_be_whole_locked_and_used(tmp_path, monkeypatch):
     hosts.write_text("0.0.0.0 one.com\n")
     locked.write_text("0.0.0.0 one.com\n")
     assert "only 1 sites" in blocks_broken(hosts, locked, lambda _site: True)
+
+
+@pytest.mark.parametrize(
+    ("modem", "moves"), [("192.168.1.1", False), ("192.168.0.1", True)]
+)
+def test_a_new_modem_is_told_once_a_day_until_it_is_set_up(tmp_path, modem, moves):
+    pc = FakePc(cable=False)
+    pc.modem = modem
+    up = uplink(tmp_path, pc)
+    for hour in range(48):
+        pc.modem = modem if hour < 30 else ""
+        up.turn()
+        pc.sleep(3600)
+    assert [title for title, _ in pc.told] == ["Set up the new modem"] * 2
+    assert f"http://{modem} " in pc.told[0][1]
+    assert ("set its address" in pc.told[0][1]) == moves
+
+
+def test_only_an_answer_to_the_question_names_a_dhcp_server():
+    offer = (
+        other_dhcp.question(b"abcd")[:240]
+        + b"\x35\x01\x02\x00\x36\x04\xc0\xa8\x00\x01\xff"
+    )
+    packet = (
+        b"\x45"
+        + bytes(8)
+        + b"\x11"
+        + bytes(10)
+        + b"\x00\x43\x00\x44"
+        + bytes(4)
+        + offer
+    )
+    assert other_dhcp.server(packet, b"abcd") == "192.168.0.1"
+    assert not other_dhcp.server(packet, b"efgh")
+    assert not other_dhcp.server(b"", b"abcd")
+    assert not other_dhcp.server(packet[:250], b"abcd")
