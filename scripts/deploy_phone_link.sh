@@ -15,7 +15,7 @@ set -euo pipefail
 readonly LIVE_DIR="${PHONE_LINK_LIVE_DIR:-$HOME/src/phone-focus-mode}"
 readonly SITE="$HOME/services/gitea/sites/phone.kuhy.duckdns.org.caddy"
 readonly UNIT="phone-link.service"
-readonly USB_UNIT="usb-window-watch.service" # Judges the one-hour USB test, then ends by itself.
+readonly USB_UNIT="usb-uplink.service" # Internet over the phone's cable while the PC's own line is dead.
 readonly URL="https://phone.kuhy.duckdns.org/link"
 
 die() {
@@ -33,9 +33,18 @@ publish_site() {
     caddy reload || die "Caddy did not reload"
 }
 
+# How the PC uses the phone's USB network. Its metric beats a dead line's 100, and it has no IPv6, as the line has none:
+# the hosts file blocks most sites for IPv4 only.
+usb_network() {
+    nmcli -t -f NAME connection show | grep -qx phone-usb || nmcli connection add type ethernet con-name phone-usb ifname '*' >/dev/null
+    nmcli connection modify phone-usb match.driver cdc_ncm ipv4.route-metric 50 ipv4.dns-priority 50 \
+        ipv6.method disabled connection.autoconnect-priority 10
+}
+
 health_check() {
     local status _
     systemctl --user is-active --quiet "$UNIT" || die "$UNIT is not active"
+    systemctl --user is-active --quiet "$USB_UNIT" || die "$USB_UNIT is not active"
     # Unsigned but marked as the phone: the service itself must say 404. A
     # dead service gives 502, and a first certificate takes a few seconds.
     for _ in {1..20}; do
@@ -58,8 +67,8 @@ main() {
         systemctl --user enable --quiet "$UNIT"
         systemctl --user restart "$UNIT"
         systemctl --user enable --quiet "$USB_UNIT"
-        # A restart in the middle of the test would spoil it.
-        systemctl --user start "$USB_UNIT"
+        usb_network || die "NetworkManager refuses the USB network"
+        systemctl --user restart "$USB_UNIT" # In the middle of its test, it cleans up and starts again.
         publish_site
     fi
     health_check

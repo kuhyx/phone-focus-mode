@@ -15,7 +15,6 @@ class _StatusBody extends StatelessWidget {
     required this.onSetHome,
     required this.onLockVpn,
     required this.onOpenAccounts,
-    required this.usb,
     required this.onRefreshLocation,
     required this.hasHome,
     this.log = const [],
@@ -32,8 +31,6 @@ class _StatusBody extends StatelessWidget {
 
   /// Shown only without the role: the one thing that he has to do himself.
   final Future<void> Function() onOpenAccounts;
-
-  final UsbTether usb;
 
   /// Re-acquires a location fix; the card's location rows tap into it.
   final Future<void> Function() onRefreshLocation;
@@ -103,7 +100,6 @@ class _StatusBody extends StatelessWidget {
             key: Key('policy-loading'),
             semanticsLabel: 'Policy loading',
           ),
-        _UsbCard(usb),
         const SizedBox(height: AppSpacing.md),
         _ActionGrid(
           children: [

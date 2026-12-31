@@ -220,40 +220,28 @@ You take the phone to the new home first:
 adb shell am broadcast -n com.kuhy.focus_owner/.AdbReceiver -a com.kuhy.focus_owner.action.MOVE_HOME
 ```
 
-## You use USB for a while
+## The PC can use the phone's net by USB
 
-The app can let a PC use the phone's net by `USB`.
-You get two windows, and you can start each window once.
+The app lets one PC use the phone's net by `USB`.
+The app sets no end date for this.
+That PC blocks the same sites on each link, with its hosts file.
+You plug in the lead, and the PC does the rest.
 
-- The test window lasts 60 minutes.
-- The switch window lasts 10 days at most, from a date you set.
-
-You start a window by hand on the app's page.
-The app ends the window when the time is up.
-You can end it first with the button `nju works, block now`.
-You can move the date to a later day, but not back.
-You can set the hours of each day.
-You must do both before you start the switch window.
-The app blocks `Wi-Fi` and `Bluetooth` in a window, at home and on trips.
-
-You set up the two windows once, from the PC:
-
-```bash
-adb shell am broadcast -n com.kuhy.focus_owner/.AdbReceiver -a com.kuhy.focus_owner.action.SETUP_USB --es from 2027-02-09
-```
-
-The app keeps the windows in a file.
-The app blocks `USB` too when it can not read that file.
-
-- `UsbWindows.kt` holds the rules, and has a test for each.
-- It counts the time since the phone's start, not the clock's time.
-- The switch date needs the time from the net.
-- `UsbTether.kt` sets the block and shows you the time left.
-- It cuts a live `USB` link when a window ends.
+- `phone_link/usb_uplink.py` runs on the PC and tests the PC's own line.
+- It asks the app for a lease when that line is dead.
+- It does not ask when its site blocks do not work.
+- The lease lasts 2 minutes, and the PC asks again all the time.
+- The PC gives the lease back when its line works again.
+- The app cuts `USB` when the PC does not ask.
+- The app blocks `Wi-Fi` and `Bluetooth` all that time, at home and on trips.
+- `UsbLease.kt` holds the rule, and counts from the phone's start, not by the clock.
+- `UsbTether.kt` sets the block and cuts a live `USB` link.
 - `phone_link/standin.sh` turns `USB` on, since only the shell can do that.
 
-A new start of the phone ends the script.
-The PC then starts the script again through the lead, with no net.
+The PC tests all of this once, when it first finds the lead.
+The PC writes what it found to `~/.local/state/usb-uplink.json`.
+You can test it again.
+You move that file and start `usb-uplink.service` again.
 
 ## The app has lost its role
 

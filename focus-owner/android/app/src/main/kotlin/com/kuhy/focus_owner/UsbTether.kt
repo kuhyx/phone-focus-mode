@@ -11,20 +11,16 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.SystemClock
 import android.provider.Settings
-import android.util.AtomicFile
 import android.util.Log
-import java.io.File
 import java.net.NetworkInterface
-import java.time.LocalDate
-import java.time.ZoneId
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Keeps [UsbWindows] on the phone and carries it out, also without the device-owner role.
+ * Blocks tethering at home, and carries out the PC's [UsbLease], also without the device-owner role.
  *
  * Measured on his Pixel 6a with Android 17 (2026-12-30): with [SUPPORTED] 0, Android refuses to start tethering of any
  * kind, but the adb shell can still put USB into its network mode, and a running one goes on. So that setting is the
- * block, phone_link/standin.sh starts USB in a window, and [cut] ends it from here, with no script needed.
+ * block, phone_link/standin.sh starts USB during a lease, and [cut] ends it from here, with no script needed.
  */
 internal object UsbTether {
     private const val SUPPORTED = "tether_supported"
@@ -35,38 +31,30 @@ internal object UsbTether {
 
     /** Whether the last pass did not prove that he is away. */
     private const val KEY_AT_HOME = "tether_at_home"
-    private const val KEY_RUNNING = "usb_window_running"
-    private const val SAVE_MS = 60_000L
+    private const val KEY_LEASE_BOOT = "usb_lease_boot"
+    private const val KEY_LEASE_UNTIL = "usb_lease_until"
+    private const val KEY_RUNNING = "usb_lease_running"
     private const val CHANNEL_ID = "focus_usb"
     private const val NOTIFICATION_ID = 3
     private val cutting = AtomicBoolean(false)
 
     /**
-     * What the screen and the script ask. [windows] is null without a readable state. [toCut] names kinds that run
-     * although they are blocked, from before he came home: this app may not stop those, but the script may.
+     * What the script asks. [toCut] names kinds that run although they are blocked, from before he came home: this app
+     * may not stop those, but the script may.
      */
-    data class Now(val windows: UsbWindows?, val open: Boolean, val toCut: List<String>)
+    data class Now(val open: Boolean, val toCut: List<String>)
 
-    /** Closes what is over, and brings the phone's settings, the alarm and the notification in line. */
+    /** Brings the phone's settings, the alarm and the notification in line with the lease. */
     @Synchronized
     fun check(context: Context): Now {
-        val now = clocks(context)
-        val saved = load(context)
-        val windows = saved?.at(now)
-        val before = saved?.run
-        val run = windows?.run
-        if (windows != null && before != null &&
-            (run == null || run.boot != before.boot || run.elapsedMs - before.elapsedMs >= SAVE_MS)
-        ) {
-            save(context, windows)
-        }
-        val open = windows?.open(now) ?: false
-        val blocked = run != null || prefs(context).getBoolean(KEY_AT_HOME, true)
+        val leftMs = leftMs(context)
+        val open = leftMs > 0
+        val blocked = open || prefs(context).getBoolean(KEY_AT_HOME, true)
         val running = running(context)
         block(context, blocked, open, running)
-        windows?.nextChangeMs(now)?.let { alarm(context, now.elapsedMs + it) }
-        tell(context, run, open)
-        return Now(windows, open, if (blocked) toCut(running) else emptyList())
+        if (open) alarm(context, SystemClock.elapsedRealtime() + leftMs)
+        tell(context, open)
+        return Now(open, if (blocked) toCut(running) else emptyList())
     }
 
     /** After each pass. */
@@ -75,50 +63,25 @@ internal object UsbTether {
         return check(context)
     }
 
-    /** One of the changes that [UsbWindows] allows; false if it does not. */
+    /** Only [AdbReceiver] calls this: [on] starts the lease or makes it last its full length again, else it ends now. */
     @Synchronized
-    fun change(context: Context, how: UsbWindows.(Clocks, ZoneId) -> UsbWindows?): Boolean {
-        val now = clocks(context)
-        val changed = load(context)?.at(now)?.how(now, ZoneId.systemDefault()) ?: return false
-        save(context, changed)
+    fun lease(context: Context, on: Boolean) {
+        val wasOpen = leftMs(context) > 0
+        prefs(context).edit()
+            .putInt(KEY_LEASE_BOOT, boot(context))
+            .putLong(KEY_LEASE_UNTIL, if (on) SystemClock.elapsedRealtime() + UsbLease.LENGTH_MS else 0)
+            .apply()
         check(context)
         // The script sleeps until this tag is logged, or for 20 s.
-        Log.i(BannedApps.WAKE_TAG, "usb window changed")
-        return true
+        if (on != wasOpen) Log.i(BannedApps.WAKE_TAG, "usb lease ${if (on) "on" else "off"}")
     }
 
-    /** Only [AdbReceiver] asks this, and only while there is no readable state: it must not give a used window back. */
-    @Synchronized
-    fun setUp(context: Context, switchFrom: LocalDate): Boolean {
-        if (load(context) != null) return false
-        save(context, UsbWindows(switchFrom))
-        check(context)
-        return true
-    }
+    private fun leftMs(context: Context): Long = prefs(context)
+        .let { UsbLease(it.getInt(KEY_LEASE_BOOT, -1), it.getLong(KEY_LEASE_UNTIL, 0)) }
+        .leftMs(boot(context), SystemClock.elapsedRealtime())
 
-    fun switchDue(context: Context, windows: UsbWindows): Boolean =
-        windows.switchDue(clocks(context), ZoneId.systemDefault())
-
-    /** Missing, cut off or changed into nonsense: all of it is null, and null allows nothing. */
-    private fun load(context: Context): UsbWindows? =
-        runCatching { UsbWindows.parse(String(file(context).readFully())) }.getOrNull()
-
-    private fun save(context: Context, windows: UsbWindows) {
-        val file = file(context)
-        val out = file.startWrite()
-        runCatching { out.write(windows.toJson().toByteArray()) }
-            .onSuccess { file.finishWrite(out) }
-            .onFailure { file.failWrite(out); throw it }
-    }
-
-    private fun file(context: Context) = AtomicFile(File(context.filesDir, "usb_windows.json"))
-
-    private fun clocks(context: Context) = Clocks(
-        boot = Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0),
-        elapsedMs = SystemClock.elapsedRealtime(),
-        wallMs = System.currentTimeMillis(),
-        networkMs = runCatching { SystemClock.currentNetworkTimeClock().millis() }.getOrNull(),
-    )
+    private fun boot(context: Context) =
+        Settings.Global.getInt(context.contentResolver, Settings.Global.BOOT_COUNT, 0)
 
     private fun block(context: Context, blocked: Boolean, open: Boolean, running: List<String>) {
         val resolver = context.contentResolver
@@ -174,53 +137,43 @@ internal object UsbTether {
 
     private fun alarm(context: Context, atElapsedMs: Long) {
         val pending = PendingIntent.getBroadcast(
-            context, 0, Intent(context, UsbWindowAlarm::class.java),
+            context, 0, Intent(context, UsbLeaseAlarm::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         runCatching {
             context.getSystemService(AlarmManager::class.java)
                 .setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, atElapsedMs, pending)
-        }.onFailure { Log.w(FocusDeviceAdminReceiver.TAG, "no alarm for the end of the USB window", it) }
+        }.onFailure { Log.w(FocusDeviceAdminReceiver.TAG, "no alarm for the end of the USB lease", it) }
     }
 
-    /** The time left while USB is open, and one that stays when the window is over. */
-    private fun tell(context: Context, run: UsbRun?, open: Boolean) {
-        val wasRunning = prefs(context).getBoolean(KEY_RUNNING, false)
-        if (run == null && !wasRunning) return
-        if ((run != null) != wasRunning) prefs(context).edit().putBoolean(KEY_RUNNING, run != null).apply()
+    /** One that stays while the PC is on the phone's internet, and one when that is over. */
+    private fun tell(context: Context, open: Boolean) {
+        if (open == prefs(context).getBoolean(KEY_RUNNING, false)) return
+        prefs(context).edit().putBoolean(KEY_RUNNING, open).apply()
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "USB", NotificationManager.IMPORTANCE_DEFAULT),
         )
         val note = Notification.Builder(context, CHANNEL_ID)
-            .setOnlyAlertOnce(run != null)
+            .setSmallIcon(if (open) R.drawable.ic_usb else android.R.drawable.ic_lock_lock)
+            .setContentTitle(if (open) "USB" else "Blocked")
+            .setOngoing(open)
             .setContentIntent(
                 PendingIntent.getActivity(
                     context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
                 ),
             )
-        if (run == null) {
-            note.setSmallIcon(android.R.drawable.ic_lock_lock).setContentTitle("Blocked")
-        } else {
-            note.setSmallIcon(if (open) R.drawable.ic_usb else android.R.drawable.ic_lock_lock)
-                .setContentTitle(if (open) "USB" else "Paused")
-                .setOngoing(true)
-                .setShowWhen(true)
-                .setWhen(System.currentTimeMillis() + run.leftMs)
-                .setUsesChronometer(true)
-                .setChronometerCountDown(true)
-        }
         // Another id for the end, so that it sounds even though the running one was already there.
-        if (run == null) manager.cancel(NOTIFICATION_ID)
-        manager.notify(if (run == null) NOTIFICATION_ID + 1 else NOTIFICATION_ID, note.build())
+        manager.cancel(if (open) NOTIFICATION_ID + 1 else NOTIFICATION_ID)
+        manager.notify(if (open) NOTIFICATION_ID else NOTIFICATION_ID + 1, note.build())
     }
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(EnforcementRunner.PREFS_NAME, Context.MODE_PRIVATE)
 }
 
-/** Fires when a window ends or its daily hours begin or end. */
-class UsbWindowAlarm : BroadcastReceiver() {
+/** Fires when the lease runs out. */
+class UsbLeaseAlarm : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         UsbTether.check(context.applicationContext)
     }

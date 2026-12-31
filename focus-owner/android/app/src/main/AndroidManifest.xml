@@ -163,9 +163,9 @@
             android:exported="true"
             android:permission="android.permission.DUMP" />
 
-        <!-- The end of a USB tethering window, see UsbTether. -->
+        <!-- The end of a USB lease, see UsbTether. -->
         <receiver
-            android:name=".UsbWindowAlarm"
+            android:name=".UsbLeaseAlarm"
             android:exported="false" />
 
         <!-- What the PC asks through adb; only the shell holds DUMP. See AdbReceiver. -->

@@ -1,0 +1,11 @@
+[Unit]
+Description=Internet over the phone's USB cable while the PC's own line is dead (phone_link/usb_uplink.py)
+
+[Service]
+WorkingDirectory=%h/src/phone-focus-mode
+ExecStart=/usr/bin/python3 -m phone_link.usb_uplink
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -4,7 +4,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.util.Log
-import java.time.LocalDate
 
 /**
  * What the PC may ask of this app through adb. The manifest requires DUMP, which the shell holds and no app he installs
@@ -20,16 +19,10 @@ class AdbReceiver : BroadcastReceiver() {
                 RUN -> EnforcementService.start(context.applicationContext)
                 // The service does it: a fix takes up to 20 s and needs its location type.
                 MOVE_HOME -> EnforcementService.start(context.applicationContext, freshFix = true, moveHome = true)
-                SETUP_USB -> setUpUsb(context, intent)
+                USB_LEASE -> UsbTether.lease(context.applicationContext, intent.getBooleanExtra("on", false))
                 else -> Log.w(FocusDeviceAdminReceiver.TAG, "adb: unexpected ${intent.action}")
             }
         }.onFailure { Log.w(FocusDeviceAdminReceiver.TAG, "adb: ${intent.action} refused", it) }
-    }
-
-    private fun setUpUsb(context: Context, intent: Intent) {
-        val from = LocalDate.parse(intent.getStringExtra("from") ?: "2027-02-09")
-        val done = UsbTether.setUp(context.applicationContext, from)
-        Log.w(FocusDeviceAdminReceiver.TAG, "adb: USB windows, switch from $from: ${if (done) "set up" else "there already"}")
     }
 
     companion object {
@@ -39,7 +32,7 @@ class AdbReceiver : BroadcastReceiver() {
         /** Home becomes the place where the phone is now. */
         const val MOVE_HOME = "com.kuhy.focus_owner.action.MOVE_HOME"
 
-        /** Makes the two USB windows of [UsbWindows], unless there are any; `--es from 2027-02-09` is the switch date. */
-        const val SETUP_USB = "com.kuhy.focus_owner.action.SETUP_USB"
+        /** `--ez on true`: the PC's own internet is dead and its site blocks hold, see [UsbLease]. */
+        const val USB_LEASE = "com.kuhy.focus_owner.action.USB_LEASE"
     }
 }

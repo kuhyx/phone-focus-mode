@@ -56,7 +56,7 @@ class StandInTest {
     }
 
     @Test
-    fun `an open USB window and tethering to end are printed`() {
+    fun `an open USB lease and tethering to end are printed`() {
         assertEquals(
             listOf("owner 1", "list 1", "usb 1", "cut wifi", "end"),
             StandInList.lines(owner = true, hide = emptySet(), usb = true, cut = listOf("wifi")),
