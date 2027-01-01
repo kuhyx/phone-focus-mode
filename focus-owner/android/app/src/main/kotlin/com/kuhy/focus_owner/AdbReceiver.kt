@@ -19,6 +19,8 @@ class AdbReceiver : BroadcastReceiver() {
                 RUN -> EnforcementService.start(context.applicationContext)
                 // The service does it: a fix takes up to 20 s and needs its location type.
                 MOVE_HOME -> EnforcementService.start(context.applicationContext, freshFix = true, moveHome = true)
+                // Not when the watcher is down: no answer makes the script start it again.
+                STATE -> if (HomeWatchService.running) resultData = StandInList.answer(context.applicationContext)
                 USB_LEASE -> UsbTether.lease(context.applicationContext, intent.getBooleanExtra("on", false))
                 else -> Log.w(FocusDeviceAdminReceiver.TAG, "adb: unexpected ${intent.action}")
             }
@@ -28,6 +30,9 @@ class AdbReceiver : BroadcastReceiver() {
     companion object {
         /** `adb shell am broadcast -n com.kuhy.focus_owner/.AdbReceiver -a <action>` */
         const val RUN = "com.kuhy.focus_owner.action.RUN"
+
+        /** The answer carries what standin.sh reads, see [StandInList.answer]. */
+        const val STATE = "com.kuhy.focus_owner.action.STATE"
 
         /** Home becomes the place where the phone is now. */
         const val MOVE_HOME = "com.kuhy.focus_owner.action.MOVE_HOME"

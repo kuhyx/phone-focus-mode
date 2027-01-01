@@ -105,7 +105,7 @@ class HomeWatchService : Service() {
         return START_STICKY
     }
 
-    /** Read by phone_link/standin.sh; see [StandInList]. */
+    /** For a look by hand, see [StandInList]. Each such dump makes Android wake all frozen apps for 10 s. */
     override fun dump(fd: FileDescriptor?, writer: PrintWriter, args: Array<out String>?) =
         StandInList.lines(applicationContext).forEach(writer::println)
 
@@ -269,7 +269,8 @@ class HomeWatchService : Service() {
 
         /** In-process flag; resets with the process, which is exactly when a restart is due. */
         @Volatile
-        private var running = false
+        internal var running = false
+            private set
 
         /** The PC's way to this phone; it lives here because this service always runs. */
         @Volatile

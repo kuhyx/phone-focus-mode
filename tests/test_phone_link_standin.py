@@ -76,7 +76,8 @@ def test_an_empty_store_sends_nothing(tmp_path):
 # `refusals` how often Android still refuses the role after the last account is gone, `is_off` the apps switched off.
 FAKES = {
     "dumpsys": """case "$1" in
-activity) if [ -e "$PHONE/role" ]; then echo 'owner 1'; cat "$PHONE/tether" 2>/dev/null; elif [ -e "$PHONE/app" ]; then cat "$PHONE/answer"; fi ;;
+activity) echo dump >>"$PHONE/dumps"
+if [ -e "$PHONE/role" ]; then echo 'owner 1'; cat "$PHONE/tether" 2>/dev/null; elif [ -e "$PHONE/app" ]; then cat "$PHONE/answer"; fi ;;
 account) echo "  Accounts: $(cat "$PHONE/accounts")" ;;
 esac""",
     "pm": """case "$1" in
@@ -95,7 +96,13 @@ else touch "$PHONE/role"; echo Success; fi""",
     "sleep": """echo "$1" >>"$PHONE/turns"; n=$(wc -l <"$PHONE/turns")
 [ ! -e "$PHONE/at$n" ] || . "$PHONE/at$n"
 [ "$n" -lt 9 ] || kill -9 $PPID""",
-    "am": "",
+    # An app from before the action STATE, or one whose service is down, answers without data.
+    "am": """case "$*" in *action.STATE) ;; *) exit ;; esac
+echo 'Broadcasting: Intent { act=com.kuhy.focus_owner.action.STATE }'
+[ -e "$PHONE/state" ] || { echo 'Broadcast completed: result=0'; exit; }
+echo 'Broadcast completed: result=0, data="'
+if [ -e "$PHONE/role" ]; then echo 'owner 1'; else sed 's/^ *//' "$PHONE/answer"; fi
+echo '"' """,
     "appops": "",
     "settings": """cat "$PHONE/wifi_on" """,
     "svc": """if [ "$1" = wifi ]; then echo "wifi $2" >>"$PHONE/calls"; [ "$2" = disable ]; echo $? >"$PHONE/wifi_on"; exit 0; fi
@@ -144,6 +151,18 @@ BLOCKED = ["suspend com.a", "off com.a", "suspend com.b", "off com.b"]
 def test_without_the_role_the_apps_are_blocked_and_leave_the_launcher(phone):
     assert run(phone) == BLOCKED
     assert held(phone) == ["com.a", "com.b"]
+
+
+def test_the_app_is_asked_without_a_dump_as_that_wakes_all_frozen_apps(phone):
+    (phone / "state").touch()
+    (phone / "at2").write_text(r"""printf 'owner 0\nlist 1\nhide com.b\nend\n' >"$PHONE/answer" """)
+    assert run(phone) == [*BLOCKED, "unsuspend com.a", "on com.a"]
+    assert not (phone / "dumps").exists()
+
+
+def test_an_app_that_does_not_know_the_question_is_dumped(phone):
+    assert run(phone) == BLOCKED
+    assert (phone / "dumps").exists()
 
 
 def test_an_app_that_the_pass_allows_again_is_freed(phone):

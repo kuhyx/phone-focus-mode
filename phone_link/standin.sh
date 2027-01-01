@@ -38,7 +38,17 @@ log() { echo "$(date '+%m-%d %H:%M:%S') $*" >>"$DIR/log"; }
 # One notification, replaced by the next: he sees when to wait and when he may add his accounts again.
 tell() { cmd notification post -S bigtext -t Focuser focus_standin "$1" >/dev/null 2>&1; }
 
-ask() { dumpsys activity service $APP/.HomeWatchService 2>/dev/null | sed 's/^ *//; s/\r$//'; }
+# What the app says. By broadcast, as any `dumpsys activity service` makes Android wake all frozen apps of the phone, and
+# it freezes them only 10 s later: measured on 2027-01-01, that kept each of them running for half of the time.
+ask() {
+	answer=$(am broadcast -n $APP/.AdbReceiver -a $APP.action.STATE 2>/dev/null | sed -n '/^owner /,/^end$/p')
+	if [ -n "$answer" ]; then
+		echo "$answer"
+	else
+		# An older app, or its service is down.
+		dumpsys activity service $APP/.HomeWatchService 2>/dev/null | sed 's/^ *//; s/\r$//'
+	fi
+}
 
 accounts() { dumpsys account 2>/dev/null | sed -n 's/^ *Accounts: \([0-9]*\).*/\1/p' | awk '{ n += $1 } END { print n + 0 }'; }
 

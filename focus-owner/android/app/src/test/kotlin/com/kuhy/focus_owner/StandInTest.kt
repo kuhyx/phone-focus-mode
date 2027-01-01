@@ -23,6 +23,11 @@ class StandInTest {
     }
 
     @Test
+    fun `the answer to the shell has each line on its own between the quotes`() {
+        assertEquals("\nowner 0\nend\n", StandInList.answer(listOf("owner 0", "end")))
+    }
+
+    @Test
     fun `no pass yet is not the same as nothing to hide`() {
         assertEquals(listOf("owner 0", "list 0", "usb 0", "end"), StandInList.lines(owner = false, hide = null))
         assertEquals(listOf("owner 0", "list 1", "usb 0", "end"), StandInList.lines(owner = false, hide = emptySet()))

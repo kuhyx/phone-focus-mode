@@ -14,8 +14,8 @@ import android.util.Log
 internal enum class Blocks { HOLD, PENDING, OPEN }
 
 /**
- * What a pass wants hidden while the app has no role to hide it. phone_link/standin.sh on the phone reads it from
- * `dumpsys activity service HomeWatchService` and blocks those apps, so a lost role no longer means that all is open.
+ * What a pass wants hidden while the app has no role to hide it. phone_link/standin.sh on the phone asks for it with
+ * [AdbReceiver.STATE] and blocks those apps, so a lost role no longer means that all is open.
  */
 internal object StandInList {
     private const val KEY = "stand_in_hide"
@@ -76,6 +76,11 @@ internal object StandInList {
             tether.open, tether.toCut,
         )
     }
+
+    /** As one text, with each line on its own: `am broadcast` prints it between quotes, after words of its own. */
+    fun answer(context: Context): String = answer(lines(context))
+
+    internal fun answer(lines: List<String>): String = lines.joinToString("\n", prefix = "\n", postfix = "\n")
 
     private fun saved(context: Context): Set<String>? = prefs(context).getStringSet(KEY, null)
 
