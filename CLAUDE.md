@@ -14,6 +14,6 @@ shut (a restart on mobile data), `~/.claude/scripts/phone_test.sh` tests an app 
 - nightly: `scripts/nightly.sh`
 - test-changed: `scripts/test_changed.sh`
 - lint: n/a: dropped (kuhy, 2026-11-27)
-- coverage: n/a: dropped (kuhy, 2026-11-27)
-- coverage-gaps: n/a: dropped (kuhy, 2026-11-27)
+- coverage: `python3 -m pytest -q --cov --cov-branch --cov-report=xml`
+- coverage-gaps: `coverage-gaps coverage.xml`
 - deploy: `scripts/deploy_owner.sh` | focus-owner release build onto kuhy's app store (no phone attached), health = the store serves it
