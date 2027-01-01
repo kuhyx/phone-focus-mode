@@ -56,18 +56,14 @@ class _Entry extends StatelessWidget {
     return AppCard(
       padding: EdgeInsets.zero,
       child: ExpansionTile(
-        title: Row(
+        // Wraps, so large text moves to a new line and does not overflow.
+        title: Wrap(
+          spacing: AppSpacing.sm,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(_clock(r.timestamp), style: const TextStyle(fontSize: 12)),
-            const SizedBox(width: AppSpacing.sm),
             GlyphIcon(reasonGlyph(r), spoken: r.explanation, size: 22),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: DistanceValue(r),
-              ),
-            ),
+            DistanceValue(r),
           ],
         ),
         children: [

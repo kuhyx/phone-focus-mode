@@ -3,6 +3,7 @@
 import 'package:design_system/testing.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:focus_owner/debug_log_page.dart';
 import 'package:focus_owner/device_policy.dart';
 import 'package:focus_owner/main.dart';
 import 'package:focus_owner/policy.dart';
@@ -69,6 +70,9 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  // A tap that misses would leave a view unaudited.
+  WidgetController.hitTestWarningShouldBeFatal = true;
+
   testWidgets('a phone that cannot be read holds WCAG AAA', (tester) async {
     _fake(null);
     await _show(tester, _page());
@@ -101,10 +105,21 @@ void main() {
 
     await _tap(tester, find.byKey(const Key('hidden-list')));
     await expectWcagAaa(tester);
-    await tester.tapAt(const Offset(10, 10));
+    tester.state<NavigatorState>(find.byType(Navigator).last).pop();
     await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
 
     await _tap(tester, find.byKey(const Key('row-debug')));
+    expect(find.byType(DebugLogPage), findsOneWidget);
+    await expectWcagAaa(tester);
+
+    await _tap(tester, find.byType(ExpansionTile).first);
+    await expectWcagAaa(tester);
+  });
+
+  testWidgets('the empty log holds WCAG AAA', (tester) async {
+    await _show(tester, const FocusOwnerApp(home: DebugLogPage(records: [])));
+    expect(find.byKey(const Key('log-empty')), findsOneWidget);
     await expectWcagAaa(tester);
   });
 
