@@ -82,7 +82,7 @@ class _Age extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colour = stale
-        ? AppPalette.danger
+        ? context.statusColors.danger
         : Theme.of(context).colorScheme.onSurfaceVariant;
     return Semantics(
       label: stale ? 'last pass over 30 minutes ago' : 'last pass',

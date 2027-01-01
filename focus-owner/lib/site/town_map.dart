@@ -4,14 +4,46 @@ library;
 import 'dart:math';
 
 import 'package:design_system/design_system.dart';
+import 'package:flutter/services.dart';
 import 'package:focus_owner/site/sim_phone.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The drawn map with the home zone and the phone on it.
-class TownMap extends StatelessWidget {
+class TownMap extends StatefulWidget {
   const TownMap({required this.phone, super.key});
 
   final SimPhone phone;
+
+  @override
+  State<TownMap> createState() => _TownMapState();
+}
+
+class _TownMapState extends State<TownMap> {
+  bool _focused = false;
+
+  /// How far one arrow key carries the phone, in the town's metres.
+  static const double _step = 40;
+
+  void _carry(double x, double y) => widget.phone.change(
+    () => widget.phone.position = Point(
+      x.clamp(0, townSize.x),
+      y.clamp(0, townSize.y),
+    ),
+  );
+
+  Map<ShortcutActivator, VoidCallback> get _arrows {
+    final at = widget.phone.position;
+    return {
+      const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+          _carry(at.x - _step, at.y),
+      const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+          _carry(at.x + _step, at.y),
+      const SingleActivator(LogicalKeyboardKey.arrowUp): () =>
+          _carry(at.x, at.y - _step),
+      const SingleActivator(LogicalKeyboardKey.arrowDown): () =>
+          _carry(at.x, at.y + _step),
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,32 +53,37 @@ class TownMap extends StatelessWidget {
         builder: (context, box) {
           void move(Offset at) {
             final scale = townSize.x / box.maxWidth;
-            phone.change(
-              () => phone.position = Point(
-                (at.dx * scale).clamp(0, townSize.x),
-                (at.dy * scale).clamp(0, townSize.y),
-              ),
-            );
+            _carry(at.dx * scale, at.dy * scale);
           }
 
           Offset? last;
+          final map = GestureDetector(
+            key: const Key('town-map'),
+            onTapUp: (d) => move(d.localPosition),
+            onPanUpdate: (d) => last = d.localPosition,
+            onPanEnd: (_) {
+              if (last != null) move(last!);
+            },
+            child: CustomPaint(
+              size: Size.infinite,
+              painter: _TownPainter(
+                position: widget.phone.position,
+                home: widget.phone.home,
+                radius: widget.phone.config.radiusM.toDouble(),
+                hysteresis: widget.phone.config.hysteresisM.toDouble(),
+                ring: _focused ? Theme.of(context).colorScheme.primary : null,
+              ),
+            ),
+          );
           return Semantics(
-            label: 'Map of an invented town. Tap to move the phone.',
-            child: GestureDetector(
-              key: const Key('town-map'),
-              onTapUp: (d) => move(d.localPosition),
-              onPanUpdate: (d) => last = d.localPosition,
-              onPanEnd: (_) {
-                if (last != null) move(last!);
-              },
-              child: CustomPaint(
-                size: Size.infinite,
-                painter: _TownPainter(
-                  position: phone.position,
-                  home: phone.home,
-                  radius: phone.config.radiusM.toDouble(),
-                  hysteresis: phone.config.hysteresisM.toDouble(),
-                ),
+            label:
+                'Map of an invented town. Tap or use the arrow keys to move '
+                'the phone.',
+            child: CallbackShortcuts(
+              bindings: _arrows,
+              child: Focus(
+                onFocusChange: (on) => setState(() => _focused = on),
+                child: map,
               ),
             ),
           );
@@ -62,12 +99,16 @@ class _TownPainter extends CustomPainter {
     required this.home,
     required this.radius,
     required this.hysteresis,
+    required this.ring,
   });
 
   final Point<double> position;
   final Point<double>? home;
   final double radius;
   final double hysteresis;
+
+  /// The focus ring, drawn while the keyboard is on the map.
+  final Color? ring;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -117,6 +158,7 @@ class _TownPainter extends CustomPainter {
         ..drawCircle(
           centre,
           radius * scale,
+          // wcag-ok: the map is dark in both themes, so the dark shade is right
           Paint()..color = AppPalette.accent.withValues(alpha: 0.28),
         )
         ..drawCircle(
@@ -125,6 +167,7 @@ class _TownPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 2
+            // wcag-ok: the map is dark in both themes, so the dark shade is right
             ..color = AppPalette.accent,
         )
         ..drawCircle(
@@ -133,6 +176,7 @@ class _TownPainter extends CustomPainter {
           Paint()
             ..style = PaintingStyle.stroke
             ..strokeWidth = 1
+            // wcag-ok: the map is dark in both themes, so the dark shade is right
             ..color = AppPalette.accent.withValues(alpha: 0.6),
         );
     }
@@ -140,14 +184,25 @@ class _TownPainter extends CustomPainter {
       canvas.drawCircle(
         at(spot.x, spot.y),
         4,
+        // wcag-ok: the map is dark in both themes, so the dark shade is right
         Paint()..color = AppPalette.mutedOnDark,
       );
       _label(canvas, name, at(spot.x, spot.y) + const Offset(0, 6));
     }
     final here = at(position.x, position.y);
     canvas
+      // wcag-ok: the map is dark in both themes, so the dark shade is right
       ..drawCircle(here, 10, Paint()..color = AppPalette.textOnDark)
       ..drawCircle(here, 7, Paint()..color = const Color(0xFF3E8EF7));
+    if (ring case final colour?) {
+      canvas.drawRect(
+        (Offset.zero & size).deflate(1),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2
+          ..color = colour,
+      );
+    }
   }
 
   void _label(Canvas canvas, String text, Offset centre) {
@@ -155,6 +210,7 @@ class _TownPainter extends CustomPainter {
       text: TextSpan(
         text: text,
         style: const TextStyle(
+          // wcag-ok: the map is dark in both themes, so the dark shade is right
           color: AppPalette.textOnDark,
           fontSize: 12,
           fontFamily: 'Roboto',
@@ -172,5 +228,6 @@ class _TownPainter extends CustomPainter {
       old.position != position ||
       old.home != home ||
       old.radius != radius ||
-      old.hysteresis != hysteresis;
+      old.hysteresis != hysteresis ||
+      old.ring != ring;
 }

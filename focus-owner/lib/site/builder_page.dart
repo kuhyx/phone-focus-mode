@@ -182,12 +182,12 @@ class _BuilderPageState extends State<BuilderPage> {
           for (final problem in _problems)
             Row(
               children: [
-                const Icon(Icons.error, color: AppPalette.danger),
+                Icon(Icons.error, color: context.statusColors.danger),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
                     problem,
-                    style: const TextStyle(color: AppPalette.danger),
+                    style: TextStyle(color: context.statusColors.danger),
                   ),
                 ),
               ],

@@ -94,7 +94,7 @@ class _StatusBody extends StatelessWidget {
           ),
         ),
         if (policyError != null)
-          _policyFailed(policyError!)
+          _policyFailed(context, policyError!)
         else if (policy == null)
           const LinearProgressIndicator(
             key: Key('policy-loading'),
@@ -122,9 +122,9 @@ class _StatusBody extends StatelessWidget {
                 child: OutlinedButton(
                   key: const Key('set-home'),
                   onPressed: busy ? null : onSetHome,
-                  child: const Icon(
+                  child: Icon(
                     Icons.add_home,
-                    color: AppPalette.danger,
+                    color: context.statusColors.danger,
                     semanticLabel: 'Set home to current location',
                   ),
                 ),
@@ -150,7 +150,7 @@ class _StatusBody extends StatelessWidget {
                   child: Icon(
                     Icons.no_accounts,
                     color: status.blocks == Blocks.open
-                        ? AppPalette.danger
+                        ? context.statusColors.danger
                         : null,
                     semanticLabel:
                         'Remove every account; the lock then returns by itself',
@@ -175,14 +175,14 @@ Widget _geofenceFlag(bool hasHome) => GlyphIcon(
 );
 
 /// The policy asset failed to parse: a danger glyph pair, error spoken.
-Widget _policyFailed(String error) => Semantics(
+Widget _policyFailed(BuildContext context, String error) => Semantics(
   label: 'Policy: $error',
   excludeSemantics: true,
-  child: const Row(
-    key: Key('policy-error'),
+  child: Row(
+    key: const Key('policy-error'),
     children: [
-      Icon(Icons.policy, color: AppPalette.danger),
-      Icon(Icons.error, color: AppPalette.danger),
+      Icon(Icons.policy, color: context.statusColors.danger),
+      Icon(Icons.error, color: context.statusColors.danger),
     ],
   ),
 );

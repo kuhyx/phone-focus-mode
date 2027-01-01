@@ -126,7 +126,7 @@ Future<void> _showDetailsSheet(
               value: _enforcingValue(log),
             ),
             if (policyError != null)
-              _policyFailed(policyError)
+              _policyFailed(context, policyError)
             else if (policy != null) ...[
               _Row(
                 key: const Key('detail-allowed-apps'),

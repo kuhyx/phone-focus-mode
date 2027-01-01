@@ -8,6 +8,7 @@ part of 'main.dart';
 
 /// Picks the StatusPage's body widget for the current load state.
 Widget _statusPageBody({
+  required BuildContext context,
   required DevicePolicyStatus? status,
   required String? error,
   required FocusPolicy? focusPolicy,
@@ -23,12 +24,12 @@ Widget _statusPageBody({
   required VoidCallback onOpenLog,
 }) {
   if (error != null) {
-    return const Center(
+    return Center(
       child: Icon(
         Icons.error_outline,
-        key: Key('state-error'),
+        key: const Key('state-error'),
         size: 48,
-        color: AppPalette.danger,
+        color: context.statusColors.danger,
         semanticLabel: 'Could not read state',
       ),
     );

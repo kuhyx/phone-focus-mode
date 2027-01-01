@@ -67,7 +67,7 @@ class _SyncActionsState extends State<SyncActions> {
               false => Icons.cloud_off,
               null => Icons.cloud_outlined,
             },
-            color: _published == false ? AppPalette.danger : null,
+            color: _published == false ? context.statusColors.danger : null,
             semanticLabel: 'Sync',
           ),
         ),

@@ -25,7 +25,9 @@ class GlyphIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Icon(
     glyph.icon,
-    color: glyph.color ?? Theme.of(context).colorScheme.onSurfaceVariant,
+    color:
+        glyph.tone?.of(context) ??
+        Theme.of(context).colorScheme.onSurfaceVariant,
     size: size,
     semanticLabel: spoken,
   );
@@ -80,14 +82,14 @@ class DistanceValue extends StatelessWidget {
     final spoken = r.distanceLabel;
     if (r.homeMissing) {
       return GlyphIcon(
-        const Glyph(Icons.add_home, AppPalette.danger),
+        const Glyph(Icons.add_home, GlyphTone.bad),
         spoken: spoken,
       );
     }
     final metres = r.distanceM;
     if (metres == null) {
       return GlyphIcon(
-        const Glyph(Icons.location_disabled, AppPalette.danger),
+        const Glyph(Icons.location_disabled, GlyphTone.bad),
         spoken: spoken,
       );
     }
@@ -133,24 +135,18 @@ class FixValue extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           if (age == null && outcome == null)
-            GlyphIcon(
-              const Glyph(Icons.gps_off, AppPalette.danger),
-              spoken: '',
-            ),
+            GlyphIcon(const Glyph(Icons.gps_off, GlyphTone.bad), spoken: ''),
           if (age != null) Text(_seconds(age ~/ 1000)),
           if (provider != null) Icon(provider, size: 16),
           if (accuracy != null)
             Text(
               '±${accuracy.round()} m',
               style: TextStyle(
-                color: r.fixLooksFuzzed ? AppPalette.danger : null,
+                color: r.fixLooksFuzzed ? context.statusColors.danger : null,
               ),
             ),
           if (r.fixLooksFuzzed)
-            GlyphIcon(
-              const Glyph(Icons.blur_on, AppPalette.warning),
-              spoken: '',
-            ),
+            GlyphIcon(const Glyph(Icons.blur_on, GlyphTone.warn), spoken: ''),
           if (outcome != null) GlyphIcon(outcome, spoken: ''),
         ],
       ),

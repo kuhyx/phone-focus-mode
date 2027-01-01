@@ -109,7 +109,7 @@ class _Entry extends StatelessWidget {
                   _line(
                     Icons.error,
                     GlyphIcon(
-                      const Glyph(Icons.cancel, AppPalette.danger),
+                      const Glyph(Icons.cancel, GlyphTone.bad),
                       spoken: 'Failure: ${r.failure}',
                     ),
                   ),

@@ -209,6 +209,7 @@ class _StatusPageState extends State<StatusPage> {
   @override
   Widget build(BuildContext context) {
     final body = _statusPageBody(
+      context: context,
       status: _status,
       error: _error,
       focusPolicy: _focusPolicy,

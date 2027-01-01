@@ -154,7 +154,10 @@ class _Icon extends StatelessWidget {
         CircleAvatar(
           radius: 28,
           backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-          child: Icon(_icons[app] ?? Icons.apps, color: AppPalette.accent),
+          child: Icon(
+            _icons[app] ?? Icons.apps,
+            color: context.statusColors.info,
+          ),
         ),
         const SizedBox(height: 4),
         Text(app.split('.').last, overflow: TextOverflow.ellipsis),
