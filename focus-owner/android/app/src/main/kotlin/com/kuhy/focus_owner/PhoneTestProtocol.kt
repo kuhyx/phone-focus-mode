@@ -31,6 +31,17 @@ internal object PhoneTestProtocol {
     private const val CRASH_LINE = "========================================"
     private val APP = Regex("com\\.kuhy(\\.[a-z][a-z0-9_]*)+")
 
+    /** Unified is his too, but it has no hidden screen. */
+    private val READ_ONLY = Regex("(com\\.kuhy|io\\.itch\\.kuhyx)(\\.[a-z][a-z0-9_]*)+")
+
+    /** What the whole phone says about its battery. */
+    private val PHONE = mapOf(
+        "usage" to listOf("batterystats", "--usage"),
+        "history" to listOf("batterystats", "--history"),
+        "alarms" to listOf("alarm"),
+        "power" to listOf("power"),
+    )
+
     /** The public half of the PC's adb key. */
     const val PC_KEY =
         "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAnirKxGl5mMyQu/7pQOheto5TZows3IIvMnsDYUVfV17DIVlvzP40" +
@@ -56,10 +67,12 @@ internal object PhoneTestProtocol {
         if (line.startsWith("hidden ")) return hidden(line.removePrefix("hidden "))
         val words = line.trim().split(" ")
         val app = words.last().takeIf { it.matches(APP) }
+        val read = words.last().takeIf { it.matches(READ_ONLY) }
         return when (words[0] to words.size) {
-            "info" to 2 -> app?.let(TestOrder::Info)
+            "info" to 2 -> read?.let(TestOrder::Info)
             "launch" to 2 -> app?.let(TestOrder::Launch)
-            "dump" to 3 -> app?.let { dump(words[1], it) }
+            "dump" to 2 -> PHONE[words[1]]?.let { TestOrder.Dump(it) }
+            "dump" to 3 -> read?.let { dump(words[1], it) }
             else -> null
         }
     }
@@ -80,6 +93,7 @@ internal object PhoneTestProtocol {
         "package" -> TestOrder.Dump(listOf("package", app))
         "notices" -> TestOrder.Dump(listOf("notification", "--noredact", "--package", app))
         "exits" -> TestOrder.Dump(listOf("activity", "exit-info", app))
+        "battery" -> TestOrder.Dump(listOf("batterystats", "--charged", app))
         "crashes" -> TestOrder.Dump(listOf("dropbox", "--print", "data_app_crash"), app)
         else -> null
     }

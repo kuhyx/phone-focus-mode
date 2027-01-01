@@ -101,7 +101,9 @@ You can also use these steps:
 
 - `info` shows the version, the network and the lock.
 - `launch` starts the app on your own screen.
-- `dump` shows `package`, `notices`, `exits` or `crashes` of one app.
+- `dump` shows `package`, `notices`, `exits`, `crashes` or `battery` of one app.
+- `dump usage` shows how much each app drains the phone.
+- `dump alarms` and `dump power` show what wakes the phone.
 - `--help` shows how you write each step.
 
 `info`, `launch` and `hidden` need no `adb`.

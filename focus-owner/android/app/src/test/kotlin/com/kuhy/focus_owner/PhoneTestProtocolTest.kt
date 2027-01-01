@@ -39,6 +39,13 @@ class PhoneTestProtocolTest {
             "dump notices com.kuhy.phone" to
                 TestOrder.Dump(listOf("notification", "--noredact", "--package", "com.kuhy.phone")),
             "dump exits com.kuhy.phone" to TestOrder.Dump(listOf("activity", "exit-info", "com.kuhy.phone")),
+            "info io.itch.kuhyx.unified" to TestOrder.Info("io.itch.kuhyx.unified"),
+            "dump battery io.itch.kuhyx.unified" to
+                TestOrder.Dump(listOf("batterystats", "--charged", "io.itch.kuhyx.unified")),
+            "dump usage" to TestOrder.Dump(listOf("batterystats", "--usage")),
+            "dump history" to TestOrder.Dump(listOf("batterystats", "--history")),
+            "dump alarms" to TestOrder.Dump(listOf("alarm")),
+            "dump power" to TestOrder.Dump(listOf("power")),
             "dump crashes com.kuhy.phone" to
                 TestOrder.Dump(listOf("dropbox", "--print", "data_app_crash"), "com.kuhy.phone"),
             "hidden com.kuhy.phone start" to TestOrder.Hidden("com.kuhy.phone", "start", ""),
@@ -53,7 +60,8 @@ class PhoneTestProtocolTest {
     fun `refuses other apps, other dumps and broken lines`() {
         val lines = listOf(
             "", "sh id", "info com.bank.app", "launch com.kuhy", "launch com.kuhy.a;id", "launch", "dump notices",
-            "dump account com.kuhy.phone", "dump notices com.bank.app",
+            "dump account com.kuhy.phone", "dump notices com.bank.app", "dump battery com.bank.app", "dump account",
+            "launch io.itch.kuhyx.unified", "hidden io.itch.kuhyx.unified start",
             // His own screen: nothing sees or steers it.
             "shot", "tree", "key back", "tap 1 2", "swipe 1 2 3 4", "type x",
             "hidden", "hidden com.kuhy.phone", "hidden com.bank.app start", "hidden com.kuhy.phone start now",

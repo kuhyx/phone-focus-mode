@@ -4,7 +4,9 @@
 
     info APP                 version, time of the last update, network, locked or not
     launch APP               start it
-    dump package|notices|exits|crashes APP
+    dump package|notices|exits|crashes|battery APP
+    dump usage|alarms|power      battery use by app, alarms and wake locks of the whole phone, since the last charge
+    dump history                 the battery log; some MB of his mobile data, so only when the others do not tell
     wait SECONDS             on this PC
     hidden APP start|back|stop
     hidden APP shot FILE.jpg
