@@ -30,6 +30,7 @@ At work you keep the hotspot.
 - `StoreInstallProvider` installs an app for the store with no dialog.
 - Android shows no message when it does so.
 - It takes only an APK signed with your own key.
+- If a new build stops the app on your screen, it starts that app.
 - It installs the updates of this app too, while the window of this app is closed.
 - It answers one other app: `com.kuhy.claude_phone`, which may update itself and nothing else.
 - The store is on the list `user_control_disabled_packages`.

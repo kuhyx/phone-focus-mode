@@ -63,6 +63,8 @@ class StoreInstallProvider : ContentProvider() {
         return when (method) {
             "ready" -> answer(owner, null)
             "reopen" -> answer(owner && reopen(ctx), null)
+            // No package: the store asks whether this app can do it at all.
+            "open" -> answer(owner && extras?.getString("package").let { it == null || open(ctx, it) }, null)
             "closed" -> answer(windowClosed(), null)
             "install" -> {
                 @Suppress("DEPRECATION")
@@ -94,9 +96,14 @@ class StoreInstallProvider : ContentProvider() {
     }
 
     /** The store's own update closes it: a device owner may open it again from the background. */
-    private fun reopen(ctx: Context): Boolean = asMyself {
-        val intent = ctx.packageManager.getLaunchIntentForPackage(STORE) ?: return@asMyself false
-        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    private fun reopen(ctx: Context): Boolean = open(ctx, STORE)
+
+    /** The same for an app of kuhy's that was on the screen when its update closed it (kuhy, 2027-01-01). */
+    private fun open(ctx: Context, pkg: String): Boolean = asMyself {
+        val pm = ctx.packageManager
+        if (pm.checkSignatures(pkg, ctx.packageName) != PackageManager.SIGNATURE_MATCH) return@asMyself false
+        val intent = pm.getLaunchIntentForPackage(pkg) ?: return@asMyself false
+        ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
         true
     }
 
